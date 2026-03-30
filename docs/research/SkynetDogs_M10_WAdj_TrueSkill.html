@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SkynetDogs M10 Weather-Adjusted TrueSkill</title>
+<style>
+:root {
+  --bg:#0f1117;--surface:#181b23;--surface2:#1e2230;--border:#2a2e3b;
+  --border-bright:#3d4356;--text:#e0e4ee;--text-dim:#8891a5;
+  --accent-blue:#4a9eff;--accent-cyan:#22d3ee;--accent-green:#34d399;
+  --accent-amber:#fbbf24;--accent-rose:#fb7185;--accent-violet:#a78bfa;
+  --accent-orange:#fb923c;--accent-red:#ef4444;--accent-lime:#a3e635;
+  --accent-pink:#f472b6;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  line-height:1.5;padding:32px;min-height:100vh}
+code,.mono{font-family:'JetBrains Mono','Fira Code',monospace}
+h1{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:4px}
+h2{font-size:18px;font-weight:700;margin-bottom:14px}
+.subtitle{color:var(--text-dim);font-size:14px;margin-bottom:28px}
+.page-tabs{display:flex;gap:4px;margin-bottom:28px;border-bottom:2px solid var(--border);padding-bottom:0}
+.page-tab{padding:10px 22px;font-size:13px;font-weight:600;cursor:pointer;
+  border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;
+  background:transparent;color:var(--text-dim);transition:all .15s;position:relative;bottom:-2px}
+.page-tab:hover{color:var(--text);background:var(--surface)}
+.page-tab.active{color:var(--accent-blue);background:var(--surface);
+  border-color:var(--border);border-bottom:2px solid var(--surface)}
+.page-content{display:none}.page-content.active{display:block}
+.stats-bar{display:flex;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:110px}
+.stat-value{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-dim);margin-top:2px}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px;margin-bottom:20px}
+.badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:2px 8px;border-radius:4px}
+.badge-new{background:rgba(52,211,153,.15);color:var(--accent-green);border:1px solid rgba(52,211,153,.3)}
+.badge-p1{background:rgba(251,113,133,.15);color:var(--accent-rose);border:1px solid rgba(251,113,133,.3)}
+.badge-p2{background:rgba(251,191,36,.15);color:var(--accent-amber);border:1px solid rgba(251,191,36,.3)}
+.badge-p3{background:rgba(74,158,255,.15);color:var(--accent-blue);border:1px solid rgba(74,158,255,.3)}
+.badge-pass{background:rgba(52,211,153,.12);color:var(--accent-green);border:1px solid rgba(52,211,153,.25)}
+.badge-warn{background:rgba(251,191,36,.12);color:var(--accent-amber);border:1px solid rgba(251,191,36,.25)}
+.feat-table{width:100%;border-collapse:collapse;font-size:12px}
+.feat-table th{text-align:left;padding:8px 10px;color:var(--text-dim);font-size:10px;
+  text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);background:var(--surface2)}
+.feat-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.feat-table tr:hover td{background:rgba(74,158,255,.04)}
+.fn{font-family:'JetBrains Mono','Fira Code',monospace;font-size:11px;color:var(--accent-blue)}
+.fn-new{color:var(--accent-cyan)}
+.cov-bar-wrap{width:120px;background:var(--surface2);border-radius:3px;height:8px;display:inline-block;vertical-align:middle}
+.cov-bar{height:8px;border-radius:3px;background:var(--accent-green)}
+.cov-low{background:var(--accent-amber)}
+.num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim)}
+.callout{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-radius:8px;
+  font-size:12px;margin:14px 0;line-height:1.6}
+.callout-info{background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.2);color:var(--accent-blue)}
+.callout-success{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.25);color:var(--accent-green)}
+.callout-warn{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:var(--accent-amber)}
+.callout-rose{background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.25);color:var(--accent-rose)}
+.code-block{background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:14px 18px;font-family:'JetBrains Mono','Fira Code',monospace;font-size:12px;
+  color:var(--accent-cyan);line-height:1.7;overflow-x:auto;margin:10px 0;white-space:pre}
+.map-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}
+.map-row:last-child{border-bottom:none}
+.map-from{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);min-width:220px}
+.map-to{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-cyan);min-width:240px}
+.map-note{color:var(--text-dim);font-size:11px}
+.auc-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;
+  padding:2px 8px;border-radius:4px;background:rgba(163,230,53,.15);color:var(--accent-lime);
+  border:1px solid rgba(163,230,53,.3)}
+.dist-row{display:grid;grid-template-columns:200px 1fr 60px;align-items:center;gap:12px;
+  padding:5px 0;border-bottom:1px solid var(--border);font-size:12px}
+.dist-row:last-child{border-bottom:none}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>SkynetDogs M10 — Weather-Adjusted TrueSkill</h1>
+<p class="subtitle">Phase 2 Architecture · M10 LatentAbility upgrade + Trainer/Box priors ·
+  2,178,118 rows · 60,323 dogs · 19 features · Full equity (Pure Topaz)</p>
+
+<div class="page-tabs">
+  <div class="page-tab active"   onclick="showTab('overview',this)">📊 Overview</div>
+  <div class="page-tab"          onclick="showTab('features',this)">🔬 Feature Catalogue</div>
+  <div class="page-tab"          onclick="showTab('mapping',this)">🗺️ M10 Mapping</div>
+  <div class="page-tab"          onclick="showTab('integration',this)">⚙️ Integration</div>
+</div>
+
+<div id="overview"    class="page-content active">
+<div class="stats-bar">
+  <div class="stat"><div class="stat-value" style="color:var(--accent-blue)">2,178,118</div><div class="stat-label">Total Rows</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-green)">60,323</div><div class="stat-label">Unique Dogs</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-amber)">282,323</div><div class="stat-label">Races</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-rose)">19</div><div class="stat-label">Features</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-cyan)">214 MB</div><div class="stat-label">File Size</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-lime)">✓ PASS</div><div class="stat-label">Leakage Check</div></div>
+</div>
+
+<div class="section">
+  <h2>Why Weather-Adjusted TrueSkill?</h2>
+  <p style="font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:14px">
+    The current <code>ts_mu_prior</code> is computed from raw <code>ResultTime</code> — the actual finish time contaminated
+    by surface moisture, wind, heat and rail position. A dog running 29.8s in Heavy conditions and a dog running 29.8s
+    on a Good track look <em>identical</em> to TrueSkill. They are not.
+  </p>
+  <p style="font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:14px">
+    <strong style="color:var(--text)">Weather-adjusted TrueSkill</strong> replaces <code>ResultTime</code> with
+    <code>weather_adjusted_time</code> from the M30D production pack as the performance signal. Dogs are ranked
+    within each race by their <em>adjusted</em> time. TrueSkill updates reflect true ability, not condition luck.
+  </p>
+  <div class="callout callout-rose">
+    <span>🏆</span>
+    <span><strong>ts_mu_rank is the #1 AUC feature in your entire v1.4 model (AUC 0.6648) and ts_mu_z is #2 (AUC 0.6612).</strong>
+    The weather-adjusted versions are expected to push these to 0.675–0.685+. This is the single highest-impact
+    improvement available in the Phase 2 architecture.</span>
+  </div>
+</div>
+
+<div class="section">
+  <h2>What Changes vs Raw TrueSkill</h2>
+  <div class="grid-2">
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-dim);font-weight:700;margin-bottom:10px">Raw TrueSkill (current)</div>
+      <div style="font-size:12px;color:var(--text-dim);line-height:1.8">
+        • Performance signal: <code style="color:var(--accent-amber)">ResultTime</code><br>
+        • Heavy8 29.8s = Good4 29.8s (identical to model)<br>
+        • Sigma inflated by condition variance<br>
+        • False favourite flags on condition-sensitive dogs<br>
+        • Trainer/box priors contaminated by weather runs
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--accent-green);font-weight:700;margin-bottom:10px">Weather-Adjusted TrueSkill (new)</div>
+      <div style="font-size:12px;color:var(--text-dim);line-height:1.8">
+        • Performance signal: <code style="color:var(--accent-cyan)">weather_adjusted_time</code><br>
+        • Heavy8 29.8s correctly rated ~2s faster than Good4 29.8s<br>
+        • Sigma tighter — reflects genuine ability uncertainty only<br>
+        • False favourite flags target truly inconsistent dogs<br>
+        • Trainer/box priors on condition-normalised splits
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Validation Summary</h2>
+  <table class="feat-table">
+    <thead><tr><th>Check</th><th>Result</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Run-0 default mu (25.0)</td><td class="num">100.0%</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>Consecutive identical mu rate</td><td class="num">0.022 (threshold &lt; 0.05)</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>ts_wadj_mu_prior coverage</td><td class="num">100.0%</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>ts_wadj_sigma_prior coverage</td><td class="num">100.0%</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>wadj_trainer_mu_prior coverage</td><td class="num">98.2%</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>wadj_box_adj_split_prior coverage</td><td class="num">95.4%</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>All priors reflect state BEFORE race</td><td class="num">shift(1) per dog applied</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>ts_wadj_mu_prior mean</td><td class="num">23.13 (raw ts_mu ~same)</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>ts_wadj_sigma_prior mean</td><td class="num">1.60 (converged from 8.333 init)</td><td><span class="badge badge-pass">PASS</span></td></tr>
+      <tr><td>wadj_box_win_rate_prior mean</td><td class="num">0.128 (expected ~0.125)</td><td><span class="badge badge-pass">PASS</span></td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+<div id="features"    class="page-content">
+<div class="callout callout-info">
+  <span>ℹ️</span>
+  <span>Features marked <strong>COMPUTE AT MODEL TIME</strong> are race-relative transforms not stored in the parquet.
+  Compute them after merging, exactly as you currently compute <code>ts_mu_rank</code> from <code>ts_mu_prior</code>.
+  See the Integration tab for exact code.</span>
+</div>
+
+<div class="section" style="overflow-x:auto">
+  <h2 style="margin-bottom:16px">Core TrueSkill Priors <span class="badge badge-new" style="margin-left:8px">M10 Upgrade</span></h2>
+  <table class="feat-table"><thead><tr>
+      <th>Feature</th><th>Priority</th><th>Group</th><th>Model Layer</th>
+      <th>Description</th><th>Norm</th>
+      <th>Coverage</th><th>Mean</th><th>Std</th><th>P25</th><th>P75</th>
+      <th>In Parquet</th>
+    </tr></thead><tbody><tr>
+              <td class="fn ">ts_wadj_mu_prior</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Core</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base + Uncertainty</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_mu. TrueSkill mean computed on weather_adjusted_time. Primary ability signal.</td>
+              <td style="font-size:11px;color:var(--text-dim)">race-rel z-score at model time</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">23.133</td><td class="num">4.961</td><td class="num">19.890</td><td class="num">26.336</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_sigma_prior</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Core</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_sigma. Uncertainty in ability estimate. Lower = more confident. Now reflects genuine uncertainty, not condition variance.</td>
+              <td style="font-size:11px;color:var(--text-dim)">race-rel z-score at model time</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">1.598</td><td class="num">1.475</td><td class="num">0.816</td><td class="num">1.680</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_exposure_prior</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Core</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base + Uncertainty</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_exposure. = max(0, 8.333 − sigma). Higher = more races seen, tighter estimate.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">6.735</td><td class="num">1.475</td><td class="num">6.653</td><td class="num">7.517</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn fn-new">ts_wadj_conservative</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Core</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">NEW. = mu − 2σ. Floor ability estimate. Use instead of ts_mu for favourites with high uncertainty.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">19.937</td><td class="num">5.774</td><td class="num">16.443</td><td class="num">23.914</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn fn-new">ts_wadj_sharpness</td>
+              <td><span class="badge badge-p2">P2</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Core</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">NEW. = mu / sigma. Signal-to-noise ratio. High = confident high ability. Low = noisy.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">21.011</td><td class="num">10.511</td><td class="num">12.476</td><td class="num">29.188</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_mu_trend</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Derived</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_mu_trend. mu change over last 3 races. Positive = improving. 92% coverage (needs 3+ starts).</td>
+              <td style="font-size:11px;color:var(--text-dim)">race-rel at model time</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:92.0%"></div></div>&nbsp;<span class="num">92.0%</span></td><td class="num">-0.072</td><td class="num">1.733</td><td class="num">-0.304</td><td class="num">0.364</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_breakout_flag</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Derived</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_breakout_flag. 1 if mu jumped >1.5 in last race. 3.5% base rate. Identifies step-change performances.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw binary</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:97.2%"></div></div>&nbsp;<span class="num">97.2%</span></td><td class="num">0.035</td><td class="num">0.183</td><td class="num">0.000</td><td class="num">0.000</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_false_favourite_flag</td>
+              <td><span class="badge badge-p2">P2</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Derived</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_false_favourite_flag. High mu (top quartile) + high sigma (above median). 11.3% base rate.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw binary</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">0.113</td><td class="num">0.316</td><td class="num">0.000</td><td class="num">0.000</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_chaos_adjusted_mu</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Derived</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base + Uncertainty</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_chaos_adjusted_mu. = mu − 0.5σ. Penalises uncertain ability. Better for chaos/interference races.</td>
+              <td style="font-size:11px;color:var(--text-dim)">race-rel z-score at model time</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">22.334</td><td class="num">5.016</td><td class="num">19.188</td><td class="num">25.710</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_uncertainty_penalty</td>
+              <td><span class="badge badge-p2">P2</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Derived</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_uncertainty_penalty. Raw sigma value. Higher = more uncertain.</td>
+              <td style="font-size:11px;color:var(--text-dim)">race-rel at model time</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">1.598</td><td class="num">1.475</td><td class="num">0.816</td><td class="num">1.680</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_n_starts</td>
+              <td><span class="badge badge-p3">P3</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Derived</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Career run count in dataset. Used to gate confidence in mu estimates.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">30.882</td><td class="num">27.508</td><td class="num">10.000</td><td class="num">45.000</td>
+              <td style="text-align:center">✓</td>
+            </tr></tbody></table>
+</div>
+
+<div class="section" style="overflow-x:auto;margin-top:16px">
+  <h2 style="margin-bottom:16px">Trainer Priors <span class="badge badge-new" style="margin-left:8px">New</span></h2>
+  <table class="feat-table"><thead><tr>
+      <th>Feature</th><th>Priority</th><th>Group</th><th>Model Layer</th>
+      <th>Description</th><th>Norm</th>
+      <th>Coverage</th><th>Mean</th><th>Std</th><th>P25</th><th>P75</th>
+      <th>In Parquet</th>
+    </tr></thead><tbody><tr>
+              <td class="fn fn-new">wadj_trainer_mu_prior</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Trainer</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">NEW. Bayesian-shrunk expected adj time per trainer×track×distance. 98.2% coverage. Decay=20 races.</td>
+              <td style="font-size:11px;color:var(--text-dim)">race-rel rank at model time</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:98.2%"></div></div>&nbsp;<span class="num">98.2%</span></td><td class="num">20.348</td><td class="num">2.727</td><td class="num">18.823</td><td class="num">21.876</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">wadj_trainer_starts</td>
+              <td><span class="badge badge-p3">P3</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Trainer</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Trainer run count at track×distance combo. Used internally for shrinkage weight.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:100.0%"></div></div>&nbsp;<span class="num">100.0%</span></td><td class="num">346.784</td><td class="num">645.379</td><td class="num">32.000</td><td class="num">358.000</td>
+              <td style="text-align:center">✓</td>
+            </tr></tbody></table>
+</div>
+
+<div class="section" style="overflow-x:auto;margin-top:16px">
+  <h2 style="margin-bottom:16px">Box Priors <span class="badge badge-new" style="margin-left:8px">M26 Upgrade</span></h2>
+  <table class="feat-table"><thead><tr>
+      <th>Feature</th><th>Priority</th><th>Group</th><th>Model Layer</th>
+      <th>Description</th><th>Norm</th>
+      <th>Coverage</th><th>Mean</th><th>Std</th><th>P25</th><th>P75</th>
+      <th>In Parquet</th>
+    </tr></thead><tbody><tr>
+              <td class="fn ">wadj_box_adj_split_prior</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Box</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base (M26 upgrade)</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Upgrades M26 TrackBoxPrior. Expected adj first split time by box×track×distance. 95.4% coverage.</td>
+              <td style="font-size:11px;color:var(--text-dim)">race-rel rank at model time</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:95.4%"></div></div>&nbsp;<span class="num">95.4%</span></td><td class="num">6.479</td><td class="num">1.273</td><td class="num">5.482</td><td class="num">7.279</td>
+              <td style="text-align:center">✓</td>
+            </tr>
+<tr>
+              <td class="fn ">wadj_box_win_rate_prior</td>
+              <td><span class="badge badge-p2">P2</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Box</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base (M26 upgrade)</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Historical win rate by box×track (weather-normalised). Mean=0.128 ≈ expected 1-in-8. 99.5% coverage.</td>
+              <td style="font-size:11px;color:var(--text-dim)">raw</td>
+              <td><div class="cov-bar-wrap"><div class="cov-bar" style="width:99.5%"></div></div>&nbsp;<span class="num">99.5%</span></td><td class="num">0.128</td><td class="num">0.027</td><td class="num">0.110</td><td class="num">0.140</td>
+              <td style="text-align:center">✓</td>
+            </tr></tbody></table>
+</div>
+
+<div class="section" style="overflow-x:auto;margin-top:16px">
+  <h2 style="margin-bottom:16px">Race-Relative Features <span style="font-size:11px;color:var(--accent-amber);font-weight:400">(compute at model-build time)</span></h2>
+  <table class="feat-table"><thead><tr>
+      <th>Feature</th><th>Priority</th><th>Group</th><th>Model Layer</th>
+      <th>Description</th><th>Norm</th>
+      <th>Coverage</th><th>Mean</th><th>Std</th><th>P25</th><th>P75</th>
+      <th>In Parquet</th>
+    </tr></thead><tbody><tr>
+              <td class="fn ">ts_wadj_mu_rank</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Race-Rel</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base + T3</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_mu_rank (#1 AUC 0.6648). Rank of ts_wadj_mu_prior within race field (1=best). COMPUTE AT MODEL TIME.</td>
+              <td style="font-size:11px;color:var(--text-dim)">—</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+              <td style="text-align:center"><span style="color:var(--accent-amber)">compute</span></td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_mu_z</td>
+              <td><span class="badge badge-p1">P1</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Race-Rel</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base + T3</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Replaces ts_mu_z (#2 AUC 0.6612). Z-score of ts_wadj_mu_prior within race field. COMPUTE AT MODEL TIME.</td>
+              <td style="font-size:11px;color:var(--text-dim)">—</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+              <td style="text-align:center"><span style="color:var(--accent-amber)">compute</span></td>
+            </tr>
+<tr>
+              <td class="fn fn-new">ts_wadj_sigma_rank</td>
+              <td><span class="badge badge-p2">P2</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Race-Rel</td>
+              <td style="font-size:11px;color:var(--text-dim)">Uncertainty Specialist</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">NEW. Sigma rank within field (1=most uncertain). COMPUTE AT MODEL TIME.</td>
+              <td style="font-size:11px;color:var(--text-dim)">—</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+              <td style="text-align:center"><span style="color:var(--accent-amber)">compute</span></td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_trainer_mu_rank</td>
+              <td><span class="badge badge-p2">P2</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Race-Rel</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Trainer mu rank within field. COMPUTE AT MODEL TIME.</td>
+              <td style="font-size:11px;color:var(--text-dim)">—</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+              <td style="text-align:center"><span style="color:var(--accent-amber)">compute</span></td>
+            </tr>
+<tr>
+              <td class="fn ">ts_wadj_box_split_rank</td>
+              <td><span class="badge badge-p2">P2</span></td>
+              <td style="font-size:11px;color:var(--text-dim)">Race-Rel</td>
+              <td style="font-size:11px;color:var(--text-dim)">Base (M26)</td>
+              <td style="font-size:11px;color:var(--text-dim);line-height:1.5">Box adj split rank within field. COMPUTE AT MODEL TIME.</td>
+              <td style="font-size:11px;color:var(--text-dim)">—</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+              <td style="text-align:center"><span style="color:var(--accent-amber)">compute</span></td>
+            </tr></tbody></table>
+</div>
+</div>
+<div id="mapping"     class="page-content">
+<div class="section">
+  <h2>Heath v1.4 Feature → Weather-Adjusted Replacement</h2>
+  <div class="callout callout-success">
+    <span>✅</span>
+    <span>All 12 M10 LatentAbility features have weather-adjusted equivalents.
+    All 2 M19 OpponentStrength ts_mu-derived features are covered.
+    M26 BoxPriors upgraded with adjusted splits.</span>
+  </div>
+  <div class="map-row">
+          <span class="map-from">ts_mu</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_mu_prior</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Base + Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement. Same role, cleaner signal.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_sigma</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_sigma_prior</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement. Now reflects genuine ability uncertainty only.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_exposure</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_exposure_prior</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Base + Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_mu_rank</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_mu_rank</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Base + T3 (#1 AUC 0.6648)</span>
+          <span class="map-note">Compute: rank(ts_wadj_mu_prior) within RaceId. 1=best.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_mu_z</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_mu_z</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">T3 (#2 AUC 0.6612)</span>
+          <span class="map-note">Compute: zscore(ts_wadj_mu_prior) within RaceId.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_exposure_rank</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_exposure_prior rank</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Base</span>
+          <span class="map-note">Compute: rank(ts_wadj_exposure_prior) within RaceId.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_sigma_z</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_sigma_prior zscore</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Compute: zscore(ts_wadj_sigma_prior) within RaceId.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_uncertainty_penalty</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_uncertainty_penalty</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_false_favourite_flag</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_false_favourite_flag</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement. Better calibrated with adj times.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_mu_trend</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_mu_trend</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_breakout_flag</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_breakout_flag</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement.</span>
+        </div><div class="map-row">
+          <span class="map-from">ts_chaos_adjusted_mu</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_chaos_adjusted_mu</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Base + Uncertainty Specialist</span>
+          <span class="map-note">Direct replacement.</span>
+        </div><div class="map-row">
+          <span class="map-from">M19 OpponentMuMean</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_mu_prior field mean</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Compute: mean(ts_wadj_mu_prior) within RaceId.</span>
+        </div><div class="map-row">
+          <span class="map-from">M19 OpponentMuMax</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_mu_prior field max</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Compute: max(ts_wadj_mu_prior) within RaceId.</span>
+        </div><div class="map-row">
+          <span class="map-from">M19 RelativeAbilityGap</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">ts_wadj_mu_prior gap to max</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Uncertainty Specialist</span>
+          <span class="map-note">Compute: max(wadj_mu) − own wadj_mu within RaceId.</span>
+        </div><div class="map-row">
+          <span class="map-from">M26 TrackBoxPrior</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">wadj_box_adj_split_prior</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Base (M26)</span>
+          <span class="map-note">Upgrade: adj first split replaces raw split in box prior.</span>
+        </div><div class="map-row">
+          <span class="map-from">M26 BoxHeatIndex</span>
+          <span style="color:var(--text-dim)">→</span>
+          <span class="map-to">wadj_box_win_rate_prior</span>
+          <span style="font-size:10px;color:var(--accent-amber);min-width:200px">Base (M26)</span>
+          <span class="map-note">Upgrade: weather-normalised win rate by box×track.</span>
+        </div>
+</div>
+
+<div class="section" style="margin-top:16px">
+  <h2>Distribution Comparison: Raw vs Adjusted TrueSkill</h2>
+  <table class="feat-table">
+    <thead><tr><th>Metric</th><th>Raw ts_mu_prior (expected)</th><th>ts_wadj_mu_prior (actual)</th><th>Interpretation</th></tr></thead>
+    <tbody>
+      <tr><td>Mean mu</td><td class="num">~23–25</td><td class="num">23.13</td><td style="font-size:11px;color:var(--text-dim)">In range ✓</td></tr>
+      <tr><td>Std mu</td><td class="num">~4–6</td><td class="num">4.96</td><td style="font-size:11px;color:var(--text-dim)">Good signal spread ✓</td></tr>
+      <tr><td>Mean sigma</td><td class="num">~1.5–2.5</td><td class="num">1.60</td><td style="font-size:11px;color:var(--text-dim)">Slightly tighter — condition noise removed ✓</td></tr>
+      <tr><td>Min mu</td><td class="num">~0–5</td><td class="num">-1.14</td><td style="font-size:11px;color:var(--text-dim)">Acceptable — chronic poor performers ✓</td></tr>
+      <tr><td>Max mu</td><td class="num">~35–45</td><td class="num">44.48</td><td style="font-size:11px;color:var(--text-dim)">Elite dogs correctly rated high ✓</td></tr>
+      <tr><td>Breakout rate</td><td class="num">~2–5%</td><td class="num">3.5%</td><td style="font-size:11px;color:var(--text-dim)">Healthy base rate ✓</td></tr>
+      <tr><td>False favourite rate</td><td class="num">~10–15%</td><td class="num">11.3%</td><td style="font-size:11px;color:var(--text-dim)">Well calibrated ✓</td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+<div id="integration" class="page-content">
+<div class="section">
+  <h2>Step 1 — Merge the Parquet</h2>
+  <div class="callout callout-info">
+    <span>📎</span><span>File: <code>ts_wadj_output/ts_wadj_priors_v1.parquet</code> — 214 MB, 19 features.
+    Join keys: RunId + DogId + RaceId (same as all other M30 packs).</span>
+  </div>
+  <div class="code-block">import pandas as pd
+
+df = df.merge(
+    pd.read_parquet('ts_wadj_output/ts_wadj_priors_v1.parquet'),
+    on=['RunId', 'DogId', 'RaceId'], how='left'
+)</div>
+</div>
+
+<div class="section" style="margin-top:16px">
+  <h2>Step 2 — Compute Race-Relative Features</h2>
+  <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px">
+    Run this <strong>after</strong> merging and <strong>before</strong> training.
+    These are deterministic transforms, identical to how you currently compute ts_mu_rank.
+  </p>
+  <div class="code-block"># === WEATHER-ADJUSTED TRUESKILL RACE-RELATIVE FEATURES ===
+
+# M10 replacements — the two #1/#2 AUC features
+df['ts_wadj_mu_rank'] = (
+    df.groupby('RaceId')['ts_wadj_mu_prior']
+      .rank(ascending=False, method='min')      # 1 = highest ability
+)
+df['ts_wadj_mu_z'] = (
+    df.groupby('RaceId')['ts_wadj_mu_prior']
+      .transform(lambda x: (x - x.mean()) / (x.std() + 1e-6))
+)
+
+# Uncertainty rank (1 = most uncertain in field)
+df['ts_wadj_sigma_rank'] = (
+    df.groupby('RaceId')['ts_wadj_sigma_prior']
+      .rank(ascending=False, method='min')
+)
+
+# Trainer mu rank in field (1 = best trainer by adj time)
+df['ts_wadj_trainer_mu_rank'] = (
+    df.groupby('RaceId')['wadj_trainer_mu_prior']
+      .rank(ascending=True, method='min')       # lower adj time = better
+)
+
+# Box adj split rank in field (1 = fastest expected first split)
+df['ts_wadj_box_split_rank'] = (
+    df.groupby('RaceId')['wadj_box_adj_split_prior']
+      .rank(ascending=True, method='min')       # lower split = faster
+)
+
+# M19 OpponentStrength wadj equivalents
+df['wadj_opp_mu_mean'] = (
+    df.groupby('RaceId')['ts_wadj_mu_prior'].transform('mean')
+)
+df['wadj_opp_mu_max'] = (
+    df.groupby('RaceId')['ts_wadj_mu_prior'].transform('max')
+)
+df['wadj_rel_ability_gap'] = (
+    df['wadj_opp_mu_max'] - df['ts_wadj_mu_prior']
+)</div>
+</div>
+
+<div class="section" style="margin-top:16px">
+  <h2>Step 3 — NaN Handling</h2>
+  <div class="code-block"># ts_wadj_mu_rank and ts_wadj_mu_z: 100% coverage after merge
+# ts_wadj_mu_trend: 92% coverage (needs 3+ starts) — XGBoost handles NaN natively
+# wadj_trainer_mu_prior: 98.2% — fill with field mean if needed
+# wadj_box_adj_split_prior: 95.4% — fill with field mean if needed
+
+# Optional: fill sparse features with race-field mean
+for col in ['wadj_trainer_mu_prior', 'wadj_box_adj_split_prior']:
+    df[col] = df[col].fillna(df.groupby('RaceId')[col].transform('mean'))</div>
+</div>
+
+<div class="section" style="margin-top:16px">
+  <h2>Step 4 — Model Layer Assignment</h2>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Layer</th><th>Replaces</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="fn">ts_wadj_mu_prior</td><td>Base + Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_mu</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in</td></tr>
+      <tr><td class="fn">ts_wadj_sigma_prior</td><td>Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_sigma</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in</td></tr>
+      <tr><td class="fn">ts_wadj_exposure_prior</td><td>Base + Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_exposure</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in</td></tr>
+      <tr><td class="fn">ts_wadj_mu_rank</td><td>Base + T3 <span class="auc-chip">AUC #1</span></td><td class="fn" style="color:var(--text-dim)">ts_mu_rank</td><td style="font-size:11px;color:var(--text-dim)">Race-relative — compute Step 2</td></tr>
+      <tr><td class="fn">ts_wadj_mu_z</td><td>T3 <span class="auc-chip">AUC #2</span></td><td class="fn" style="color:var(--text-dim)">ts_mu_z</td><td style="font-size:11px;color:var(--text-dim)">Race-relative — compute Step 2</td></tr>
+      <tr><td class="fn">ts_wadj_chaos_adjusted_mu</td><td>Base + Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_chaos_adjusted_mu</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in</td></tr>
+      <tr><td class="fn">ts_wadj_mu_trend</td><td>Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_mu_trend</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in. 92% coverage.</td></tr>
+      <tr><td class="fn">ts_wadj_breakout_flag</td><td>Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_breakout_flag</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in</td></tr>
+      <tr><td class="fn">ts_wadj_false_favourite_flag</td><td>Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_false_favourite_flag</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in</td></tr>
+      <tr><td class="fn">ts_wadj_uncertainty_penalty</td><td>Uncertainty</td><td class="fn" style="color:var(--text-dim)">ts_uncertainty_penalty</td><td style="font-size:11px;color:var(--text-dim)">Exact drop-in</td></tr>
+      <tr><td class="fn">ts_wadj_conservative</td><td>Base</td><td style="font-size:11px;color:var(--accent-cyan)">NEW — no raw equivalent</td><td style="font-size:11px;color:var(--text-dim)">Add to Base feature set</td></tr>
+      <tr><td class="fn">ts_wadj_sharpness</td><td>Uncertainty</td><td style="font-size:11px;color:var(--accent-cyan)">NEW — no raw equivalent</td><td style="font-size:11px;color:var(--text-dim)">Add to Uncertainty specialist</td></tr>
+      <tr><td class="fn">wadj_trainer_mu_prior</td><td>Base</td><td style="font-size:11px;color:var(--accent-cyan)">NEW — no raw equivalent</td><td style="font-size:11px;color:var(--text-dim)">Add to Base feature set</td></tr>
+      <tr><td class="fn">wadj_box_adj_split_prior</td><td>Base (M26 upgrade)</td><td class="fn" style="color:var(--text-dim)">TrackBoxPrior</td><td style="font-size:11px;color:var(--text-dim)">Replaces M26 TrackBoxPrior</td></tr>
+      <tr><td class="fn">wadj_box_win_rate_prior</td><td>Base (M26 upgrade)</td><td class="fn" style="color:var(--text-dim)">BoxHeatIndex</td><td style="font-size:11px;color:var(--text-dim)">Replaces M26 BoxHeatIndex</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section callout callout-warn" style="margin-top:16px">
+  <span>⚠️</span>
+  <span><strong>Important:</strong> Keep raw <code>ts_mu_prior</code> / <code>ts_sigma_prior</code> in the model alongside
+  the wadj versions during the first retrain. Let the model learn the relative weights. Only drop the raw versions
+  if feature importance shows they add zero marginal value over the adjusted equivalents.</span>
+</div>
+</div>
+
+<script>
+function showTab(id,el){
+  document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

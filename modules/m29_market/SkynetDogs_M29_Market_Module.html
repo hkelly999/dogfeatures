@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SkynetDogs M29 Market Module — Cluster 10</title>
+<style>
+:root{
+  --bg:#0b0f1a;--surface:#111827;--surface2:#161e2e;--surface3:#1c2436;
+  --border:#253047;--border2:#2e3d55;--text:#e2e6f0;--text2:#8d96aa;
+  --blue:#4f8eff;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;
+  --rose:#fb7185;--violet:#a78bfa;--orange:#fb923c;--lime:#a3e635;
+  --gold:#f0c040;--teal:#2dd4bf;--indigo:#818cf8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:14px}
+.wrap{max-width:1440px;margin:0 auto;padding:28px 24px}
+
+/* ── Header ── */
+.hdr{margin-bottom:32px}
+.hdr h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin-bottom:4px}
+.hdr .sub{color:var(--text2);font-size:13px}
+.cluster-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(240,192,64,.12);border:1px solid rgba(240,192,64,.35);color:var(--gold);font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;letter-spacing:.5px;margin-top:8px}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:3px;border-bottom:1px solid var(--border2);margin-bottom:28px;overflow-x:auto}
+.tab{padding:9px 18px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;font-size:12px;font-weight:600;white-space:nowrap;letter-spacing:.2px;transition:all .18s}
+.tab:hover{color:var(--text)}.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.panel{display:none}.panel.active{display:block}
+
+/* ── Stat grid ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:28px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px}
+.stat .v{font-size:28px;font-weight:700}
+.stat .l{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-top:3px}
+
+/* ── Module cards ── */
+.mod{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.mod-hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;cursor:pointer;transition:background .15s}
+.mod-hdr:hover{background:var(--surface2)}
+.mod-left{display:flex;align-items:center;gap:10px}
+.mod-title{font-size:14px;font-weight:600}
+.mod-right{display:flex;align-items:center;gap:12px}
+.mod-cnt{font-size:12px;color:var(--text2)}
+.chev{color:var(--text2);font-size:11px;transition:transform .2s}
+.chev.open{transform:rotate(180deg)}
+.mod-body{display:none;border-top:1px solid var(--border)}
+.mod-body.open{display:block}
+.mod-desc{padding:9px 18px;font-size:12px;color:var(--text2);background:var(--surface2);border-bottom:1px solid var(--border)}
+
+/* ── Badge ── */
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;white-space:nowrap}
+.b-market{background:rgba(240,192,64,.15);color:var(--gold)}
+.b-steam{background:rgba(251,113,133,.15);color:var(--rose)}
+.b-timing{background:rgba(34,211,238,.15);color:var(--cyan)}
+.b-trade{background:rgba(52,211,153,.15);color:var(--green)}
+.b-path{background:rgba(167,139,250,.15);color:var(--violet)}
+.b-flow{background:rgba(79,142,255,.15);color:var(--blue)}
+.b-decay{background:rgba(251,191,36,.15);color:var(--amber)}
+.b-liq{background:rgba(163,230,53,.15);color:var(--lime)}
+.b-place{background:rgba(45,212,191,.15);color:var(--teal)}
+.b-blind{background:rgba(251,146,60,.15);color:var(--orange)}
+.b-arb{background:rgba(129,140,248,.15);color:var(--indigo)}
+.b-sp{background:rgba(240,192,64,.15);color:var(--gold)}
+.b-core{background:rgba(34,211,238,.15);color:var(--cyan)}
+.b-new{background:rgba(52,211,153,.2);color:var(--green);font-size:9px;padding:2px 5px;border-radius:3px}
+.b-exp{background:rgba(167,139,250,.15);color:var(--violet);font-size:9px;padding:2px 5px}
+.b-req{background:rgba(251,113,133,.15);color:var(--rose);font-size:9px;padding:2px 5px}
+
+/* ── Feature table ── */
+.ft{width:100%;border-collapse:collapse;font-size:12px}
+.ft th{text-align:left;padding:5px 10px;color:var(--text2);font-size:10px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);background:var(--surface2)}
+.ft td{padding:6px 10px;border-bottom:1px solid rgba(37,48,71,.5);vertical-align:top}
+.ft tr:hover td{background:rgba(79,142,255,.03)}
+.fn{font-family:'Cascadia Code','Fira Code',monospace;font-size:11px;color:var(--blue)}
+.ft-type{font-size:10px;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.tc{background:rgba(52,211,153,.1);color:var(--green)}
+.tb{background:rgba(251,191,36,.1);color:var(--amber)}
+.tcat{background:rgba(167,139,250,.1);color:var(--violet)}
+.tsp{background:rgba(251,113,133,.1);color:var(--rose)}
+.nr{font-size:10px;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.nraw{background:rgba(251,191,36,.1);color:var(--amber)}
+.nrr{background:rgba(79,142,255,.1);color:var(--blue)}
+.ncomp{background:rgba(52,211,153,.1);color:var(--green)}
+.nlog{background:rgba(167,139,250,.1);color:var(--violet)}
+.leak-safe{background:rgba(52,211,153,.08);color:var(--green);font-size:10px;padding:1px 5px;border-radius:3px}
+.leak-warn{background:rgba(251,113,133,.1);color:var(--rose);font-size:10px;padding:1px 5px;border-radius:3px}
+
+/* ── Spec tables ── */
+.spec{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px}
+.spec th{text-align:left;padding:7px 12px;color:var(--text2);font-size:10px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);background:var(--surface)}
+.spec td{padding:7px 12px;border-bottom:1px solid rgba(37,48,71,.5);vertical-align:top}
+.spec tr:hover td{background:rgba(79,142,255,.03)}
+
+/* ── Section titles ── */
+.sec{font-size:17px;font-weight:700;margin:28px 0 14px}
+.sec-desc{font-size:12px;color:var(--text2);margin-bottom:16px;max-width:860px;line-height:1.6}
+
+/* ── Callouts ── */
+.call{border-radius:8px;padding:10px 14px;margin:10px 0;font-size:12px}
+.call-gold{background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.25);color:var(--gold)}
+.call-blue{background:rgba(79,142,255,.07);border:1px solid rgba(79,142,255,.2);color:var(--blue)}
+.call-green{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.2);color:var(--green)}
+.call-rose{background:rgba(251,113,133,.07);border:1px solid rgba(251,113,133,.2);color:var(--rose)}
+.call-warn{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);color:var(--amber)}
+
+/* ── Arch grid ── */
+.arch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px}
+.arch-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px}
+.arch-card h4{font-size:13px;font-weight:700;margin-bottom:6px}
+.arch-card p{font-size:11px;color:var(--text2);line-height:1.55}
+
+/* ── Pipeline ── */
+.pipe{display:flex;flex-direction:column;gap:0;margin:16px 0}
+.pipe-step{display:flex;align-items:stretch;margin-bottom:0}
+.pipe-left{width:3px;background:linear-gradient(180deg,var(--blue),var(--cyan));border-radius:3px;margin:0 18px}
+.pipe-content{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:10px}
+.pipe-content h4{font-size:12px;font-weight:700;color:var(--cyan);margin-bottom:4px}
+.pipe-content p{font-size:11px;color:var(--text2)}
+
+/* ── Legend ── */
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:11px;margin-bottom:20px}
+.li{display:flex;align-items:center;gap:5px}
+
+/* ── Cluster map ── */
+.cluster-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:20px}
+.cluster-box{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:12px 14px;font-size:11px}
+.cluster-box .cn{font-weight:700;font-size:12px;margin-bottom:3px}
+.cluster-box .cc{color:var(--text2)}
+.c10{border-color:var(--gold)!important;background:rgba(240,192,64,.05)!important}
+.c10 .cn{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ═══════════════════════════════════ HEADER ═══════════════════════════════════ -->
+<div class="hdr">
+  <h1>SkynetDogs — M29 Market Module</h1>
+  <div class="sub">Cluster 10 of the Orthogonal Signal Set &mdash; 152 features across 14 sub-modules &mdash; March 2026</div>
+  <div class="cluster-badge">&#9670; CLUSTER 10 &mdash; MARKET INTELLIGENCE: When the Market is Wrong and We Are Right</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview')">Overview</div>
+  <div class="tab" onclick="showTab('modules')">Sub-Modules</div>
+  <div class="tab" onclick="showTab('spprofile')">SP Profile</div>
+  <div class="tab" onclick="showTab('timing')">Bet Timing</div>
+  <div class="tab" onclick="showTab('integration')">Integration</div>
+  <div class="tab" onclick="showTab('pipeline')">Heath Pipeline</div>
+  <div class="tab" onclick="showTab('leakage')">Leakage Policy</div>
+</div>
+
+<!-- ══════════════════════════════════ OVERVIEW ══════════════════════════════════ -->
+<div id="overview" class="panel active">
+
+  <div class="stat-grid">
+    <div class="stat"><div class="v" style="color:var(--gold)">152</div><div class="l">Total Features</div></div>
+    <div class="stat"><div class="v" style="color:var(--cyan)">14</div><div class="l">Sub-Modules</div></div>
+    <div class="stat"><div class="v" style="color:var(--rose)">10</div><div class="l">Cluster #</div></div>
+    <div class="stat"><div class="v" style="color:var(--green)">3</div><div class="l">Heath Jobs Req.</div></div>
+    <div class="stat"><div class="v" style="color:var(--amber)">~60%</div><div class="l">Day-1 Buildable</div></div>
+    <div class="stat"><div class="v" style="color:var(--violet)">v1.7</div><div class="l">Target Release</div></div>
+  </div>
+
+  <div class="call call-gold">
+    <strong>Strategic Mission.</strong> Cluster 10 is the only cluster in the orthogonal set that directly interrogates the betting market. Its singular purpose is to identify the gap between our model's probability estimate and the market's price — and to determine whether that gap is exploitable, stable, urgently decaying, or a false overlay. Every feature in this cluster is downstream of either a market price, a market timing signal, or a market-model disagreement signal. Nothing in this cluster overlaps with Clusters 1–9.
+  </div>
+
+  <div class="sec">Position in the 10-Cluster Orthogonal Set</div>
+  <div class="cluster-row">
+    <div class="cluster-box"><div class="cn">C1 — Speed</div><div class="cc">Sectional performance priors</div></div>
+    <div class="cluster-box"><div class="cn">C2 — Ability</div><div class="cc">TrueSkill / GK latent ability</div></div>
+    <div class="cluster-box"><div class="cn">C3 — Physics</div><div class="cc">Track geometry &amp; box dynamics</div></div>
+    <div class="cluster-box"><div class="cn">C4 — Behaviour</div><div class="cc">Win conversion, run style, archetypes</div></div>
+    <div class="cluster-box"><div class="cn">C5 — Context</div><div class="cc">Switch intent, trajectory, chaos</div></div>
+    <div class="cluster-box"><div class="cn">C6 — Pace</div><div class="cc">Composite pace structure &amp; shape</div></div>
+    <div class="cluster-box"><div class="cn">C7 — Race Shape</div><div class="cc">MC simulation, settling, clearance</div></div>
+    <div class="cluster-box"><div class="cn">C8 — Uncertainty</div><div class="cc">TrueSkill sigma, opponent field strength</div></div>
+    <div class="cluster-box"><div class="cn">C9 — External</div><div class="cc">Scooter / MS features</div></div>
+    <div class="cluster-box c10"><div class="cn">C10 — Market ★</div><div class="cc">Price, steam, edge, timing, SP — THIS MODULE</div></div>
+  </div>
+
+  <div class="sec">Sub-Module Inventory</div>
+  <table class="spec">
+    <thead><tr><th>Sub-Module</th><th>Count</th><th>Domain</th><th>Description</th><th>Priority</th><th>Data Dependency</th></tr></thead>
+    <tbody>
+      <tr><td>M29A MarketStateSnapshot</td><td>14</td><td><span class="badge b-market">Market</span></td><td>Canonical market state at decision time — prices, overround, consensus</td><td><span class="badge b-core">CORE</span></td><td>Bookmaker snapshots</td></tr>
+      <tr><td>M29B ExpectedCloseModel</td><td>12</td><td><span class="badge b-market">Market</span></td><td>Expected BFSP / close price forecasting layer</td><td><span class="badge b-core">CORE</span></td><td>Historical BFSP + exchange</td></tr>
+      <tr><td>M29C ModelMarketDisagreement</td><td>11</td><td><span class="badge b-core">Core Signal</span></td><td>The fundamental edge signal — where our model diverges from market</td><td><span class="badge b-core">CORE</span></td><td>M29A + M29B + model probs</td></tr>
+      <tr><td>M29K PriceCollapseForecasting</td><td>16</td><td><span class="badge b-steam">Steam</span></td><td>Predict material shortening from current stage to close</td><td><span class="badge b-core">HIGH</span></td><td>Stage path + sharp books</td></tr>
+      <tr><td>M29L StageValueAndTiming</td><td>14</td><td><span class="badge b-timing">Timing</span></td><td>Best stage to enter — bet now vs wait score</td><td><span class="badge b-core">HIGH</span></td><td>Stage path + MBL map</td></tr>
+      <tr><td>M29M TradeManagement</td><td>10</td><td><span class="badge b-trade">Trade</span></td><td>Post-entry decisions: hold / add / hedge / exit</td><td><span class="badge b-req">MED</span></td><td>Edge log + trade log</td></tr>
+      <tr><td>M29N MarketPathFingerprint</td><td>12</td><td><span class="badge b-path">Path</span></td><td>Price path archetypes: monotonic, whipsaw, false-fade, late-collapse</td><td><span class="badge b-core">HIGH</span></td><td>Full stage path history</td></tr>
+      <tr><td>M29O FieldRelativeFlow</td><td>11</td><td><span class="badge b-flow">Flow</span></td><td>Probability mass transfer across field — earliest steam signal</td><td><span class="badge b-core">HIGH</span></td><td>All runners in race + stage path</td></tr>
+      <tr><td>M29P EdgeDecayHalfLife</td><td>10</td><td><span class="badge b-decay">Decay</span></td><td>Urgency modelling — how fast does this edge expire?</td><td><span class="badge b-core">HIGH</span></td><td>Edge log (timestamped)</td></tr>
+      <tr><td>M29Q LiquidityExecution</td><td>8</td><td><span class="badge b-liq">Liquidity</span></td><td>Stake capacity, market impact, staged-entry value</td><td><span class="badge b-req">MED</span></td><td>Exchange volume + MBL rules</td></tr>
+      <tr><td>M29R WinPlaceSpread</td><td>9</td><td><span class="badge b-place">Place</span></td><td>Win/place spread and place-lag for Yellow-tier opportunities</td><td><span class="badge b-req">MED</span></td><td>Place price feed</td></tr>
+      <tr><td>M29S SectionalMarketBlindSpot</td><td>8</td><td><span class="badge b-blind">Blind Spot</span></td><td>Where market price lags our sectional (PlusEV) information advantage</td><td><span class="badge b-exp">EXP</span></td><td>PlusEV data + public form</td></tr>
+      <tr><td>M29T CrossJurisdictionArb</td><td>6</td><td><span class="badge b-arb">Arbitrage</span></td><td>Interstate pricing lag and cross-state market inefficiency</td><td><span class="badge b-exp">EXP</span></td><td>State-origin book tags</td></tr>
+      <tr><td>M29SP SPProfile</td><td>11</td><td><span class="badge b-sp">SP</span></td><td>Starting Price patterns, SP vs model, SP overround, SP-derived priors</td><td><span class="badge b-core">CORE</span></td><td>BFSP history</td></tr>
+    </tbody>
+  </table>
+
+  <div class="call call-blue">
+    <strong>Orthogonality guarantee.</strong> All features in Cluster 10 are derived exclusively from market prices, timestamps, and the gap between market and model. They share no feature computation with Clusters 1–9. The only upstream dependency is the output probability vector from the T1/T2 stack, consumed as a scalar signal rather than recomputed features.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ MODULES ═══════════════════════════════════ -->
+<div id="modules" class="panel">
+
+  <div class="sec">Sub-Module Feature Tables</div>
+  <div class="legend">
+    <div class="li"><span class="ft-type tc">cont</span> continuous</div>
+    <div class="li"><span class="ft-type tb">binary</span> binary</div>
+    <div class="li"><span class="ft-type tcat">cat</span> categorical</div>
+    <div class="li"><span class="ft-type tsp">sparse</span> sparse</div>
+    <div class="li"><span class="nr nraw">raw</span> raw value</div>
+    <div class="li"><span class="nr nrr">race-rel</span> race-relative z</div>
+    <div class="li"><span class="nr ncomp">computed</span> computed at inference</div>
+    <div class="li"><span class="nr nlog">log-price</span> log-price space</div>
+    <div class="li"><span class="leak-safe">✓ safe</span> leakage-safe</div>
+    <div class="li"><span class="leak-warn">⚠ guard</span> requires leakage guard</div>
+  </div>
+
+  <!-- M29A -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29A — MarketStateSnapshot</span><span class="badge b-market">Market</span><span class="badge b-core">CORE</span></div>
+      <div class="mod-right"><span class="mod-cnt">14 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Canonical snapshot of the market price landscape at the decision window. All features are field-relative (race-normalised) to strip track/grade/distance effects. Primary inputs to M29C disagreement and M29K collapse modules.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_current_available_prob</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Best available implied probability across books at decision snapshot</td></tr>
+        <tr><td class="fn">mkt_consensus_prob</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Median across all active bookmakers — dilutes outlier books</td></tr>
+        <tr><td class="fn">mkt_sharp_book_prob</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Probability from designated sharp/professional book</td></tr>
+        <tr><td class="fn">mkt_exchange_prob</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Last traded / best available exchange probability (Betfair)</td></tr>
+        <tr><td class="fn">mkt_cross_book_std</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Standard deviation of implied prob across all active books — measures disagreement</td></tr>
+        <tr><td class="fn">mkt_overround_total</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Sum of all runner implied probs — indicates race margin at snapshot</td></tr>
+        <tr><td class="fn">mkt_best_available_price</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nlog">log-price</span></td><td><span class="leak-safe">✓ safe</span></td><td>Best decimal price available across any active book</td></tr>
+        <tr><td class="fn">mkt_sharp_vs_consensus_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Sharp book implied prob minus consensus — early steam lead signal</td></tr>
+        <tr><td class="fn">mkt_exchange_vs_book_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Exchange prob minus best book prob — arbitrage tension indicator</td></tr>
+        <tr><td class="fn">mkt_active_book_count</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Number of books quoting the runner — market depth proxy</td></tr>
+        <tr><td class="fn">mkt_favourite_strength</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Gap between market favourite and second horse implied probability</td></tr>
+        <tr><td class="fn">mkt_field_entropy</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Shannon entropy of market probabilities — open vs dominated race</td></tr>
+        <tr><td class="fn">mkt_runner_implied_rank</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Rank of this runner by market probability at snapshot</td></tr>
+        <tr><td class="fn">mkt_decision_window_bucket</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Stage 1–6 label at snapshot (Opening/TAB/Pre-MBL/Early-MBL/Late-MBL/Close)</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29B -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29B — ExpectedCloseModel</span><span class="badge b-market">Market</span><span class="badge b-core">CORE</span></div>
+      <div class="mod-right"><span class="mod-cnt">12 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Predictions of where the market will close (BFSP). Built from historical path-to-close analysis. These features act as the fair-value anchor for all disagreement and steam calculations. CRITICAL: trained only on pre-jump data, never using actual BFSP as a feature during inference.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_expected_bfsp_prob</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Model-predicted closing BFSP probability — fair-value anchor</td></tr>
+        <tr><td class="fn">mkt_expected_close_price</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nlog">log-price</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Predicted decimal closing price at BFSP</td></tr>
+        <tr><td class="fn">mkt_expected_close_delta_prob</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected BFSP prob minus current available prob — main expected-move signal</td></tr>
+        <tr><td class="fn">mkt_expected_close_delta_price</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nlog">log-price</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected price move from current to close — bet entry value metric</td></tr>
+        <tr><td class="fn">mkt_bfsp_model_confidence</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Posterior confidence of the expected-close model at this context</td></tr>
+        <tr><td class="fn">mkt_expected_close_residual</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Difference between model-expected close and exchange-implied close</td></tr>
+        <tr><td class="fn">mkt_bfsp_agreement_with_sharp</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Correlation of expected BFSP with sharp book direction — confidence booster</td></tr>
+        <tr><td class="fn">mkt_bfsp_reliability_context</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Historical accuracy of BFSP predictions in similar race contexts</td></tr>
+        <tr><td class="fn">mkt_expected_close_rank</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Rank of this runner by expected close probability within field</td></tr>
+        <tr><td class="fn">mkt_current_vs_expected_gap_z</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Z-score of current-vs-expected gap relative to historical distribution</td></tr>
+        <tr><td class="fn">mkt_close_model_context_reliability</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Race-context quality score for expected-close prediction reliability</td></tr>
+        <tr><td class="fn">mkt_late_market_catchup_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Probability market will reprice toward fair close from current stage</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29C -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29C — ModelMarketDisagreement</span><span class="badge b-core">Core Signal</span><span class="badge b-core">CORE</span></div>
+      <div class="mod-right"><span class="mod-cnt">11 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">The foundational edge signal. Quantifies where our model probability diverges from the market price, in what direction, with what confidence, and how persistent that disagreement has been. This is the primary input to the T3 specialist for Cluster 10.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_model_vs_consensus_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Our model prob minus consensus market prob — primary overlay signal</td></tr>
+        <tr><td class="fn">mkt_model_vs_sharp_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Our model prob minus sharp book prob — harder overlay test</td></tr>
+        <tr><td class="fn">mkt_model_vs_exchange_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Our model prob minus exchange prob — most efficient market comparison</td></tr>
+        <tr><td class="fn">mkt_disagreement_z_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Z-score of model-market gap vs historical distribution for this context</td></tr>
+        <tr><td class="fn">mkt_directional_conviction</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Consistency of disagreement direction across multiple market signals</td></tr>
+        <tr><td class="fn">mkt_overlay_type_flag</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Class: true_overlay / false_overlay / neutral / underlay</td></tr>
+        <tr><td class="fn">mkt_model_rank_vs_market_rank</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Difference in rank between model order and market order — structural disagreement</td></tr>
+        <tr><td class="fn">mkt_disagreement_persistence_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Stability of disagreement across multiple prior decision windows</td></tr>
+        <tr><td class="fn">mkt_false_overlay_risk_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability the apparent overlay is a false signal — public money / noise</td></tr>
+        <tr><td class="fn">mkt_overlay_historical_roi</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Rolling ROI of similar disagreement contexts (prior races, not current)</td></tr>
+        <tr><td class="fn">mkt_disagreement_scale_bucket</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Categorical scale: tiny / moderate / large / extreme — avoids regression noise</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29K -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29K — PriceCollapseForecasting</span><span class="badge b-steam">Steam</span><span class="b-new badge">HIGH</span></div>
+      <div class="mod-right"><span class="mod-cnt">16 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Predicts whether a runner will shorten materially from the current stage to close. The key early-bet signal. Separates dogs likely to start much shorter from those where current price is already efficient.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_will_shorten_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Binary: model expects runner to shorten by any amount to close</td></tr>
+        <tr><td class="fn">mkt_collapse_prob_5pct</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability price shortens by ≥5% implied probability to close</td></tr>
+        <tr><td class="fn">mkt_collapse_prob_10pct</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability price shortens by ≥10% — primary steam threshold</td></tr>
+        <tr><td class="fn">mkt_collapse_prob_20pct</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability price shortens by ≥20% — high-conviction steam signal</td></tr>
+        <tr><td class="fn">mkt_expected_log_price_change</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nlog">log-price</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected log-price move from current to close — stable continuous target</td></tr>
+        <tr><td class="fn">mkt_expected_tradeable_ticks</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected price move expressed in exchange ticks — trading practicality estimate</td></tr>
+        <tr><td class="fn">mkt_steam_alignment_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Agreement across sharp book, exchange, consensus trend and expected close — higher = more confident steam</td></tr>
+        <tr><td class="fn">mkt_sharp_book_led_move_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Sharp book moved ahead of consensus — earliest visible informed signal</td></tr>
+        <tr><td class="fn">mkt_exchange_confirms_steam_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Exchange price/volume structure confirms likely shortening</td></tr>
+        <tr><td class="fn">mkt_consensus_lag_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>How far consensus lags the sharp view — front-running window signal</td></tr>
+        <tr><td class="fn">mkt_soft_book_hanging_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>One or more books still stale after others have adjusted — immediate bettable opportunity</td></tr>
+        <tr><td class="fn">mkt_pre_mbl_soft_price_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Price still inflated in pre-MBL window — predictive of post-limit collapse</td></tr>
+        <tr><td class="fn">mkt_mbl_first_mover_book</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Which book moved first post-MBL activation — informs collapse direction</td></tr>
+        <tr><td class="fn">mkt_mbl_followthrough_rate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Historical rate at which post-MBL moves continue vs reverse in this context</td></tr>
+        <tr><td class="fn">mkt_simultaneous_mbl_hit_count</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Number of books moving within 30-second MBL window — stronger = more conviction</td></tr>
+        <tr><td class="fn">mkt_pre_vs_post_mbl_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Price velocity pre-MBL vs post-MBL opening — confirms or rejects continuation</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29L -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29L — StageValueAndTiming</span><span class="badge b-timing">Timing</span></div>
+      <div class="mod-right"><span class="mod-cnt">14 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Determines the optimal entry stage. Quantifies whether betting now offers more value than waiting, and whether the next stage is likely to be worse or better priced. Includes cross-stage move probabilities.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_value_vs_expected_close</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Current available price vs expected close — primary entry value signal</td></tr>
+        <tr><td class="fn">mkt_optimal_entry_now_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Composite score for betting at the current stage — higher = act now</td></tr>
+        <tr><td class="fn">mkt_wait_for_better_price_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability that patience yields a better entry price next stage</td></tr>
+        <tr><td class="fn">mkt_early_entry_advantage_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected value gain from acting before books catch up</td></tr>
+        <tr><td class="fn">mkt_late_confirmation_needed_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Signal quality insufficient for early entry — wait for further confirmation</td></tr>
+        <tr><td class="fn">mkt_p_shorten_s1_to_s2</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Prob runner shortens from stage 1 (opening) to stage 2 (TAB)</td></tr>
+        <tr><td class="fn">mkt_p_shorten_s2_to_s4</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Prob runner shortens from stage 2 (TAB) to stage 4 (MBL)</td></tr>
+        <tr><td class="fn">mkt_p_shorten_s4_to_s6</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Prob runner still shortens post-MBL into close — late steam continuation</td></tr>
+        <tr><td class="fn">mkt_optimal_entry_stage_label</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Recommended entry stage (1–6) — actionable timing output</td></tr>
+        <tr><td class="fn">mkt_tradeability_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability move is large enough and liquid enough to monetise before jump</td></tr>
+        <tr><td class="fn">mkt_false_overlay_risk</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Risk apparent value is noise / public money artefact — overlay suppression gate</td></tr>
+        <tr><td class="fn">mkt_late_rejection_risk</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability market continues moving against our view</td></tr>
+        <tr><td class="fn">mkt_field_competitiveness_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Race competitiveness vs typical grade — affects how quickly markets are efficient</td></tr>
+        <tr><td class="fn">mkt_genuine_contenders_count</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Number of runners market considers genuine chances — complexity measure</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29M -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29M — TradeManagement</span><span class="badge b-trade">Trade</span></div>
+      <div class="mod-right"><span class="mod-cnt">10 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Post-entry trade management signals. Given an existing position, these features determine whether to hold to BFSP, top up, partially hedge, or exit entirely. Requires trade action log from Heath.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_trade_out_probability</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability that trading out before jump is optimal given current state</td></tr>
+        <tr><td class="fn">mkt_expected_post_entry_ticks</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected additional favourable tick move after entry</td></tr>
+        <tr><td class="fn">mkt_expected_max_favourable_excursion</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Maximum likely favourable move after entry — upside target</td></tr>
+        <tr><td class="fn">mkt_late_reversal_risk</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Risk of giving back a profitable position late in betting cycle</td></tr>
+        <tr><td class="fn">mkt_hedge_recommendation_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Composite partial/full hedge recommendation score</td></tr>
+        <tr><td class="fn">mkt_hold_to_bfsp_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Whether position is better held to close vs traded out now</td></tr>
+        <tr><td class="fn">mkt_entry_to_now_move</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Favourable move already captured since initial entry</td></tr>
+        <tr><td class="fn">mkt_remaining_expected_move</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected further move from current to close</td></tr>
+        <tr><td class="fn">mkt_market_rejection_after_entry_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Market has turned against original position — damage control trigger</td></tr>
+        <tr><td class="fn">mkt_staged_entry_value</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>EV of splitting stake across multiple stages vs single-shot entry</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29N -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29N — MarketPathFingerprint</span><span class="badge b-path">Path</span></div>
+      <div class="mod-right"><span class="mod-cnt">12 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Characterises the shape and pattern of a runner's price path from open to current stage. Archetypes include monotonic steam, whipsaw, false fade then steam, and late collapse. Derived offline via clustering on log-price sequences; assigned at feature time via nearest-centroid lookup.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_path_monotonicity</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Fraction of stage transitions in same direction as overall trend — monotonic steam = sustained conviction</td></tr>
+        <tr><td class="fn">mkt_false_drift_before_steam_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Price widened before final steam — trap pattern that often precedes strong shorten</td></tr>
+        <tr><td class="fn">mkt_multi_wave_steam_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Shorten → pause → shorten again — separate informed money waves</td></tr>
+        <tr><td class="fn">mkt_late_reversal_after_steam_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Late widening after earlier steam — possible fade or lay push-back warning</td></tr>
+        <tr><td class="fn">mkt_path_convexity</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Acceleration vs deceleration of price move — late conviction vs exhausted move</td></tr>
+        <tr><td class="fn">mkt_price_path_archetype</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Cluster label: steady_drift / sharp_steam / whipsaw / false_fade_then_steam / late_collapse / stable</td></tr>
+        <tr><td class="fn">mkt_archetype_historical_roi</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Rolling ROI of bets in this archetype × context combination (prior races only)</td></tr>
+        <tr><td class="fn">mkt_open_to_now_log_move</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nlog">log-price</span></td><td><span class="leak-safe">✓ safe</span></td><td>Total log-price move from opening quote to current snapshot</td></tr>
+        <tr><td class="fn">mkt_open_to_now_direction</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Categorical: shortened / drifted / stable since open</td></tr>
+        <tr><td class="fn">mkt_phase_velocity</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Speed of price movement in most recent phase window — momentum signal</td></tr>
+        <tr><td class="fn">mkt_phase_volatility</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Variability of price within the current phase — noisy vs clean market</td></tr>
+        <tr><td class="fn">mkt_path_symmetry_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Symmetry of up/down phases vs asymmetric one-way path — monotonic flag</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29O -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29O — FieldRelativeFlow</span><span class="badge b-flow">Flow</span></div>
+      <div class="mod-right"><span class="mod-cnt">11 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Tracks probability mass transfer across the entire field. Often the earliest steam signal: funds flow into a runner before its price fully reflects it, as the probability mass must come from somewhere. Requires all runners in the race at each snapshot.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_runner_move_vs_field_median</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Runner's price move minus field median move — pure relative signal</td></tr>
+        <tr><td class="fn">mkt_runner_is_sole_shortener_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Runner shortens while all others drift — concentrated-money pattern</td></tr>
+        <tr><td class="fn">mkt_field_drift_while_runner_steams</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Sum of other runners' drift while target shortens — funds specifically entering this runner</td></tr>
+        <tr><td class="fn">mkt_prob_mass_transferred_to_runner</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Net field probability shift toward this runner — earlier than raw runner price alone</td></tr>
+        <tr><td class="fn">mkt_favourite_move_vs_runner_move</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Favourite's price change minus runner's — market restructuring around new top pick</td></tr>
+        <tr><td class="fn">mkt_rank_change_vs_expected</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Rank change faster than move magnitude would imply — late reshaping signal</td></tr>
+        <tr><td class="fn">mkt_field_consensus_stability</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Stability of rest of field while runner moves — clean vs noisy flow signal</td></tr>
+        <tr><td class="fn">mkt_runner_move_z_vs_field</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Z-score of runner move vs field distribution — statistical outlier detection</td></tr>
+        <tr><td class="fn">mkt_net_flow_direction</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Into_runner / out_of_runner / neutral — directional classification</td></tr>
+        <tr><td class="fn">mkt_flow_acceleration</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Rate of change in net flow — accelerating flow predicts continuation</td></tr>
+        <tr><td class="fn">mkt_market_restructure_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Whole-field reorganisation suggesting new information in market</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29P -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29P — EdgeDecayHalfLife</span><span class="badge b-decay">Decay</span></div>
+      <div class="mod-right"><span class="mod-cnt">10 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Urgency modelling. Different edge types decay at completely different rates — a market-lag edge might disappear in 60 seconds; a structural mispricing might persist for 30 minutes. These features determine whether to bet immediately or accept a later stage. Requires the timestamped edge log (BuildMarketEdgeLogJob).</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_edge_half_life_estimate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Estimated minutes until current edge halves — short = bet now</td></tr>
+        <tr><td class="fn">mkt_historical_edge_decay_rate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Average speed of edge disappearance in similar contexts (prior races)</td></tr>
+        <tr><td class="fn">mkt_edge_persistence_prob</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Probability edge survives to next stage — quantifies urgency</td></tr>
+        <tr><td class="fn">mkt_market_correction_speed_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>How fast this race/book context usually corrects mispricings</td></tr>
+        <tr><td class="fn">mkt_edge_type_classification</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>form_edge / market_lag / public_money_distortion / sharp_confirmation / structural</td></tr>
+        <tr><td class="fn">mkt_late_overlay_survival_rate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Historical rate at which late-stage overlays survive to close (prior races)</td></tr>
+        <tr><td class="fn">mkt_false_overlay_context_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Context known for producing false overlays — risk suppression gate</td></tr>
+        <tr><td class="fn">mkt_edge_recency_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>How recently the edge signal appeared — fresh vs stale overlay</td></tr>
+        <tr><td class="fn">mkt_edge_magnitude_percentile</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Percentile of current edge vs historical edge distribution for this context</td></tr>
+        <tr><td class="fn">mkt_urgency_class</td><td><span class="ft-type tcat">cat</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Composite label: act_now / act_soon / can_wait / no_edge</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- M29Q, M29R compressed -->
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29Q — LiquidityExecution</span><span class="badge b-liq">Liquidity</span></div>
+      <div class="mod-right"><span class="mod-cnt">8 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Stake capacity and execution quality signals. Prevents self-damaging entries and optimises split staking across stages.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_available_liquidity_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Estimated bettable volume at current stage — stake sizing reality check</td></tr>
+        <tr><td class="fn">mkt_bet_impact_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Expected price impact of own stake — avoid self-damage gate</td></tr>
+        <tr><td class="fn">mkt_multi_book_capacity_estimate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-safe">✓ safe</span></td><td>Total extractable value across books and limits</td></tr>
+        <tr><td class="fn">mkt_early_thinness_penalty</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Cost of betting too early into thin markets — bet-now vs wait trade-off</td></tr>
+        <tr><td class="fn">mkt_market_absorption_rate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>How quickly market absorbs size without moving — aggression control signal</td></tr>
+        <tr><td class="fn">mkt_exchange_matched_volume</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Raw exchange matched volume at snapshot — primary liquidity proxy</td></tr>
+        <tr><td class="fn">mkt_exchange_volume_growth_rate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Rate of exchange volume increase — indicates building confidence</td></tr>
+        <tr><td class="fn">mkt_optimal_split_entry_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>EV of staged entry vs single entry given current liquidity profile</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29R — WinPlaceSpread</span><span class="badge b-place">Place</span></div>
+      <div class="mod-right"><span class="mod-cnt">9 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Win/place spread intelligence and place-lag detection. Critical for Yellow-tier place opportunities — the place market often lags the win market by one phase, creating exploitable windows.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_win_place_spread_implied</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Normalised difference between win and place implied probabilities</td></tr>
+        <tr><td class="fn">mkt_win_place_spread_vs_consensus</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>This book's win/place spread vs field consensus spread</td></tr>
+        <tr><td class="fn">mkt_place_only_value_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Place market value vs expected place chance — Yellow-tier direct signal</td></tr>
+        <tr><td class="fn">mkt_win_place_divergence_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Win and place markets moving differently — mispricing detection</td></tr>
+        <tr><td class="fn">mkt_cross_book_place_consistency</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Dispersion across place markets — place efficiency gauge</td></tr>
+        <tr><td class="fn">mkt_place_market_lag_to_win</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Delay from win market move to place market move — early place-bet window</td></tr>
+        <tr><td class="fn">mkt_place_stale_price_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Place price has not moved since win market moved — immediate place opportunity</td></tr>
+        <tr><td class="fn">mkt_place_available_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Whether place market was live at snapshot — validity gate</td></tr>
+        <tr><td class="fn">mkt_place_value_z_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Z-score of place market value vs historical distribution for this context</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29S — SectionalMarketBlindSpot</span><span class="badge b-blind">Blind Spot</span><span class="badge b-exp">EXP</span></div>
+      <div class="mod-right"><span class="mod-cnt">8 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Bridges the PlusEV/Topaz sectional data advantage into market timing. Captures contexts where the market's pricing lags our private sectional intelligence. Equity note: features relying on PlusEV data carry reduced equity split per project framework.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_sectional_vs_market_rank_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Our sectional rank minus market rank — primary blind spot signal</td></tr>
+        <tr><td class="fn">mkt_market_blind_spot_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Historical profitability when sectional rank exceeded market rank</td></tr>
+        <tr><td class="fn">mkt_public_form_vs_sectional_gap</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Visible public form rank vs hidden sectional strength gap</td></tr>
+        <tr><td class="fn">mkt_last_start_visibility_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>How visible the sectional edge was in public form — determines how much market already knows</td></tr>
+        <tr><td class="fn">mkt_sectional_edge_discovery_rate</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>How often market discovers sectional edge within betting window (prior races)</td></tr>
+        <tr><td class="fn">mkt_hidden_form_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Runner's sectional improvement not reflected in public form lines</td></tr>
+        <tr><td class="fn">mkt_sectional_advance_window</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Expected minutes before market typically discovers sectional edge</td></tr>
+        <tr><td class="fn">mkt_speed_market_tension</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Tension between PlusEV speed model output and current market price — analog to pe_spd_mkt_tension (AUC 0.6801)</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29T — CrossJurisdictionArb</span><span class="badge b-arb">Arbitrage</span><span class="badge b-exp">EXP</span></div>
+      <div class="mod-right"><span class="mod-cnt">6 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Interstate pricing lag and home/away market inefficiencies. State-specific books often price interstate runners slowly. Requires bookmaker state-of-origin tagging.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">mkt_home_vs_away_market_delta</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>Home-state implied prob minus away-state implied prob — pricing view divergence</td></tr>
+        <tr><td class="fn">mkt_interstate_runner_market_lag</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Delay before interstate books catch up to home-market pricing</td></tr>
+        <tr><td class="fn">mkt_cross_state_reputation_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Trainer/kennel recognition in away state — determines how fast lag closes</td></tr>
+        <tr><td class="fn">mkt_feature_race_interstate_error</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Historical interstate pricing error on feature-race visitors (prior races)</td></tr>
+        <tr><td class="fn">mkt_runner_state_is_home_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Runner racing in home state — context gate for interstate features</td></tr>
+        <tr><td class="fn">mkt_state_arbitrage_opportunity_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr ncomp">computed</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Composite interstate lag opportunity score — acts at intersection of lag and value</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ SP PROFILE ═══════════════════════════════════ -->
+<div id="spprofile" class="panel">
+  <div class="sec">M29SP — SP Profile</div>
+  <div class="sec-desc">The Starting Price is the most information-dense single point in the market — it is the aggregate of all money, all information, and all professional opinion. These features characterise the relationship between our model, the early-market price, and the SP. Used as both a feature set and a calibration anchor for disagreement signals.</div>
+
+  <div class="call call-gold">
+    <strong>SP is a POST-RACE signal for the current race.</strong> All features derived from the current race's SP must be used only as training targets or post-race audit, never as training features for the current race. SP features as INPUTS to model training use only historical SP data from prior races.
+  </div>
+
+  <div class="mod">
+    <div class="mod-hdr" onclick="toggleMod(this)">
+      <div class="mod-left"><span class="mod-title">M29SP — SPProfile</span><span class="badge b-sp">SP</span><span class="badge b-core">CORE</span></div>
+      <div class="mod-right"><span class="mod-cnt">11 features</span><span class="chev">&#9660;</span></div>
+    </div>
+    <div class="mod-body">
+      <div class="mod-desc">Starting Price profile features. SP-derived priors from historical races (safe), and SP-vs-model signals (require leakage guards). BFSP = Betfair Starting Price. All rolling SP features use shift(1) before any accumulation.</div>
+      <table class="ft"><thead><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Leakage</th><th>Rationale</th></tr></thead><tbody>
+        <tr><td class="fn">sp_historical_sp_prob_prior</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>EWM of dog's historical SP-implied probability (prior races, shift(1)) — SP ability baseline</td></tr>
+        <tr><td class="fn">sp_historical_sp_rank_prior</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-safe">✓ safe</span></td><td>EWM of historical SP rank within field (prior races) — habitual market rank signal</td></tr>
+        <tr><td class="fn">sp_historical_sp_vs_early_delta_prior</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Average difference between early-morning price and SP (prior races) — steam/drift profile</td></tr>
+        <tr><td class="fn">sp_habitual_steamer_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Dog shortens to SP more often than field average (prior races) — pre-identifies steam candidates</td></tr>
+        <tr><td class="fn">sp_habitual_drifter_flag</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Dog drifts to SP more often than field average — public-money-off signal</td></tr>
+        <tr><td class="fn">sp_sp_overround_context_prior</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Average SP overround for this track/grade context (prior races) — market efficiency benchmark</td></tr>
+        <tr><td class="fn">sp_trainer_sp_reliability_prior</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Trainer's historical accuracy of SP vs early market (prior races) — trainer-market opacity proxy</td></tr>
+        <tr><td class="fn">sp_model_vs_sp_delta_prior</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Rolling average of (our model prob − SP prob) in prior races — calibration gap signal</td></tr>
+        <tr><td class="fn">sp_model_overestimation_flag_prior</td><td><span class="ft-type tb">binary</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>Model has historically overestimated this runner's SP probability — recency correction flag</td></tr>
+        <tr><td class="fn">sp_current_vs_expected_sp_gap</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nrr">race-rel</span></td><td><span class="leak-warn">⚠ guard</span></td><td>Current available price minus predicted SP — actionable mispricing gap (uses M29B expected close)</td></tr>
+        <tr><td class="fn">sp_early_market_quality_score</td><td><span class="ft-type tc">cont</span></td><td><span class="nr nraw">raw</span></td><td><span class="leak-safe">✓ safe</span></td><td>How predictive the early-morning market has historically been for SP in this context</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="arch-grid" style="margin-top:20px">
+    <div class="arch-card" style="border-left:3px solid var(--gold)">
+      <h4 style="color:var(--gold)">SP as Training Target</h4>
+      <p>For M29B expected-close models, actual BFSP is the training label. It must never appear as a training feature for the current race. Use only for offline model fitting.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--cyan)">
+      <h4 style="color:var(--cyan)">Historical SP Priors</h4>
+      <p>All sp_*_prior features use shift(1) + expanding/EWM windows on historical SP data from prior races. Debut rows (career_n=0) masked to NaN. Same leakage policy as ts_priors.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--rose)">
+      <h4 style="color:var(--rose)">SP Calibration Audit</h4>
+      <p>Post-race: compare model probability vs BFSP for ongoing calibration. Track by context (track, grade, distance, stage). Feeds sp_model_vs_sp_delta_prior in the next race window.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--green)">
+      <h4 style="color:var(--green)">Steam/Drift Classification</h4>
+      <p>sp_habitual_steamer_flag and sp_habitual_drifter_flag identify dogs whose market journey from open to SP is directionally consistent — invaluable for timing decisions in M29L and M29K.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════ TIMING ═══════════════════════════════════ -->
+<div id="timing" class="panel">
+  <div class="sec">Bet Timing Framework</div>
+  <div class="sec-desc">The bet timing framework synthesises M29K (collapse), M29L (stage value), M29P (decay), and M29SP (SP profile) into actionable entry signals. The goal is not just finding value — it is finding value at the right moment.</div>
+
+  <div class="call call-gold">
+    <strong>Central question.</strong> For any given runner where our model disagrees with the market: <em>Is this the right time to act?</em> Not just "is there an edge?" but "is now the optimal stage, and how quickly will this opportunity disappear?"
+  </div>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">Stage Decision Framework</h3>
+  <table class="spec">
+    <thead><tr><th>Stage</th><th>Market Name</th><th>Typical Characteristics</th><th>Bet Timing Role</th><th>Key Features</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1</strong></td><td>Opening / First Wave</td><td>Stale prices; limited books open; thin</td><td>Find early steam candidates; exploit soft hangers</td><td>mkt_soft_book_hanging_flag, mkt_early_thinness_penalty</td></tr>
+      <tr><td><strong>2</strong></td><td>TAB / Second Wave</td><td>Books mostly open; TAB price sets consensus anchor</td><td>Capture moves where books only partially adjusted</td><td>mkt_consensus_lag_score, mkt_collapse_prob_10pct</td></tr>
+      <tr><td><strong>3</strong></td><td>Pre-MBL Fixed</td><td>Professional money not yet at full limits</td><td>Detect setups before full professional confirmation</td><td>mkt_pre_mbl_soft_price_flag, mkt_optimal_entry_stage_label</td></tr>
+      <tr><td><strong>4</strong></td><td>Early MBL</td><td>Full limits open; professional money enters</td><td>Read first-mover MBL signals; confirm or reject position</td><td>mkt_simultaneous_mbl_hit_count, mkt_mbl_first_mover_book</td></tr>
+      <tr><td><strong>5</strong></td><td>Late MBL / Final Fixed</td><td>Near-complete information; late public money</td><td>Avoid false late overlays; identify genuine structural edges</td><td>mkt_false_overlay_context_flag, mkt_late_rejection_risk</td></tr>
+      <tr><td><strong>6</strong></td><td>Exchange Close / BFSP</td><td>Most efficient; arbitrage nearly gone</td><td>Audit anchor; post-race calibration only</td><td>sp_model_vs_sp_delta_prior, mkt_expected_close_residual</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">Timing Decision Logic</h3>
+  <div class="arch-grid">
+    <div class="arch-card" style="border-left:3px solid var(--rose)">
+      <h4 style="color:var(--rose)">ACT NOW</h4>
+      <p>High mkt_optimal_entry_now_score + short mkt_edge_half_life_estimate + mkt_soft_book_hanging_flag + mkt_sharp_book_led_move_flag. Edge is fresh and decaying fast.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--amber)">
+      <h4 style="color:var(--amber)">WAIT FOR STAGE 3–4</h4>
+      <p>High mkt_wait_for_better_price_score + high mkt_edge_persistence_prob + mkt_pre_mbl_soft_price_flag. Edge likely survives to MBL window at better price.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--green)">
+      <h4 style="color:var(--green)">STAGE 4 CONFIRM &amp; ENTER</h4>
+      <p>mkt_steam_alignment_score high + mkt_exchange_confirms_steam_flag + mkt_mbl_followthrough_rate high. Professional confirmation validates early model view.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--violet)">
+      <h4 style="color:var(--violet)">AVOID / FALSE OVERLAY</h4>
+      <p>mkt_false_overlay_context_flag set + mkt_late_rejection_risk high + mkt_false_overlay_risk_score high. Apparent value is a trap.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--cyan)">
+      <h4 style="color:var(--cyan)">PLACE ONLY (YELLOW)</h4>
+      <p>mkt_place_stale_price_flag + mkt_place_market_lag_to_win high + mkt_place_only_value_score high. Win market too efficient; place market has not caught up yet.</p>
+    </div>
+    <div class="arch-card" style="border-left:3px solid var(--lime)">
+      <h4 style="color:var(--lime)">TRADE OUT</h4>
+      <p>mkt_late_reversal_after_steam_flag + mkt_market_rejection_after_entry_flag + mkt_trade_out_probability high. Lock in existing favourable move before reversal.</p>
+    </div>
+  </div>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">SP Profile Timing Integration</h3>
+  <table class="spec">
+    <thead><tr><th>SP Signal</th><th>Timing Implication</th></tr></thead>
+    <tbody>
+      <tr><td>sp_habitual_steamer_flag = TRUE</td><td>Bet early (Stage 1–2) — dog typically shortens; current price is likely maximum available value</td></tr>
+      <tr><td>sp_habitual_drifter_flag = TRUE</td><td>Do not bet early; current price will likely improve. Wait for Stage 4–5 or avoid entirely</td></tr>
+      <tr><td>sp_model_vs_sp_delta_prior negative (model overestimates)</td><td>Apply caution multiplier — historical pattern shows market consistently smarter than us here</td></tr>
+      <tr><td>sp_current_vs_expected_sp_gap large</td><td>Strong early-bet case — current price significantly better than expected SP anchor</td></tr>
+      <tr><td>sp_early_market_quality_score high</td><td>Early market is a reliable predictor of SP here — early price is informative and trustworthy</td></tr>
+      <tr><td>sp_trainer_sp_reliability_prior low</td><td>Trainer's market tends to be opaque; watch for late steam patterns</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════ INTEGRATION ════════════════════════════════ -->
+<div id="integration" class="panel">
+  <div class="sec">Integration with v1.5 Production Stack</div>
+  <div class="sec-desc">M29 is the 10th orthogonal cluster. It integrates as a dedicated specialist input alongside the 9 existing clusters. The T3 meta-learner receives M29 cluster outputs as additional rank features.</div>
+
+  <div class="call call-blue">
+    <strong>Separation principle.</strong> M29 is kept completely separate from Clusters 1–9 at training time so that incremental lift from market intelligence can be measured independently. Heath's v1.7 model release is the target integration point.
+  </div>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">Feature Distribution by Specialist</h3>
+  <table class="spec">
+    <thead><tr><th>Specialist</th><th>M29 Sub-Modules Assigned</th><th>Feature Count</th><th>Rationale</th></tr></thead>
+    <tbody>
+      <tr><td><strong>T1_Base</strong></td><td>M29A, M29B, M29SP (prior-only)</td><td>37</td><td>Market state and SP priors are ability-level signals — stable, non-contextual, high-signal</td></tr>
+      <tr><td><strong>T1_Context</strong></td><td>M29C, M29K, M29L, M29N, M29O</td><td>64</td><td>Disagreement, steam, timing, path, and flow are all contextual race-level phenomena</td></tr>
+      <tr><td><strong>T1_Behavior</strong></td><td>M29SP (habitual flags), M29R</td><td>11</td><td>Habitual steamer/drifter profiles and win/place spread are behavioural patterns</td></tr>
+      <tr><td><strong>T1_Uncertainty</strong></td><td>M29P, M29Q</td><td>18</td><td>Edge decay and liquidity are uncertainty/execution signals — modulate confidence, not direction</td></tr>
+      <tr><td><strong>T3 only</strong></td><td>M29M, M29S, M29T</td><td>24</td><td>Trade management, blind spots, and interstate arb are meta-level signals best handled at T3 aggregation</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">Interaction with v1.5 Top Signals</h3>
+  <table class="spec">
+    <thead><tr><th>v1.5 Top Feature</th><th>M29 Interaction</th><th>Expected Behaviour</th></tr></thead>
+    <tbody>
+      <tr><td>xfinr_x_gk_conviction (AUC 0.718)</td><td>M29C mkt_model_vs_sharp_delta</td><td>When xFIN conviction AND market disagrees, combined signal should be very high precision</td></tr>
+      <tr><td>ts_mu_wadj_on_surface_vs_field (AUC 0.704)</td><td>M29O mkt_prob_mass_transferred_to_runner</td><td>Market flow toward surface-specialist dogs should amplify TrueSkill surface signal</td></tr>
+      <tr><td>gk_par_elite_flag_vs_field (38.6% R1-SR)</td><td>M29K mkt_collapse_prob_10pct</td><td>Elite GK dog that is also a collapse candidate = highest-priority early bet</td></tr>
+      <tr><td>pe_spd_mkt_tension (AUC 0.6801)</td><td>M29S mkt_speed_market_tension</td><td>PlusEV speed-market tension remapped into M29S with full market-path context</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">T3 Rank Feature Extension</h3>
+  <p style="font-size:12px;color:var(--text2);margin-bottom:12px">The T3 stacking layer receives 90 features in v1.4/v1.5 (75 rank + 5 routing + 10 M28 meta). With M29, T3 receives an additional market-cluster rank block.</p>
+  <table class="spec">
+    <thead><tr><th>T3 Feature Group</th><th>Count</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Existing T1 rank features (8 models × rank expansion)</td><td>75</td><td>v1.4/v1.5 inherited</td></tr>
+      <tr><td>Routing features</td><td>5</td><td>v1.4/v1.5 inherited</td></tr>
+      <tr><td>M28 meta confidence</td><td>10</td><td>v1.4/v1.5 inherited</td></tr>
+      <tr><td><strong>M29 market rank features (new)</strong></td><td><strong>~30</strong></td><td>M29 Cluster 10 logit expansion</td></tr>
+      <tr><td><strong>M29 trade management / blind-spot (T3-only)</strong></td><td><strong>24</strong></td><td>M29M + M29S + M29T</td></tr>
+      <tr style="background:rgba(240,192,64,.04)"><td><strong>Total T3 features (v1.7)</strong></td><td><strong>~144</strong></td><td>+54 vs v1.4 baseline</td></tr>
+    </tbody>
+  </table>
+
+  <div class="call call-green">
+    <strong>Equity framework reminder.</strong> M29A–M29P and M29SP (Topaz-sourced or public market data) = standard 50/50 Mick/Heath equity. M29S features that directly use PlusEV proprietary data carry the reduced equity split per project agreement. Keep PlusEV and Topaz features in separate sub-module files.
+  </div>
+</div>
+
+<!-- ════════════════════════════════════ PIPELINE ═══════════════════════════════════ -->
+<div id="pipeline" class="panel">
+  <div class="sec">Heath Pipeline Requirements</div>
+  <div class="sec-desc">What Heath needs to build and export for Mick to engineer the M29 cluster. Follows the Drop-In Implementation Spec pattern. Priority order matches M29 build sequence.</div>
+
+  <div class="call call-rose">
+    <strong>Critical leakage rule.</strong> BuildMarketEdgeLogJob must run from actual as-of model state. Do not retro-build using later information. Every row in market_edge_log.parquet must reflect what the model believed at the time of snapshot, not a reconstruction.
+  </div>
+
+  <div class="pipe">
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 1 — BuildMarketStagePathJob</h4>
+        <p>Output: <strong>market_stage_path.parquet</strong> — race_id, runner_id, snapshot_ts, minutes_to_jump, phase_id, decision_window_bucket (1–6), bookmaker_id, decimal_odds, implied_prob, available_flag. Must preserve ALL intermediate stage states — do not collapse to open/late/close only. This is the spine for all M29 features.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 2 — BuildExchangeStagePathJob</h4>
+        <p>Output: <strong>exchange_stage_path.parquet</strong> — last_traded_price, best_back/lay price, matched_volume_runner, matched_volume_race, back/lay queue size (optional). Required for M29K, M29O, M29Q, M29B expected-close confidence.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 3 — BuildMblStageMappingJob</h4>
+        <p>Output: <strong>mbl_stage_mapping.parquet</strong> — race_id, bookmaker_id, mbl_limit_tier, mbl_active_from_ts. Required for M29K simultaneous-hit count, first-mover, pre-vs-post MBL delta features.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 4 — BuildPricePathSequenceExportJob</h4>
+        <p>Output: <strong>price_path_sequence_export.parquet</strong> — phase_1 through phase_6 prob vectors + delta vector. No clustering needed from Heath. Mick engineers archetypes offline (M29N) via nearest-centroid. Requires full intermediate path states from Job 1.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 5 — BuildMarketEdgeLogJob ★ CRITICAL</h4>
+        <p>Output: <strong>market_edge_log.parquet</strong> — race_id, runner_id, predicted_at_ts, decision_window_bucket, model_win_prob, expected_bfsp_prob, current_available_prob, edge_vs_current_book, edge_vs_expected_bfsp, model_rank, tier_assigned. Written at as-of time. This is required for M29P, M29M, and all urgency features.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 6 — BuildPlaceStagePathJob (if available)</h4>
+        <p>Output: <strong>place_market_stage_path.parquet</strong> — place_decimal_odds, place_implied_prob, place_available_flag per book per snapshot. Required for M29R Yellow-tier place features.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 7 — BuildM29KTrainFrameJob</h4>
+        <p>Output: <strong>m29k_price_collapse_train_frame.parquet</strong> — joins market_stage_path + exchange + expected BFSP layer. Includes actual_close_prob_target and actual_stage6_price_target for training. Mick engineers collapse features from this frame.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 8 — BuildM29PTrainFrameJob</h4>
+        <p>Output: <strong>m29p_edge_decay_train_frame.parquet</strong> — joins market_edge_log with later-stage realised path states. Include edge_survived_to_next_stage_flag and time_until_edge_halved_target where derivable.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-left"></div>
+      <div class="pipe-content">
+        <h4>Job 9 — BuildOptimisationQaReportJob</h4>
+        <p>Output: <strong>optimisation_qa_summary.csv</strong> — row counts by stage/book/day, distinct races and runners by stage, null rates for place/exchange fields, % complete path histories, % races with edge logs + follow-up, distribution of minutes_to_jump.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">Required Fields Checklist</h3>
+  <table class="spec">
+    <thead><tr><th>Field</th><th>Required For</th><th>Priority</th></tr></thead>
+    <tbody>
+      <tr><td>race_id + runner_id (stable across all files)</td><td>All M29 features</td><td>★★★ CRITICAL</td></tr>
+      <tr><td>snapshot_ts + minutes_to_jump + phase_id + stage_bucket</td><td>All M29 features</td><td>★★★ CRITICAL</td></tr>
+      <tr><td>decimal_odds + implied_prob by bookmaker</td><td>M29A, M29K, M29N</td><td>★★★ CRITICAL</td></tr>
+      <tr><td>exchange last_traded + matched_volume</td><td>M29B, M29K, M29Q</td><td>★★ HIGH</td></tr>
+      <tr><td>mbl_active_from_ts by book</td><td>M29K MBL features</td><td>★★ HIGH</td></tr>
+      <tr><td>Model probability at as-of time (for edge log)</td><td>M29C, M29P, M29M</td><td>★★ HIGH</td></tr>
+      <tr><td>BFSP actual (historical, for M29B training target)</td><td>M29B, M29SP</td><td>★★ HIGH</td></tr>
+      <tr><td>Place price by book + timestamp</td><td>M29R</td><td>★ MEDIUM</td></tr>
+      <tr><td>Bookmaker state_of_origin tag</td><td>M29T</td><td>★ MEDIUM</td></tr>
+      <tr><td>PlusEV sectional rank joined to runners</td><td>M29S</td><td>★ EXP</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ════════════════════════════════════ LEAKAGE ═══════════════════════════════════ -->
+<div id="leakage" class="panel">
+  <div class="sec">Leakage Policy for Market Features</div>
+  <div class="sec-desc">Market features introduce new leakage vectors not present in Clusters 1–9. The governing framework extends the existing PRE_RACE vs POST_RACE classification with a third dimension: AS-OF time awareness.</div>
+
+  <div class="call call-rose">
+    <strong>The three-way leakage test for M29 features.</strong> (1) Is this data available before the race? (2) Is this data available at the specific decision stage we claim? (3) Does this data include any information about the current race's outcome or final SP? All three must pass.
+  </div>
+
+  <table class="spec">
+    <thead><tr><th>Feature Class</th><th>Leakage Risk</th><th>Rule</th><th>Examples</th></tr></thead>
+    <tbody>
+      <tr><td>Historical SP priors (prior races)</td><td style="color:var(--green)">None</td><td>Use shift(1) before any accumulation. Debut rows → NaN</td><td>sp_historical_sp_prob_prior, sp_habitual_steamer_flag</td></tr>
+      <tr><td>Current race market prices at snapshot</td><td style="color:var(--green)">None (if stage-gated)</td><td>Must be timestamped to a stage ≤ decision window. Never use final SP or later-stage prices as features</td><td>mkt_current_available_prob, mkt_cross_book_std</td></tr>
+      <tr><td>Expected-close model outputs</td><td style="color:var(--amber)">Low-moderate</td><td>Expected-close model must be trained using historical data only. Current race BFSP must NEVER be used. Treat as a trained model output (like ts_mu), not a data point</td><td>mkt_expected_bfsp_prob, mkt_expected_close_delta_prob</td></tr>
+      <tr><td>Model-market disagreement features</td><td style="color:var(--amber)">Moderate</td><td>Model probability used must be the as-of frozen state at decision time. Cannot use a later-updated model probability from the same race</td><td>mkt_model_vs_consensus_delta, mkt_disagreement_z_score</td></tr>
+      <tr><td>Edge log features</td><td style="color:var(--amber)">Moderate</td><td>BuildMarketEdgeLogJob writes at as-of time. Never backfill. Never use actual outcome (win/loss) as an edge feature for current race</td><td>mkt_edge_half_life_estimate, mkt_edge_persistence_prob</td></tr>
+      <tr><td>Post-jump SP for current race</td><td style="color:var(--rose)">CRITICAL LEAK</td><td>NEVER use current race BFSP as a training feature. Training target only. Post-race audit only</td><td>Actual BFSP (target), sp_model_vs_sp_delta (prior races only)</td></tr>
+      <tr><td>Trade action outcomes</td><td style="color:var(--rose)">CRITICAL LEAK</td><td>Trade log data must never be used to construct features for the same race. Only historical trade patterns from prior races</td><td>mkt_trade_out_probability uses history, not current outcome</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="color:var(--cyan);margin:20px 0 10px">Stage-Gating Enforcement</h3>
+  <div class="call call-warn">
+    All M29 features that use market prices must be stage-gated: the feature value for a runner at Stage 2 must only use data available at Stage 2 or earlier. A feature computed for Stage 4 may use Stages 1–4 data. This is enforced in the market_stage_path.parquet by the <code>decision_window_bucket</code> column. Mick's Python feature scripts filter by stage before computing any rolling or path statistics.
+  </div>
+
+  <table class="spec">
+    <thead><tr><th>Computation Pattern</th><th>Correct</th><th>Incorrect (leaks)</th></tr></thead>
+    <tbody>
+      <tr><td>Rolling path statistics</td><td>filter stage ≤ current_stage, then compute</td><td>Use all stages including post-jump</td></tr>
+      <tr><td>Model-market delta</td><td>model_prob_at_stage_n − market_prob_at_stage_n</td><td>model_prob_at_stage_6 − market_prob_at_stage_2</td></tr>
+      <tr><td>Historical SP priors</td><td>shift(1) on prior race SP, then EWM</td><td>current race SP included in window</td></tr>
+      <tr><td>Edge log</td><td>written at time of decision, frozen</td><td>rewritten after observing later market states</td></tr>
+      <tr><td>Archetype assignment</td><td>archetypes built from prior races offline; assigned at inference via lookup</td><td>archetypes re-clustered using current race path</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div><!-- /wrap -->
+<script>
+function showTab(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+function toggleMod(el){
+  var b=el.nextElementSibling;
+  b.classList.toggle('open');
+  el.querySelector('.chev').classList.toggle('open');
+}
+</script>
+</body>
+</html>

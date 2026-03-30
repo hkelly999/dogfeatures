@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SkynetDogs Full Engineering Blueprint</title>
+<style>
+:root{
+  --bg:#0f1117; --surface:#181b23; --surface2:#1f2430; --border:#2d3348;
+  --text:#e2e4ed; --muted:#9ca0b0; --blue:#6c8aff; --cyan:#4ecdc4; --amber:#ffb347;
+  --purple:#b39ddb; --rose:#f48fb1; --green:#7bd88f; --red:#ff6b6b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Segoe UI,Arial,sans-serif;padding:28px}
+h1{margin:0 0 8px 0;font-size:28px}
+.subtitle{color:var(--muted);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px}
+.section-title{font-size:17px;font-weight:700;margin:0 0 14px 0}
+.small{font-size:12px;color:var(--muted)}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:8px}
+.b-blue{background:rgba(108,138,255,.14);color:var(--blue)}
+.b-cyan{background:rgba(78,205,196,.14);color:var(--cyan)}
+.b-amber{background:rgba(255,179,71,.14);color:var(--amber)}
+.b-purple{background:rgba(179,157,219,.14);color:var(--purple)}
+.b-rose{background:rgba(244,143,177,.14);color:var(--rose)}
+.b-green{background:rgba(123,216,143,.14);color:var(--green)}
+.b-red{background:rgba(255,107,107,.14);color:var(--red)}
+
+.layer{border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;background:var(--surface2)}
+.layer h3{margin:0 0 10px 0;font-size:15px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mod{border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);font-size:12px}
+.flow{display:flex;flex-direction:column;gap:10px}
+.arrow{color:var(--muted);text-align:center;font-size:18px}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:900px){.pipe{grid-template-columns:1fr 1fr}}
+.stage{border:1px solid var(--border);border-radius:10px;background:var(--surface2);padding:12px}
+.stage h4{margin:0 0 8px 0;font-size:14px}
+.stage ul{margin:0;padding-left:18px}
+.stage li{margin:4px 0;font-size:12px}
+.table{width:100%;border-collapse:collapse;font-size:12px}
+.table th,.table td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.table th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.code{font-family:Consolas,monospace;background:rgba(108,138,255,.08);padding:2px 6px;border-radius:6px;color:var(--blue)}
+.note{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);font-size:12px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <h1>SkynetDogs Full Engineering Blueprint</h1>
+  <div class="subtitle">Implementation map for Heath & Mick — v1.1 fixed architecture, module build order, data sources, dependencies, and delivery priorities.</div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div class="section-title">1. Production Architecture <span class="badge b-blue">Keep Fixed</span></div>
+
+        <div class="flow">
+          <div class="layer">
+            <h3>Data Sources</h3>
+            <div class="mods">
+              <div class="mod">Topaz core form / race history</div>
+              <div class="mod">Topaz sectionals / first split / result time</div>
+              <div class="mod">Track geometry registry</div>
+              <div class="mod">Weather history</div>
+              <div class="mod">Betfair SP / market history</div>
+              <div class="mod">PlusEV proprietary extensions</div>
+            </div>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="layer">
+            <h3>Feature Build Pipeline</h3>
+            <div class="mods">
+              <div class="mod">Heath Ratings</div>
+              <div class="mod">M1–M3 Speed</div>
+              <div class="mod">M4–M10 Behaviour / Context / Ability</div>
+              <div class="mod">M13–M15 Physics</div>
+              <div class="mod">M16–M24 New Modules</div>
+              <div class="mod">Market / Weather / Meta Confidence</div>
+            </div>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="layer">
+            <h3>T1 Models</h3>
+            <div class="mods">
+              <div class="mod">Base LGB</div>
+              <div class="mod">Base XGB</div>
+              <div class="mod">EarlySpeed LGB/XGB</div>
+              <div class="mod">LateSpeed LGB/XGB</div>
+              <div class="mod">Behavior LGB/XGB</div>
+              <div class="mod">Context LGB/XGB</div>
+              <div class="mod">Uncertainty LGB/XGB</div>
+            </div>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="layer">
+            <h3>Deterministic Rank Layer</h3>
+            <div class="mods">
+              <div class="mod">12 raw T1 logits</div>
+              <div class="mod">84 per-model rank features</div>
+              <div class="mod">11 consensus features</div>
+              <div class="mod">5 routing features</div>
+            </div>
+          </div>
+          <div class="arrow">↓</div>
+          <div class="layer">
+            <h3>T3 Final Model</h3>
+            <div class="mods">
+              <div class="mod">T3 Final XGBoost</div>
+              <div class="mod">Output: p_final → ranking → calibration → delivery</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="note" style="margin-top:12px">
+          Architectural rule: <span class="code">no new model layers</span>. Uplift should come from better features, better deterministic race-group transformations, and cleaner confidence / market / weather integrations.
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="section-title">2. Full Module Universe <span class="badge b-cyan">Public Baseline First</span></div>
+
+        <div class="layer">
+          <h3>Core Baseline</h3>
+          <div class="mods">
+            <div class="mod">Heath Ratings</div>
+            <div class="mod">M1 EarlySpeed</div>
+            <div class="mod">M2 LateSpeed</div>
+            <div class="mod">M3 OverallSpeed</div>
+            <div class="mod">M4 BehaviourProfiles</div>
+            <div class="mod">M5 ScaledSeverity</div>
+            <div class="mod">M6 SwitchIntent</div>
+            <div class="mod">M7 TrajectoryRegime</div>
+            <div class="mod">M8 RaceMicrodynamics</div>
+            <div class="mod">M9 Overvaluation</div>
+            <div class="mod">M10 LatentAbility</div>
+            <div class="mod">M13 TrackPhysics</div>
+            <div class="mod">M14 BoxDynamics</div>
+            <div class="mod">M15 PhysicsInteractions</div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <h3>Delivered Next Block</h3>
+          <div class="mods">
+            <div class="mod">M16 RaceShapeEngine</div>
+            <div class="mod">M17 ChaosInterference</div>
+            <div class="mod">M18 FatigueRecovery</div>
+            <div class="mod">M19 OpponentStrength</div>
+            <div class="mod">M20 RoleArchetypes</div>
+            <div class="mod">M21 ExecutionDelta</div>
+            <div class="mod">M22 TrackTransferability</div>
+            <div class="mod">M23 PaceStateLatent</div>
+            <div class="mod">M24 FirstStarter</div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <h3>Still To Finish / Polish</h3>
+          <div class="mods">
+            <div class="mod">Composite Pace Structure Pack</div>
+            <div class="mod">Box Priors Pack</div>
+            <div class="mod">Structural State Pack</div>
+            <div class="mod">Dog Profile / Hidden State Pack</div>
+            <div class="mod">Meta Confidence Module</div>
+            <div class="mod">Market Module</div>
+            <div class="mod">Weather Module</div>
+            <div class="mod">Topaz vs PlusEV Reconciliation Pack</div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <h3>PlusEV Phase Only</h3>
+          <div class="mods">
+            <div class="mod">Trial sectionals</div>
+            <div class="mod">Trial break speed</div>
+            <div class="mod">Trial rank / margin</div>
+            <div class="mod">Enhanced proprietary captures</div>
+            <div class="mod">Topaz vs PlusEV discrepancy features</div>
+            <div class="mod">Authentication / adjudication features</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="section-title">3. Exact Build Order <span class="badge b-amber">Features.cs Pipeline</span></div>
+        <table class="table">
+          <thead>
+            <tr><th>Order</th><th>Stage</th><th>Reason</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Heath Ratings</td><td>Base ratings foundation</td></tr>
+            <tr><td>2</td><td>M1 EarlySpeed</td><td>Required for downstream pace / physics interactions</td></tr>
+            <tr><td>3</td><td>M2 LateSpeed</td><td>Closing power and pace-balance inputs</td></tr>
+            <tr><td>4</td><td>M3 OverallSpeed</td><td>Global speed / ability layer</td></tr>
+            <tr><td>5</td><td>M10(mu-side)</td><td>Ability baseline before field-strength extensions</td></tr>
+            <tr><td>6</td><td>M13 TrackPhysics</td><td>Geometry primitives</td></tr>
+            <tr><td>7</td><td>M14 BoxDynamics</td><td>Box structure before interactions</td></tr>
+            <tr><td>8</td><td>M4 / M5</td><td>Behaviour and severity dependencies</td></tr>
+            <tr><td>9</td><td>M6 / M7 / M8 / M9</td><td>Context stack</td></tr>
+            <tr><td>10</td><td>M10(sigma-side)</td><td>Uncertainty stack</td></tr>
+            <tr><td>11</td><td>M15 PhysicsInteractions</td><td>Uses M1 + M8 + M13 + M14</td></tr>
+            <tr><td>12</td><td>M16–M24</td><td>Advanced context / resilience / transferability / first starter</td></tr>
+            <tr><td>13</td><td>Composite Pace / Box Priors / Structural State</td><td>Next highest public uplift packs</td></tr>
+            <tr><td>14</td><td>Meta Confidence</td><td>Stability and filtering layer</td></tr>
+            <tr><td>15</td><td>Market Module</td><td>Betfair SP linked to Topaz</td></tr>
+            <tr><td>16</td><td>Weather Module</td><td>Historical weather + geometry interactions</td></tr>
+            <tr><td>17</td><td>Routing + Rank Features + T3</td><td>Final deterministic + ensemble layer</td></tr>
+            <tr><td>18</td><td>PlusEV modules</td><td>Held back for clean attribution</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="section-title">4. Module Destinations <span class="badge b-purple">Where Signal Should Go</span></div>
+        <div class="pipe">
+          <div class="stage">
+            <h4>Base Model</h4>
+            <ul>
+              <li>Heath Ratings</li>
+              <li>M1–M3 speed</li>
+              <li>M10 mu-side</li>
+              <li>M13–M15 physics backbone</li>
+              <li>Box priors pack</li>
+              <li>Track transferability summaries</li>
+            </ul>
+          </div>
+          <div class="stage">
+            <h4>Behavior Specialist</h4>
+            <ul>
+              <li>M4 BehaviourProfiles</li>
+              <li>M5 ScaledSeverity</li>
+              <li>M18 FatigueRecovery</li>
+              <li>M20 RoleArchetypes</li>
+              <li>Dog profile pack</li>
+              <li>FirstStarter public behavior priors</li>
+            </ul>
+          </div>
+          <div class="stage">
+            <h4>Context Specialist</h4>
+            <ul>
+              <li>M6–M9 context stack</li>
+              <li>M16 RaceShapeEngine</li>
+              <li>M17 ChaosInterference</li>
+              <li>M21 ExecutionDelta</li>
+              <li>M22 TrackTransferability</li>
+              <li>M23 PaceStateLatent</li>
+              <li>Composite pace structure</li>
+              <li>Weather interactions</li>
+            </ul>
+          </div>
+          <div class="stage">
+            <h4>Uncertainty Specialist</h4>
+            <ul>
+              <li>M10 sigma-side</li>
+              <li>M19 OpponentStrength</li>
+              <li>Meta confidence module</li>
+              <li>Coverage / missingness</li>
+              <li>Market disagreement severity</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="section-title">5. What Heath Should Do Next <span class="badge b-green">Exact Plan</span></div>
+        <table class="table">
+          <thead>
+            <tr><th>Priority</th><th>Action</th><th>Outcome</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>A1</td><td>Integrate M16–M24 one-by-one and validate uplift</td><td>Safe incremental signal confirmation</td></tr>
+            <tr><td>A2</td><td>Run module sanity checks: nulls, distributions, invariants, drift</td><td>Stop broken features entering production</td></tr>
+            <tr><td>A3</td><td>Rebuild T3 after M16–M24 integration</td><td>Capture ensemble uplift properly</td></tr>
+            <tr><td>B1</td><td>Complete Market Module once Betfair SP is linked to Topaz</td><td>Major betting / calibration uplift</td></tr>
+            <tr><td>B2</td><td>Complete Weather Module once historical weather is loaded</td><td>Environment-aware physics uplift</td></tr>
+            <tr><td>B3</td><td>Build Composite Pace Structure Pack</td><td>Next major structural public-data uplift</td></tr>
+            <tr><td>C1</td><td>Build Box Priors Pack</td><td>Strong public-data box exploitation</td></tr>
+            <tr><td>C2</td><td>Build Structural State Pack</td><td>Form-state and bounce / rebound modelling</td></tr>
+            <tr><td>C3</td><td>Build Dog Profile / Hidden State Pack</td><td>Capture tactical identity and dependency</td></tr>
+            <tr><td>D1</td><td>Build Meta Confidence Module</td><td>Risk control and filtering</td></tr>
+            <tr><td>E1</td><td>Hold PlusEV until public baseline is exhausted</td><td>Protect Heath + Mick equity edge</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="section-title">6. Highest Remaining Uplift Packs <span class="badge b-rose">After M16–M24</span></div>
+        <div class="cols">
+          <div class="note">
+            <strong>Market Module</strong><br>
+            Needs: Betfair SP linked to Topaz.<br>
+            Finish: SPP profile, drift class, market respect, chronic over/underbet, edge%, value vs fraud, disagreement severity.
+          </div>
+          <div class="note">
+            <strong>Weather Module</strong><br>
+            Needs: complete historical weather upload.<br>
+            Finish: weather baseline + wind × geometry interactions.
+          </div>
+          <div class="note">
+            <strong>Composite Pace Structure</strong><br>
+            Finish: EarlyLateBalance, LeadHoldScore, SettleSwoopScore, PaceRobustness, BreakVariance, SectionalSignatureCluster.
+          </div>
+          <div class="note">
+            <strong>Box Priors Pack</strong><br>
+            Finish: Track × box, Distance × box, Grade × box, Box heat map, Box podium priors.
+          </div>
+          <div class="note">
+            <strong>Structural State Pack</strong><br>
+            Finish: improving / regressing / volatile states, stable elite / weak states, bounce risk, freshness rebound.
+          </div>
+          <div class="note">
+            <strong>Meta Confidence Pack</strong><br>
+            Finish: prediction stability, feature completeness, missingness burden, coverage score, out-of-domain flag.
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="section-title">7. Public vs PlusEV Strategy <span class="badge b-red">Equity-Aware</span></div>
+        <table class="table">
+          <thead>
+            <tr><th>Bucket</th><th>What Goes Here</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Public Baseline First</td>
+              <td>All Topaz-derived ratings, physics, box priors, race-shape, chaos, fatigue, opponent strength, role archetypes, track transferability, market, weather, meta confidence.</td>
+            </tr>
+            <tr>
+              <td>PlusEV Later</td>
+              <td>Trial sectionals, trial break metrics, proprietary captures, private discrepancies, private authentication layers.</td>
+            </tr>
+            <tr>
+              <td>Strategic Rule</td>
+              <td>Exhaust public-data uplift first, then add PlusEV to measure true proprietary incremental lift and preserve better economics for Heath + Mick.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="section-title">8. Working Rulebook <span class="badge b-blue">Do This Every Time</span></div>
+        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6">
+          <li>Do not add new ensemble layers.</li>
+          <li>Every new feature must have a clear destination model.</li>
+          <li>Every feature must be tagged: <span class="code">TOPAZ_ONLY</span>, <span class="code">NON_PLUSEV_OTHER</span>, <span class="code">PLUSEV_ONLY</span>, or hybrid.</li>
+          <li>Validate one module / pack at a time.</li>
+          <li>Keep a single master recovery register as the source of truth.</li>
+          <li>Rebuild T3 after meaningful module additions.</li>
+          <li>Use PlusEV only after the public baseline is largely exhausted.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="small" style="margin-top:18px">
+    SkynetDogs Engineering Blueprint — designed to give Heath a complete implementation map, preserve past IP, and optimise the production model through feature quality rather than architectural complexity.
+  </div>
+</body>
+</html>

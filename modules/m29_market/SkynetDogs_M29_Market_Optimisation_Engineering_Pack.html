@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SkynetDogs - M29 Market Optimisation Extension Engineering Pack</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2b;--panel2:#0f1726;--line:#26314a;--text:#e5e7eb;--muted:#9ca3af;--gold:#f0c040;--green:#86efac;--blue:#93c5fd;--amber:#fbbf24;--purple:#c084fc;--red:#fca5a5}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#0a0f1c,#0b1020 20%,#0b1020);color:var(--text);line-height:1.45}
+.container{max-width:1500px;margin:0 auto}
+h1,h2,h3,h4{margin:0 0 10px 0;color:#fff}
+h1{font-size:34px} h2{font-size:24px;margin-top:8px} h3{font-size:18px;color:var(--gold)} h4{font-size:15px;color:#fff}
+p{margin:8px 0 12px} small,.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:0 0 18px 0;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.col-8{grid-column:span 8}.col-4{grid-column:span 4}
+@media (max-width:1000px){.col-8,.col-4{grid-column:span 12}}
+.tag{display:inline-block;padding:4px 9px;margin:0 6px 6px 0;border-radius:999px;font-size:11px;font-weight:bold;letter-spacing:.03em}
+.high{background:#153c28;color:var(--green)} .med{background:#173455;color:var(--blue)} .trade{background:#183320;color:#4ade80} .new{background:#2f1d4f;color:var(--purple)} .req{background:#4c1d1d;color:var(--red)}
+ul{margin:8px 0 12px 18px} li{margin:4px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;color:#d1fae5;white-space:pre-wrap;font-size:12px}
+.note,.idea,.warn,.ok{border-radius:12px;padding:12px 13px;margin-top:10px}
+.note{background:#152235;border:1px solid #24486d}.idea{background:#1f230f;border:1px solid #5c6420}.warn{background:#311313;border:1px solid #6a2a2a}.ok{background:#11271a;border:1px solid #256d43}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;height:100%}
+.kpi .v{font-size:20px;font-weight:bold;color:#fff}
+.toc a{color:var(--blue);text-decoration:none}.toc a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+  <h1>SkynetDogs — M29 Market Optimisation Extension Engineering Pack</h1>
+  <p><strong>Audience:</strong> Heath Kelly</p>
+  <p><strong>Purpose:</strong> engineering handoff for the <strong>M29 Market Optimisation Extension</strong> covering price-collapse forecasting, stage timing, edge half-life, liquidity-aware execution, and trade management.</p>
+  <p class="muted">This pack specifies exactly what Heath should build, store, export, and send back so Mick can engineer and validate the optimisation features and trading logic cleanly.</p>
+  <div>
+    <span class="tag high">HEATH READY</span>
+    <span class="tag trade">TRADING</span>
+    <span class="tag new">ENGINEERING PACK</span>
+    <span class="tag req">TIMESTAMP-SENSITIVE</span>
+    <span class="tag req">LEAKAGE-SENSITIVE</span>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card col-8">
+    <h2>Executive Summary</h2>
+    <p>The main M29 engineering pack focused on market state, expected BFSP, and disagreement. This extension adds the infrastructure for:</p>
+    <ul>
+      <li>finding dogs likely to start shorter</li>
+      <li>identifying the best stage to enter</li>
+      <li>estimating how fast the edge decays</li>
+      <li>supporting hold / add / hedge / trade-out decisions</li>
+    </ul>
+    <div class="idea"><strong>Engineering goal:</strong> Heath should provide a clean stage-aware market history with enough timestamp depth, path structure, and optional liquidity/context fields that Mick can model <strong>how the market story unfolds</strong>, not just where it ends.</div>
+  </div>
+  <div class="card col-4">
+    <h2>Top 4 Deliverables</h2>
+    <div class="kpi"><div class="v">1</div><div>Phase-by-phase price path history</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">2</div><div>Stage-aware snapshot and event tables</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">3</div><div>Timestamped edge / prediction logs</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">4</div><div>Exchange/liquidity/place-price support where possible</div></div>
+  </div>
+</div>
+
+<div class="card toc">
+  <h2>Contents</h2>
+  <table>
+    <tr><td><a href="#deliver">1. What Heath needs to deliver</a></td><td><a href="#requirements">2. Full data requirements</a></td></tr>
+    <tr><td><a href="#schemas">3. Required schemas and tables</a></td><td><a href="#stage">4. Stage framework implementation</a></td></tr>
+    <tr><td><a href="#featureframes">5. Feature-frame exports for Mick</a></td><td><a href="#path">6. Path / archetype engineering requirements</a></td></tr>
+    <tr><td><a href="#decay">7. Edge half-life and persistence logging</a></td><td><a href="#liquidity">8. Liquidity / capacity requirements</a></td></tr>
+    <tr><td><a href="#place">9. Place market requirements</a></td><td><a href="#experimental">10. Experimental bridge requirements</a></td></tr>
+    <tr><td><a href="#qa">11. QA and diagnostics</a></td><td><a href="#request">12. Exact request list Heath should send back</a></td></tr>
+  </table>
+</div>
+
+<div class="card" id="deliver">
+  <h2>1. What Heath Needs to Deliver</h2>
+  <table>
+    <tr><th>Category</th><th>Deliverable</th><th>Why it matters</th></tr>
+    <tr><td>Stage-aware spine</td><td>Per-runner, per-snapshot event spine with phase/stage labels and minutes-to-jump</td><td>All optimisation targets depend on stage-specific history</td></tr>
+    <tr><td>Full price path history</td><td>Do not only send open/late/close; preserve intermediate states</td><td>Needed for archetypes, convexity, false-drift, multi-wave steam, decay</td></tr>
+    <tr><td>Book-level timestamp granularity</td><td>Especially around MBL activation</td><td>Needed for simultaneous multi-book move features</td></tr>
+    <tr><td>Exchange snapshots</td><td>Runner/race traded volume and best prices if available</td><td>Needed for tradeability, expected-close confidence, and liquidity logic</td></tr>
+    <tr><td>Prediction/edge logs</td><td>Timestamped model price and market gap logs</td><td>Needed for half-life, persistence, and trade-out modelling</td></tr>
+    <tr><td>Place prices</td><td>Per-book place market snapshots if available</td><td>Needed for Yellow-tier optimisation and lag features</td></tr>
+    <tr><td>Context tables</td><td>MBL mapping, race metadata, state-of-origin bookmaker tagging</td><td>Needed for timing, execution, and interstate-lag features</td></tr>
+  </table>
+</div>
+
+<div class="card" id="requirements">
+  <h2>2. Full Data Requirements</h2>
+  <h3>2.1 Core stage-aware market history</h3>
+  <table>
+    <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+    <tr><td>race_id</td><td>Yes</td><td>Canonical race id</td></tr>
+    <tr><td>runner_id</td><td>Yes</td><td>Canonical runner id</td></tr>
+    <tr><td>snapshot_ts</td><td>Yes</td><td>Snapshot timestamp</td></tr>
+    <tr><td>scheduled_jump_ts</td><td>Yes</td><td>Base clock for stage logic</td></tr>
+    <tr><td>actual_jump_ts</td><td>Preferred</td><td>Improves late timing accuracy</td></tr>
+    <tr><td>minutes_to_jump</td><td>Yes</td><td>Continuous time-to-jump</td></tr>
+    <tr><td>phase_id</td><td>Yes</td><td>Canonical phase label</td></tr>
+    <tr><td>decision_window_bucket</td><td>Yes</td><td>Mapped stage bucket 1-6</td></tr>
+    <tr><td>bookmaker_id</td><td>Yes for book tables</td><td>Source book</td></tr>
+    <tr><td>decimal_odds</td><td>Yes</td><td>Price at snapshot</td></tr>
+    <tr><td>implied_prob</td><td>Yes</td><td>Canonical probability representation</td></tr>
+  </table>
+
+  <h3>2.2 MBL / post-limit timing inputs</h3>
+  <table>
+    <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+    <tr><td>mbl_limit_tier</td><td>Preferred</td><td>Applicable MBL tier</td></tr>
+    <tr><td>mbl_active_from_ts</td><td>Preferred</td><td>When MBL opens for this race context</td></tr>
+    <tr><td>seconds_since_mbl_open</td><td>Derivable</td><td>Needed for first-mover and simultaneity features</td></tr>
+    <tr><td>book_move_detect_flag</td><td>Derivable</td><td>Book moved in first X seconds/minutes post-MBL</td></tr>
+  </table>
+
+  <h3>2.3 Exchange / trading inputs</h3>
+  <table>
+    <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+    <tr><td>last_traded_price</td><td>Preferred</td><td>Latest exchange price</td></tr>
+    <tr><td>best_back_price</td><td>Preferred</td><td>Best available back price</td></tr>
+    <tr><td>best_lay_price</td><td>Preferred</td><td>Best available lay price</td></tr>
+    <tr><td>matched_volume_runner</td><td>Preferred</td><td>Runner-level matched volume</td></tr>
+    <tr><td>matched_volume_race</td><td>Preferred</td><td>Total race volume</td></tr>
+    <tr><td>back_queue_size</td><td>Optional</td><td>Available back-side liquidity</td></tr>
+    <tr><td>lay_queue_size</td><td>Optional</td><td>Available lay-side liquidity</td></tr>
+  </table>
+
+  <h3>2.4 Place-market inputs</h3>
+  <table>
+    <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+    <tr><td>place_decimal_odds</td><td>Preferred</td><td>Place price by book and timestamp</td></tr>
+    <tr><td>place_implied_prob</td><td>Preferred</td><td>Normalised place probability</td></tr>
+    <tr><td>place_available_flag</td><td>Preferred</td><td>Whether place market was live</td></tr>
+  </table>
+
+  <h3>2.5 Experimental bridge inputs</h3>
+  <table>
+    <tr><th>Field</th><th>Preferred</th><th>Description</th></tr>
+    <tr><td>bookmaker_state_origin</td><td>Yes for interstate layer</td><td>State/origin identity of book</td></tr>
+    <tr><td>trainer_id / trainer_name_norm</td><td>Yes</td><td>Needed for cross-state reputation and memory</td></tr>
+    <tr><td>plus_ev_sectional_rank</td><td>Yes for blind-spot layer</td><td>Your private-data rank</td></tr>
+    <tr><td>public_form_rank</td><td>Yes for blind-spot layer</td><td>Visible public-form rank proxy</td></tr>
+    <tr><td>last_start_visibility_flag</td><td>Optional</td><td>Whether sectional edge was publicly visible</td></tr>
+  </table>
+</div>
+
+<div class="card" id="schemas">
+  <h2>3. Required Schemas and Tables</h2>
+  <h3>3.1 Stage-aware market path table</h3>
+  <pre>
+market_stage_path.parquet
+  race_id
+  runner_id
+  snapshot_ts
+  scheduled_jump_ts
+  actual_jump_ts
+  minutes_to_jump
+  phase_id
+  decision_window_bucket
+  bookmaker_id
+  decimal_odds
+  implied_prob
+  available_flag
+  suspended_flag
+  source_capture_id
+  </pre>
+
+  <h3>3.2 Exchange stage path table</h3>
+  <pre>
+exchange_stage_path.parquet
+  race_id
+  runner_id
+  snapshot_ts
+  minutes_to_jump
+  phase_id
+  decision_window_bucket
+  last_traded_price
+  last_traded_prob
+  best_back_price
+  best_back_prob
+  best_lay_price
+  best_lay_prob
+  matched_volume_runner
+  matched_volume_race
+  back_queue_size
+  lay_queue_size
+  </pre>
+
+  <h3>3.3 Place market path table</h3>
+  <pre>
+place_market_stage_path.parquet
+  race_id
+  runner_id
+  snapshot_ts
+  minutes_to_jump
+  phase_id
+  decision_window_bucket
+  bookmaker_id
+  place_decimal_odds
+  place_implied_prob
+  place_available_flag
+  </pre>
+
+  <h3>3.4 MBL activation / rules mapping</h3>
+  <pre>
+mbl_stage_mapping.parquet
+  race_id
+  bookmaker_id
+  mbl_limit_tier
+  mbl_active_from_ts
+  mbl_active_to_ts
+  state
+  grade_bucket
+  race_type_bucket
+  </pre>
+
+  <h3>3.5 Edge / prediction log table</h3>
+  <pre>
+market_edge_log.parquet
+  race_id
+  runner_id
+  predicted_at_ts
+  decision_window_bucket
+  model_version
+  feature_store_version
+  model_win_prob
+  expected_bfsp_prob
+  current_available_prob
+  current_exchange_prob
+  edge_vs_current_book
+  edge_vs_expected_bfsp
+  edge_vs_exchange
+  model_rank
+  tier_assigned
+  </pre>
+
+  <div class="warn"><strong>Critical:</strong> this edge log must be written at the time the system actually made its view, not backfilled later from future states.</div>
+
+  <h3>3.6 Optional trade event table</h3>
+  <pre>
+trade_action_log.parquet
+  race_id
+  runner_id
+  action_ts
+  action_type        -- enter / add / partial_hedge / full_exit
+  stage_bucket
+  booked_price
+  booked_prob
+  stake
+  action_reason_code
+  </pre>
+</div>
+
+<div class="card" id="stage">
+  <h2>4. Stage Framework Implementation</h2>
+  <p>Heath should provide a stable stage mapping so all optimisation models can train on the same timing structure.</p>
+  <table>
+    <tr><th>Stage</th><th>Suggested mapping</th><th>Implementation note</th></tr>
+    <tr><td>1</td><td>Opening / first wave</td><td>Earliest stable book quote or first valid snapshot bucket</td></tr>
+    <tr><td>2</td><td>TAB / second wave</td><td>First meaningful follow-up reprice / second-wave bucket</td></tr>
+    <tr><td>3</td><td>Pre-MBL fixed</td><td>Stable pre-limit window before professional money opens</td></tr>
+    <tr><td>4</td><td>Early MBL</td><td>Initial minutes after MBL activation</td></tr>
+    <tr><td>5</td><td>Late MBL / final fixed</td><td>Final fixed-odds window before jump</td></tr>
+    <tr><td>6</td><td>Exchange close / BFSP</td><td>Actual close benchmark / audit target</td></tr>
+  </table>
+  <div class="note"><strong>Best practice:</strong> provide both the discrete stage label and the raw continuous <code>minutes_to_jump</code>. Mick can then model both stage effects and continuous-time effects.</div>
+</div>
+
+<div class="card" id="featureframes">
+  <h2>5. Feature-Frame Exports for Mick</h2>
+
+  <h3>5.1 Price-collapse training frame</h3>
+  <pre>
+m29k_price_collapse_train_frame.parquet
+  race_id
+  runner_id
+  asof_ts
+  decision_window_bucket
+  current_available_prob
+  consensus_prob
+  sharp_book_prob
+  cross_book_std_phase
+  overround_total
+  expected_bfsp_prob
+  last_traded_prob
+  matched_volume_runner
+  matched_volume_race
+  market_favourite_strength
+  field_probability_entropy
+  actual_close_prob_target
+  actual_stage6_price_target
+  </pre>
+
+  <h3>5.2 Stage-timing training frame</h3>
+  <pre>
+m29l_stage_timing_train_frame.parquet
+  race_id
+  runner_id
+  asof_ts
+  current_stage
+  next_stage
+  current_available_prob
+  expected_next_stage_prob_target
+  expected_stage6_prob_target
+  field_relative_move_features...
+  path_shape_features...
+  mbl_context_features...
+  </pre>
+
+  <h3>5.3 Edge persistence / half-life frame</h3>
+  <pre>
+m29p_edge_decay_train_frame.parquet
+  race_id
+  runner_id
+  asof_ts
+  stage_bucket
+  edge_vs_current_book
+  edge_vs_expected_bfsp
+  market_quality_score
+  field_entropy
+  path_archetype
+  time_until_edge_halved_target
+  edge_survived_to_next_stage_flag
+  </pre>
+
+  <div class="idea"><strong>Key engineering principle:</strong> Heath does not need to derive every final feature. The main job is to export clean, stage-aware training and inference frames that preserve the information set at each decision time.</div>
+</div>
+
+<div class="card" id="path">
+  <h2>6. Path / Archetype Engineering Requirements</h2>
+  <table>
+    <tr><th>Requirement</th><th>Why needed</th></tr>
+    <tr><td>Intermediate path states preserved</td><td>Needed for monotonicity, false drift, convexity, multi-wave steam</td></tr>
+    <tr><td>Consistent phase ordering</td><td>Needed for reliable sequence vectors</td></tr>
+    <tr><td>Log-price or logit-probability transform compatibility</td><td>Needed for archetype clustering and nearest-centroid assignment</td></tr>
+    <tr><td>Per-runner complete path extraction</td><td>Needed to assign archetypes and compute path ROI history</td></tr>
+  </table>
+
+  <div class="note"><strong>Suggested export for archetypes:</strong></div>
+  <pre>
+price_path_sequence_export.parquet
+  race_id
+  runner_id
+  phase_1_prob
+  phase_2_prob
+  phase_3_prob
+  phase_4_prob
+  phase_5_prob
+  close_prob
+  phase_delta_vector
+  </pre>
+</div>
+
+<div class="card" id="decay">
+  <h2>7. Edge Half-Life and Persistence Logging</h2>
+  <p>To model urgency properly, Heath should start storing timestamped edge states immediately.</p>
+  <table>
+    <tr><th>Field</th><th>Why</th></tr>
+    <tr><td>edge_vs_current_book</td><td>What the system thought the immediate overlay was</td></tr>
+    <tr><td>edge_vs_expected_bfsp</td><td>How far current price was from fair expected close</td></tr>
+    <tr><td>edge_survived_to_next_stage_flag</td><td>Did the overlay still exist later?</td></tr>
+    <tr><td>time_to_edge_half_target</td><td>Training target for half-life modelling</td></tr>
+    <tr><td>market_rejection_flag</td><td>Did market continue moving away?</td></tr>
+  </table>
+
+  <div class="warn"><strong>Without this log,</strong> the timing layer will know where there was value historically, but not how quickly it disappeared.</div>
+</div>
+
+<div class="card" id="liquidity">
+  <h2>8. Liquidity / Capacity Requirements</h2>
+  <table>
+    <tr><th>Input</th><th>Required</th><th>Use</th></tr>
+    <tr><td>Matched exchange volume</td><td>Preferred</td><td>Tradeability and quality</td></tr>
+    <tr><td>Best back/lay queues</td><td>Optional but valuable</td><td>Absorption and impact modelling</td></tr>
+    <tr><td>MBL limit tier / limit mapping</td><td>Preferred</td><td>Multi-book capacity estimate</td></tr>
+    <tr><td>Estimated available book count at stage</td><td>Preferred</td><td>Execution breadth / thinness</td></tr>
+  </table>
+
+  <div class="note"><strong>If true liquidity cannot be fully observed,</strong> Heath should still export the best available proxies. Mick can derive coarse capacity / thinness surfaces from partial data.</div>
+</div>
+
+<div class="card" id="place">
+  <h2>9. Place Market Requirements</h2>
+  <p>This extension includes win/place spread and place-lag logic, especially relevant to Yellow-tier place opportunities.</p>
+  <table>
+    <tr><th>Requirement</th><th>Reason</th></tr>
+    <tr><td>Per-book place prices by timestamp</td><td>Needed for win/place spread and lag detection</td></tr>
+    <tr><td>Mapping of win snapshot to place snapshot</td><td>Needed to compare whether win and place moved together</td></tr>
+    <tr><td>Place available / suspended flag</td><td>Needed to avoid false lags caused by inactive market</td></tr>
+  </table>
+</div>
+
+<div class="card" id="experimental">
+  <h2>10. Experimental Bridge Requirements</h2>
+  <table>
+    <tr><th>Layer</th><th>Data Heath should try to provide</th></tr>
+    <tr><td>Sectional-vs-market blind spot</td><td>PlusEV sectional ranks / scores joined to market stage frames</td></tr>
+    <tr><td>Public-form visibility</td><td>Any flags or derived proxies for whether the sectional edge was publicly visible</td></tr>
+    <tr><td>Cross-jurisdiction lag</td><td>Book state-of-origin tags and interstate runner context</td></tr>
+    <tr><td>Trainer/kennel recognition</td><td>Normalized trainer dimension for reputation effects</td></tr>
+  </table>
+</div>
+
+<div class="card" id="qa">
+  <h2>11. QA and Diagnostics</h2>
+  <table>
+    <tr><th>QA output</th><th>Purpose</th></tr>
+    <tr><td>Row counts by stage / bookmaker / day</td><td>Validate stage coverage and ingestion stability</td></tr>
+    <tr><td>Distinct races and runners by stage</td><td>Detect missing stage coverage</td></tr>
+    <tr><td>Null rates for place and exchange fields</td><td>Identify whether specialised layers are usable</td></tr>
+    <tr><td>Distribution of minutes_to_jump</td><td>Validate stage mapping and timing windows</td></tr>
+    <tr><td>% of races with complete path histories</td><td>Archetype readiness</td></tr>
+    <tr><td>% of races with edge logs and later-stage follow-up</td><td>Half-life readiness</td></tr>
+  </table>
+</div>
+
+<div class="card" id="request">
+  <h2>12. Exact Request List Heath Should Send Back to Mick</h2>
+  <pre>
+Please send the following for M29 Market Optimisation Extension engineering:
+
+1) market_stage_path.parquet
+   - race_id, runner_id, snapshot_ts, scheduled_jump_ts, actual_jump_ts if available,
+     minutes_to_jump, phase_id, decision_window_bucket, bookmaker_id,
+     decimal_odds, implied_prob, available_flag, suspended_flag.
+
+2) exchange_stage_path.parquet
+   - race_id, runner_id, snapshot_ts, minutes_to_jump, phase_id, decision_window_bucket,
+     last_traded_price, best_back_price, best_lay_price,
+     matched_volume_runner, matched_volume_race,
+     back_queue_size / lay_queue_size if available.
+
+3) place_market_stage_path.parquet if available
+   - race_id, runner_id, snapshot_ts, minutes_to_jump, phase_id, decision_window_bucket,
+     bookmaker_id, place_decimal_odds, place_implied_prob, place_available_flag.
+
+4) mbl_stage_mapping.parquet
+   - race_id, bookmaker_id, mbl_limit_tier, mbl_active_from_ts, mbl_active_to_ts,
+     state, grade_bucket, race_type_bucket.
+
+5) market_edge_log.parquet going forward
+   - race_id, runner_id, predicted_at_ts, decision_window_bucket,
+     model_version, feature_store_version, model_win_prob, expected_bfsp_prob,
+     current_available_prob, current_exchange_prob if available,
+     edge_vs_current_book, edge_vs_expected_bfsp, edge_vs_exchange if available,
+     model_rank, tier_assigned.
+
+6) price_path_sequence_export.parquet
+   - race_id, runner_id, phase-by-phase probs or prices and delta vector.
+
+7) Optional trade_action_log.parquet if trading actions are logged
+   - race_id, runner_id, action_ts, action_type, stage_bucket, booked_price, stake.
+
+8) Optional experimental bridge files
+   - bookmaker_state_origin mapping
+   - trainer dimension
+   - PlusEV sectional rank / score joined to runners
+   - public-form visibility proxy if available.
+
+9) QA summary
+   - row counts by file, stage coverage, distinct races/runners, null rates,
+     % complete path histories, % place coverage, % exchange coverage.
+  </pre>
+  <div class="ok"><strong>Best practical start:</strong> even if Heath cannot provide every advanced field yet, the most important early exports are the stage-aware path history, edge log, and exchange snapshot support.</div>
+</div>
+
+</div>
+</body>
+</html>

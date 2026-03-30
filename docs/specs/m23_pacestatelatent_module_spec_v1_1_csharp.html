@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>M23 PaceStateLatent Module Spec v1.1 (C# Only)</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #232733;
+    --border: #2d3348; --text: #e2e4ed; --text2: #9ca0b0;
+    --accent: #6c8aff; --accent2: #4ecdc4; --warn: #ff6b6b;
+    --green: #4ecdc4; --orange: #ffb347; --purple: #b39ddb;
+    --pink: #f48fb1;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin: 28px 0 14px; }
+  h3 { font-size: 15px; margin: 22px 0 10px; }
+  .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; display:inline-block; margin-bottom:10px;}
+  .badge-context { background: rgba(179,157,219,0.15); color: var(--purple); }
+  .badge-behavior { background: rgba(255,179,71,0.15); color: var(--orange); }
+  .badge-ability { background: rgba(244,143,177,0.15); color: var(--pink); }
+  .badge-speed { background: rgba(78,205,196,0.15); color: var(--green); }
+  .badge-physics { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .badge-roadmap { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .muted { color: var(--text2); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 14px; }
+  .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .value { font-size: 24px; font-weight: 700; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(45,51,72,0.5); vertical-align: top; }
+  tr:hover td { background: rgba(108,138,255,0.04); }
+  code, pre { font-family: Consolas, 'Cascadia Code', monospace; }
+  pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12px; color: var(--text); }
+  ul { margin-left: 18px; }
+  .index a, a.doclink { color: var(--accent2); text-decoration: none; }
+  .index a:hover, a.doclink:hover { text-decoration: underline; }
+</style>
+</head><body><div class='container'><h1>M23 PaceStateLatent Module Spec v1.1 (C# Only)</h1><p class='subtitle'>Heuristic latent phase-state features in Heath-style format</p>
+    <div class='card'><span class='badge badge-speed'>Module Spec</span><h2>Objective</h2><p>Add latent phase-state structure without changing architecture, starting with deterministic soft-state probabilities built from existing speed and control features.</p></div>
+    <div class='card'><h2>Feature Inventory</h2><table><thead><tr><th>Feature</th><th>Definition / Intent</th></tr></thead><tbody><tr><td><code>Prob_EarlyBurst</code></td><td>Probability runner is in an early-burst state.</td></tr><tr><td><code>Prob_Cruise</code></td><td>Probability runner is in a balanced cruising state.</td></tr><tr><td><code>Prob_Close</code></td><td>Probability runner is in a closing state.</td></tr><tr><td><code>PaceStateEntropy</code></td><td>Uncertainty of phase-state assignment.</td></tr><tr><td><code>ExpectedStateDuration</code></td><td>Expected dominant state persistence.</td></tr><tr><td><code>TransitionInstability</code></td><td>Likelihood of unstable pace-state transitions.</td></tr></tbody></table></div>
+    <div class='card'><h2>Data Sources</h2><ul><li>M1 EarlySpeed</li><li>M2 LateSpeed</li><li>M3 OverallSpeed</li><li>M15 EarlyControlIndex</li></ul></div>
+    <div class='card'><h2>Features.cs Pipeline Placement</h2><p>Compute this module after: <strong>M1, M2, M3 and M15</strong>.</p></div>
+    <div class='card'><h2>C# Implementation Pattern</h2><pre>public static void ComputeM23PaceStateLatent(RunnerRow r)
+{
+    var sEarly = r.EarlySpeedEMA3 + r.EarlyControlIndex;
+    var sCruise = r.OverallSpeedMean10 - Math.Abs(r.EarlySpeedEMA3 - r.LateSpeedEMA3);
+    var sClose = r.LateSpeedEMA3 - r.EarlySpeedEMA3;
+    // softmax these scores into phase probabilities
+}</pre>
+<pre>private static double Sigmoid(double x)
+    => 1.0 / (1.0 + Math.Exp(-x));
+
+private static double Clamp01(double x)
+    => Math.Max(0.0, Math.Min(1.0, x));
+
+private static double Normalise01(double x, IEnumerable&lt;double&gt; values)
+{
+    var min = values.Min();
+    var max = values.Max();
+    if (max - min &lt;= 1e-12) return 0.5;
+    return (x - min) / (max - min);
+}</pre></div>
+    <div class='card'><h2>Validation</h2><ul><li>High Prob_Close runners should be strong late closers.</li><li>TransitionInstability should correlate with volatile results.</li></ul></div>
+    
+    </div></body></html>

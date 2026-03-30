@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlphaRace Value Head — Engineering Pack</title>
+<style>
+  :root {
+    --bg:#08111e; --card:#0f1c2e; --card2:#111f33; --border:#1a2d45;
+    --teal:#00d4c8; --red:#ff4757; --blue:#4a9eff; --gold:#ffd700;
+    --purple:#a855f7; --green:#22c55e; --orange:#f97316;
+    --text:#e2e8f0; --muted:#64748b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;}
+  .header{padding:18px 26px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,#08111e,#0d1e35);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  .header h1{font-size:1.1rem;font-weight:800;color:var(--teal);letter-spacing:.04em;}
+  .header p{font-size:.72rem;color:var(--muted);margin-top:2px;}
+  .badge{padding:3px 12px;border-radius:20px;font-size:.68rem;font-weight:700;letter-spacing:.04em;}
+  .bg{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:var(--green);}
+  .bb{background:rgba(74,158,255,.12);border:1px solid rgba(74,158,255,.3);color:var(--blue);}
+  .bo{background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.3);color:var(--orange);}
+  .bp{background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.3);color:var(--purple);}
+  .br{background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.3);color:var(--red);}
+  .bt{background:rgba(0,212,200,.12);border:1px solid rgba(0,212,200,.3);color:var(--teal);}
+  .bgo{background:rgba(255,215,0,.12);border:1px solid rgba(255,215,0,.3);color:var(--gold);}
+
+  .nav{display:flex;background:#0c1828;border-bottom:1px solid var(--border);overflow-x:auto;padding:0 18px;}
+  .nb{padding:11px 16px;font-size:.76rem;font-weight:600;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:all .2s;letter-spacing:.03em;}
+  .nb:hover{color:var(--text);}
+  .nb.on{color:var(--teal);border-bottom-color:var(--teal);}
+
+  .main{padding:22px 26px;max-width:1060px;margin:0 auto;}
+  .sec{display:none;} .sec.on{display:block;}
+  .stitle{font-size:1.4rem;font-weight:800;margin-bottom:4px;background:linear-gradient(135deg,var(--teal),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .ssub{color:var(--muted);font-size:.83rem;margin-bottom:22px;line-height:1.65;}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:14px;}
+  .ctitle{font-size:.88rem;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+  .cbody{font-size:.78rem;color:#94a3b8;line-height:1.75;}
+
+  .fblock{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:14px;overflow:hidden;}
+  .fhead{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:10px;}
+  .fhead:hover{background:rgba(0,212,200,.03);}
+  .fhead-left{display:flex;align-items:center;gap:12px;}
+  .fnum{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:900;flex-shrink:0;}
+  .fhead-info h3{font-size:.88rem;font-weight:700;margin-bottom:2px;}
+  .fhead-info p{font-size:.72rem;color:var(--muted);}
+  .fbody{padding:16px 18px;border-top:1px solid var(--border);display:none;}
+  .fbody.open{display:block;}
+  .chev{font-size:.75rem;color:var(--muted);transition:transform .2s;flex-shrink:0;}
+  .chev.open{transform:rotate(180deg);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr;}}
+  .mc{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  .mt{font-size:.72rem;font-weight:700;color:var(--teal);margin-bottom:5px;}
+  .mb{font-size:.75rem;color:#94a3b8;line-height:1.6;}
+
+  code,.code{background:#060e1a;border:1px solid var(--border);border-radius:7px;padding:10px 14px;font-family:'Courier New',monospace;font-size:.72rem;color:#7dd3fc;margin:10px 0;line-height:1.8;display:block;overflow-x:auto;white-space:pre;}
+  .cc{color:#475569;}
+  .cy{color:#fbbf24;}
+  .cg{color:#86efac;}
+
+  .ftable{width:100%;border-collapse:collapse;margin-top:10px;font-size:.75rem;}
+  .ftable th{background:#060e1a;color:var(--muted);padding:7px 10px;text-align:left;border-bottom:1px solid var(--border);font-weight:600;letter-spacing:.03em;}
+  .ftable td{padding:7px 10px;border-bottom:1px solid rgba(26,45,69,.5);color:#94a3b8;vertical-align:top;}
+  .ftable tr:last-child td{border-bottom:none;}
+  .ftable td:first-child{color:var(--text);font-family:'Courier New',monospace;font-size:.7rem;}
+
+  ul.fl{margin-top:8px;}
+  ul.fl li{font-size:.77rem;color:#94a3b8;line-height:1.7;padding-left:14px;position:relative;}
+  ul.fl li::before{content:'→';position:absolute;left:0;color:var(--teal);font-size:.68rem;}
+
+  .divider{height:1px;background:var(--border);margin:14px 0;}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .tag{padding:2px 8px;border-radius:10px;font-size:.66rem;font-weight:600;}
+
+  .alert{background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.2);border-radius:8px;padding:12px 15px;margin-bottom:18px;}
+  .alert p{font-size:.8rem;color:var(--gold);line-height:1.6;}
+  .alert strong{color:#fff;}
+
+  .warn{background:rgba(255,71,87,.06);border:1px solid rgba(255,71,87,.2);border-radius:8px;padding:12px 15px;margin-bottom:14px;}
+  .warn p{font-size:.78rem;color:var(--red);line-height:1.6;}
+
+  .tier-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px;}
+  @media(max-width:600px){.tier-grid{grid-template-columns:1fr 1fr;}}
+  .tier{border-radius:8px;padding:12px 10px;text-align:center;}
+  .tier .tl{font-size:1.4rem;font-weight:900;margin-bottom:4px;}
+  .tier .td{font-size:.68rem;font-weight:700;margin-bottom:4px;}
+  .tier .ts{font-size:.68rem;color:var(--muted);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>ALPHARACE VALUE HEAD — ENGINEERING PACK v1.0</h1>
+    <p>Heath integration spec · Phase 1 production-ready · Phase 2 queued</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge bg">PHASE 1 READY</span>
+    <span class="badge bb">HEATH INTEGRATION</span>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nb on" onclick="show('overview')">📋 Overview</button>
+  <button class="nb" onclick="show('helpers')">🔧 Helpers & Deps</button>
+  <button class="nb" onclick="show('p1a')">📊 P1A Raw Edge</button>
+  <button class="nb" onclick="show('p1b')">🛡 P1B Robustness</button>
+  <button class="nb" onclick="show('p1c')">⚠️ P1C Uncertainty</button>
+  <button class="nb" onclick="show('p1d')">🎯 P1D Composites</button>
+  <button class="nb" onclick="show('p2')">🧩 Phase 2 Queue</button>
+  <button class="nb" onclick="show('deploy')">🚀 Deploy</button>
+  <button class="nb" onclick="show('validate')">✅ Validate</button>
+</div>
+
+<div class="main">
+
+<!-- OVERVIEW -->
+<div id="overview" class="sec on">
+  <div class="stitle">AlphaRace Value Head</div>
+  <div class="ssub">A post-model bet-quality and market-mispricing layer that sits cleanly on top of Heath v1. Does not replace the production model — converts its probability output into a structured value state for betting decisions.</div>
+
+  <div class="alert">
+    <p>⚡ <strong>Integration mode for Phase 1:</strong> Post-model decision layer only. No changes to Heath v1 training pipeline. All features computed after `model_win_prob` is output. Retrain consideration is Phase 2 only.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="mc">
+      <div class="mt">What it solves</div>
+      <div class="mb">Current model answers: "who is most likely to win?" This module answers: "which runner is the best betting object at the current price?" Those are different questions. The value head bridges them.</div>
+    </div>
+    <div class="mc">
+      <div class="mt">Integration path</div>
+      <div class="mb"><strong>Option A (Phase 1):</strong> Post-model scoring layer. Feed `model_win_prob` + market data → output bet quality tier + gate signal.<br><br><strong>Option B (Phase 2+):</strong> Add key features back into master training table and retrain.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">Feature Count by Phase</div>
+    <table class="ftable">
+      <tr><th>Phase</th><th>Block</th><th>Features</th><th>Status</th><th>Primary output</th></tr>
+      <tr><td>P1A</td><td>Raw Value Gap</td><td>7</td><td><span class="badge bg">BUILD NOW</span></td><td>model_edge_raw, price_value_ratio</td></tr>
+      <tr><td>P1B</td><td>Edge Robustness</td><td>6</td><td><span class="badge bg">BUILD NOW</span></td><td>value_robustness_score, edge_sign_stability</td></tr>
+      <tr><td>P1C</td><td>Uncertainty-Adjusted</td><td>6</td><td><span class="badge bg">BUILD NOW</span></td><td>uncertainty_penalised_edge, ood_flag</td></tr>
+      <tr><td>P1D</td><td>Composites + Tier</td><td>3</td><td><span class="badge bg">BUILD NOW</span></td><td>value_head_score_v1, bet_quality_tier_v1</td></tr>
+      <tr><td>P2A</td><td>Disaggregation</td><td>6</td><td><span class="badge bb">QUEUED</span></td><td>shape_disagreement, freshness_disagreement</td></tr>
+      <tr><td>P2B</td><td>Fragility</td><td>5</td><td><span class="badge bb">QUEUED</span></td><td>robust_overlay_score, false_favourite_score</td></tr>
+      <tr><td>P2C</td><td>P2 Composites</td><td>3</td><td><span class="badge bb">QUEUED</span></td><td>value_head_score_v2, hidden_overlay_score</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">Data Dependencies — Phase 1</div>
+    <table class="ftable">
+      <tr><th>Field</th><th>Source</th><th>Notes</th></tr>
+      <tr><td>model_win_prob</td><td>Heath v1 output</td><td>Required. Float 0–1.</td></tr>
+      <tr><td>market_price_sp</td><td>Betwatch → canonical join</td><td>Use closing SP. Float.</td></tr>
+      <tr><td>market_price_sportsbet</td><td>Betwatch</td><td>Fixed odds snapshot. For consensus width.</td></tr>
+      <tr><td>market_price_tab</td><td>Betwatch</td><td>Fixed odds snapshot.</td></tr>
+      <tr><td>market_price_ladbrokes</td><td>Betwatch</td><td>Fixed odds snapshot.</td></tr>
+      <tr><td>market_rank</td><td>Derived from SP</td><td>Rank within race, 1=fav.</td></tr>
+      <tr><td>track</td><td>Topaz gold</td><td>String.</td></tr>
+      <tr><td>distance</td><td>Topaz gold</td><td>Integer metres.</td></tr>
+      <tr><td>box_number</td><td>Topaz gold</td><td>Integer 1–8.</td></tr>
+      <tr><td>days_since_last_run</td><td>Topaz gold / derived</td><td>Integer. Required for freshness features.</td></tr>
+      <tr><td>weight_kg</td><td>Topaz gold</td><td>Float. For weight delta.</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- HELPERS -->
+<div id="helpers" class="sec">
+  <div class="stitle">Helper Functions & Shared Definitions</div>
+  <div class="ssub">Define these once at the top of the module. Every feature below references them. Heath should implement these as utility functions before building any feature block.</div>
+
+  <div class="warn"><p>⚠️ <strong>Common failure point:</strong> The original spec uses <code>clip01()</code> throughout without defining it. Define all helpers here first or features will not run cleanly.</p></div>
+
+  <code><span class="cc"># ─────────────────────────────────────────────────
+# alpharace_value_head.py  — Helper definitions
+# ─────────────────────────────────────────────────</span>
+
+import numpy as np
+import pandas as pd
+
+<span class="cc"># clip to [0, 1]</span>
+<span class="cy">def</span> clip01(x):
+    <span class="cg">return</span> float(np.clip(x, 0.0, 1.0))
+
+<span class="cc"># safe division — returns 0.0 if denominator is 0</span>
+<span class="cy">def</span> safe_div(num, den, fallback=0.0):
+    <span class="cg">return</span> float(num / den) if den != 0 else fallback
+
+<span class="cc"># implied probability from decimal odds</span>
+<span class="cy">def</span> implied_prob(decimal_odds):
+    <span class="cg">return</span> safe_div(1.0, decimal_odds)
+
+<span class="cc"># scale a value by a normalisation cap, clipped to [0,1]</span>
+<span class="cy">def</span> scale_clip(val, cap):
+    <span class="cg">return</span> clip01(safe_div(val, cap))
+
+<span class="cc"># weighted sum — weights must sum to 1.0</span>
+<span class="cy">def</span> wsum(pairs):
+    <span class="cg">return</span> sum(w * v for w, v in pairs)
+</code>
+
+  <div class="card">
+    <div class="ctitle">Odds source convention — Phase 1</div>
+    <div class="cbody">
+      Use <strong>closing SP (starting price)</strong> as the primary market odds field for all edge calculations. This is the most stable and most widely available.<br><br>
+      Use the three fixed-odds snapshots (Sportsbet, TAB, Ladbrokes) only for <code>market_consensus_width</code> in P1C. Snapshot timing: use the last available price before jump, standardised in Betwatch canonical join.<br><br>
+      If SP is unavailable for a runner, <strong>do not impute</strong> — set all value-head features to null and <code>ood_flag = 1</code>.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">training_coverage_score — concrete definition</div>
+    <div class="cbody">This field is used in P1C but was left abstract in the original spec. Here is the exact implementation:</div>
+    <code><span class="cc"># Step 1: define the context bucket</span>
+<span class="cc"># bucket = (track, distance_band, box_band)</span>
+distance_bands = {
+    'sprint':  (d &lt; 400),
+    'middle':  (400 &lt;= d &lt; 520),
+    'staying': (d &gt;= 520)
+}
+box_bands = {
+    'inside': (box &lt;= 2),
+    'mid':    (3 &lt;= box &lt;= 5),
+    'wide':   (box &gt;= 6)
+}
+
+<span class="cc"># Step 2: count historical training examples in this bucket</span>
+bucket_count = training_df.groupby(
+    ['track', 'distance_band', 'box_band']
+).size().reset_index(name='n')
+
+<span class="cc"># Step 3: scale — min 0, max 1</span>
+<span class="cc"># 0 if n &lt; MIN_COUNT, scales to 1.0 at FULL_COUNT</span>
+MIN_COUNT  = 50
+FULL_COUNT = 400
+
+<span class="cy">def</span> coverage_score(n):
+    if n &lt; MIN_COUNT:
+        <span class="cg">return</span> 0.0
+    <span class="cg">return</span> clip01((n - MIN_COUNT) / (FULL_COUNT - MIN_COUNT))
+</code>
+  </div>
+</div>
+
+<!-- P1A -->
+<div id="p1a" class="sec">
+  <div class="stitle">Phase 1A — Raw Value Gap</div>
+  <div class="ssub">7 features. These are the foundation. Everything else in the module builds on these. Build and validate these before touching anything else.</div>
+
+  <table class="ftable" style="margin-bottom:20px">
+    <tr><th>#</th><th>Feature name</th><th>Type</th><th>Nullable?</th><th>Range</th></tr>
+    <tr><td>1</td><td>market_implied_prob</td><td>float</td><td>if SP missing</td><td>0–1</td></tr>
+    <tr><td>2</td><td>model_edge_raw</td><td>float</td><td>if SP missing</td><td>−1 to +1</td></tr>
+    <tr><td>3</td><td>model_edge_pct</td><td>float</td><td>if SP missing</td><td>−1 to large+</td></tr>
+    <tr><td>4</td><td>model_fair_price</td><td>float</td><td>if model_prob=0</td><td>1.0–∞</td></tr>
+    <tr><td>5</td><td>price_value_ratio</td><td>float</td><td>if either missing</td><td>0–∞</td></tr>
+    <tr><td>6</td><td>overlay_flag</td><td>int 0/1</td><td>No</td><td>0,1</td></tr>
+    <tr><td>7</td><td>underlay_flag</td><td>int 0/1</td><td>No</td><td>0,1</td></tr>
+  </table>
+
+  <code><span class="cc"># ─────────────────────────────────────────────────
+# P1A — Raw Value Gap features
+# Input:  model_win_prob (float), market_price_sp (float)
+# ─────────────────────────────────────────────────</span>
+
+OVERLAY_THRESHOLD  = 0.03  <span class="cc"># 3% raw edge minimum — adjust after backtesting</span>
+UNDERLAY_THRESHOLD = 0.03
+
+<span class="cy">def</span> compute_p1a(model_win_prob, market_price_sp):
+    mip = implied_prob(market_price_sp)
+
+    model_edge_raw   = model_win_prob - mip
+    model_edge_pct   = safe_div(model_win_prob, mip) - 1.0
+    model_fair_price = safe_div(1.0, model_win_prob, fallback=None)
+    price_value_ratio = safe_div(market_price_sp,
+                                  model_fair_price) if model_fair_price else None
+
+    overlay_flag  = int(model_edge_raw >  OVERLAY_THRESHOLD)
+    underlay_flag = int(model_edge_raw < -UNDERLAY_THRESHOLD)
+
+    <span class="cg">return</span> {
+        'market_implied_prob': mip,
+        'model_edge_raw':      model_edge_raw,
+        'model_edge_pct':      model_edge_pct,
+        'model_fair_price':    model_fair_price,
+        'price_value_ratio':   price_value_ratio,
+        'overlay_flag':        overlay_flag,
+        'underlay_flag':       underlay_flag,
+    }
+</code>
+
+  <div class="warn"><p>⚠️ <strong>threshold_note:</strong> OVERLAY_THRESHOLD is set at 0.03 (3%) to start. This should be calibrated by price band after first 4 weeks of live data. Short prices (&lt;3.00) may need a higher threshold; longer prices may need lower. Do not hard-code this permanently.</p></div>
+</div>
+
+<!-- P1B -->
+<div id="p1b" class="sec">
+  <div class="stitle">Phase 1B — Edge Robustness</div>
+  <div class="ssub">6 features. Answers the question: does the edge survive if our model is slightly wrong? This block is what separates real overlays from noise. Do not bet without it.</div>
+
+  <table class="ftable" style="margin-bottom:20px">
+    <tr><th>#</th><th>Feature name</th><th>Type</th><th>Range</th><th>Key use</th></tr>
+    <tr><td>8</td><td>edge_after_5pct_haircut</td><td>float</td><td>−1 to +1</td><td>Mild robustness test</td></tr>
+    <tr><td>9</td><td>edge_after_10pct_haircut</td><td>float</td><td>−1 to +1</td><td>Conservative bet gate</td></tr>
+    <tr><td>10</td><td>edge_sign_stability</td><td>int 0/1</td><td>0,1</td><td>Robust overlay flag</td></tr>
+    <tr><td>11</td><td>prob_haircut_to_break_even</td><td>float</td><td>0–1</td><td>How much can model be wrong?</td></tr>
+    <tr><td>12</td><td>value_robustness_score</td><td>float</td><td>0–1</td><td>Primary robustness composite</td></tr>
+    <tr><td>13</td><td>distance_to_be_pct</td><td>float</td><td>−1 to +∞</td><td>Normalised breakeven distance</td></tr>
+  </table>
+
+  <code><span class="cy">def</span> compute_p1b(model_win_prob, market_implied_prob, model_edge_raw):
+
+    edge_5hc  = (model_win_prob * 0.95) - market_implied_prob
+    edge_10hc = (model_win_prob * 0.90) - market_implied_prob
+
+    sign_stable = int(model_edge_raw > 0 and edge_5hc > 0 and edge_10hc > 0)
+
+    haircut_to_be = 1.0 - safe_div(market_implied_prob, model_win_prob)
+    dist_to_be_pct = safe_div(model_win_prob - market_implied_prob,
+                               market_implied_prob)
+
+    <span class="cc"># robustness composite — weights tunable</span>
+    value_robustness_score = wsum([
+        (0.40, scale_clip(model_edge_raw, 0.10)),
+        (0.30, scale_clip(edge_5hc,       0.08)),
+        (0.20, scale_clip(edge_10hc,      0.06)),
+        (0.10, float(sign_stable)),
+    ])
+
+    <span class="cg">return</span> {
+        'edge_after_5pct_haircut':       edge_5hc,
+        'edge_after_10pct_haircut':      edge_10hc,
+        'edge_sign_stability':           sign_stable,
+        'prob_haircut_to_break_even':    haircut_to_be,
+        'value_robustness_score':        value_robustness_score,
+        'distance_to_be_pct':            dist_to_be_pct,
+    }
+</code>
+</div>
+
+<!-- P1C -->
+<div id="p1c" class="sec">
+  <div class="stitle">Phase 1C — Uncertainty-Adjusted Value</div>
+  <div class="ssub">6 features. The commercially most important block. Filters out edges that exist only because the model is operating in thin or unfamiliar territory.</div>
+
+  <div class="alert"><p>⚡ <strong>Heath note:</strong> <code>training_coverage_score</code> requires a pre-computed lookup table from the historical training dataset. Build this as a separate artefact (a dict keyed on track × distance_band × box_band) that is loaded at scoring time. Do not compute it row-by-row at inference.</p></div>
+
+  <code><span class="cy">def</span> compute_p1c(model_win_prob, model_edge_raw,
+                  training_coverage_score,
+                  prices_dict,   <span class="cc"># {'sportsbet': x, 'tab': y, 'ladbrokes': z}</span>
+                  track, distance, box_number):
+
+    <span class="cc"># OOD flag — use coverage score as primary signal</span>
+    ood_flag = int(training_coverage_score < 0.10)
+
+    <span class="cc"># market consensus width across bookmakers</span>
+    valid_implied = [1/p for p in prices_dict.values()
+                     if p is not None and p > 1.0]
+    if len(valid_implied) >= 2:
+        consensus_width = max(valid_implied) - min(valid_implied)
+    else:
+        consensus_width = 0.0  <span class="cc"># can't compute — don't penalise</span>
+
+    consensus_width_scaled = scale_clip(consensus_width, 0.15)
+
+    <span class="cc"># uncertainty penalty</span>
+    uncertainty_penalty = wsum([
+        (0.45, 1.0 - training_coverage_score),
+        (0.30, consensus_width_scaled),
+        (0.25, float(ood_flag)),
+    ])
+    uncertainty_penalty = clip01(uncertainty_penalty)
+
+    <span class="cc"># main output: edge after uncertainty penalty applied</span>
+    uncertainty_penalised_edge = model_edge_raw * (1.0 - uncertainty_penalty)
+
+    <span class="cg">return</span> {
+        'training_coverage_score':    training_coverage_score,
+        'ood_flag':                   ood_flag,
+        'market_consensus_width':     consensus_width,
+        'uncertainty_penalty':        uncertainty_penalty,
+        'uncertainty_penalised_edge': uncertainty_penalised_edge,
+    }
+</code>
+
+  <div class="card">
+    <div class="ctitle">Consensus width calibration note</div>
+    <div class="cbody">The 0.15 cap on <code>consensus_width_scaled</code> means a 15% spread across bookmaker implied probabilities scores as full uncertainty. In practice most races sit between 2–8%. If all three bookmaker prices are within 3% implied probability of each other, penalty from this component is minimal (&lt;0.2). Widen the cap if you find it too aggressive in early backtesting.</div>
+  </div>
+</div>
+
+<!-- P1D -->
+<div id="p1d" class="sec">
+  <div class="stitle">Phase 1D — Composite Outputs & Bet Quality Tier</div>
+  <div class="ssub">3 outputs. The bet-facing layer. Everything above feeds into these. value_head_score_v1 is the primary betting rank signal. bet_quality_tier_v1 is the operational gate.</div>
+
+  <code><span class="cy">def</span> compute_p1d(model_edge_raw, value_robustness_score,
+                  uncertainty_penalised_edge, training_coverage_score,
+                  edge_sign_stability, ood_flag):
+
+    <span class="cc"># primary summary score</span>
+    value_head_score_v1 = wsum([
+        (0.35, scale_clip(model_edge_raw,             0.10)),
+        (0.30, value_robustness_score),
+        (0.20, scale_clip(uncertainty_penalised_edge, 0.08)),
+        (0.15, training_coverage_score),
+    ])
+
+    <span class="cc"># ─────────────────────────────────────────────────
+    # bet_quality_tier_v1
+    # A = strong bet candidate
+    # B = usable overlay
+    # C = monitor / weak edge
+    # D = pass
+    # E = no-value / oppose zone
+    # ─────────────────────────────────────────────────</span>
+    s = value_head_score_v1
+    if   s >= 0.75 and edge_sign_stability == 1 and ood_flag == 0: tier = 'A'
+    elif s >= 0.60:                                                  tier = 'B'
+    elif s >= 0.45:                                                  tier = 'C'
+    elif s >= 0.30:                                                  tier = 'D'
+    else:                                                            tier = 'E'
+
+    <span class="cg">return</span> {
+        'value_head_score_v1': value_head_score_v1,
+        'bet_quality_tier_v1': tier,
+    }
+</code>
+
+  <div class="tier-grid">
+    <div class="tier" style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3)">
+      <div class="tl" style="color:var(--green)">A</div>
+      <div class="td" style="color:var(--green)">STRONG BET</div>
+      <div class="ts">score ≥ 0.75<br>sign_stable=1<br>ood=0</div>
+    </div>
+    <div class="tier" style="background:rgba(74,158,255,.12);border:1px solid rgba(74,158,255,.3)">
+      <div class="tl" style="color:var(--blue)">B</div>
+      <div class="td" style="color:var(--blue)">USABLE OVERLAY</div>
+      <div class="ts">score 0.60–0.75</div>
+    </div>
+    <div class="tier" style="background:rgba(255,215,0,.12);border:1px solid rgba(255,215,0,.3)">
+      <div class="tl" style="color:var(--gold)">C</div>
+      <div class="td" style="color:var(--gold)">MONITOR</div>
+      <div class="ts">score 0.45–0.60<br>weak edge</div>
+    </div>
+    <div class="tier" style="background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.3)">
+      <div class="tl" style="color:var(--orange)">D</div>
+      <div class="td" style="color:var(--orange)">PASS</div>
+      <div class="ts">score 0.30–0.45</div>
+    </div>
+    <div class="tier" style="background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.3)">
+      <div class="tl" style="color:var(--red)">E</div>
+      <div class="td" style="color:var(--red)">NO VALUE</div>
+      <div class="ts">score &lt; 0.30<br>oppose zone</div>
+    </div>
+  </div>
+
+  <div style="margin-top:18px"></div>
+  <code><span class="cc"># ─────────────────────────────────────────────────
+# MASTER RUNNER — call all four blocks in sequence
+# ─────────────────────────────────────────────────</span>
+
+<span class="cy">def</span> compute_value_head_v1(model_win_prob, market_price_sp,
+                           prices_dict, training_coverage_score,
+                           track, distance, box_number):
+
+    p1a = compute_p1a(model_win_prob, market_price_sp)
+    p1b = compute_p1b(model_win_prob,
+                      p1a['market_implied_prob'],
+                      p1a['model_edge_raw'])
+    p1c = compute_p1c(model_win_prob,
+                      p1a['model_edge_raw'],
+                      training_coverage_score,
+                      prices_dict, track, distance, box_number)
+    p1d = compute_p1d(
+        p1a['model_edge_raw'],
+        p1b['value_robustness_score'],
+        p1c['uncertainty_penalised_edge'],
+        p1c['training_coverage_score'],
+        p1b['edge_sign_stability'],
+        p1c['ood_flag']
+    )
+
+    <span class="cg">return</span> {**p1a, **p1b, **p1c, **p1d}
+</code>
+</div>
+
+<!-- PHASE 2 QUEUE -->
+<div id="p2" class="sec">
+  <div class="stitle">Phase 2 — Queue (Build After P1 is Live)</div>
+  <div class="ssub">Do not start Phase 2 until Phase 1 has been running live for at least 2–3 weeks with enough races to validate the tier distribution. Phase 2 requires new input fields from the Topaz/PlusEV pipeline — flag these to Heath now so the data capture starts.</div>
+
+  <div class="alert"><p>🔧 <strong>Heath data request for Phase 2:</strong> To build Phase 2 fragility features, we need the following fields added to the canonical race card: <code>run_style_label</code> (breaker/chaser/wide-runner), <code>recent_interference_flag</code> (last 3 starts), <code>missed_kick_flag</code> (last 3 starts), <code>lead_contest_count</code> (n runners projecting early speed in this field). These don't require PlusEV live sectionals — they can be derived from existing Topaz fields.</p></div>
+
+  <div class="fblock">
+    <div class="fhead" onclick="tog(this)">
+      <div class="fhead-left">
+        <div class="fnum" style="background:rgba(74,158,255,.15);color:var(--blue)">P2A</div>
+        <div class="fhead-info"><h3>Structural Disaggregation Features</h3><p>Where specifically is the edge coming from?</p></div>
+      </div>
+      <span class="chev">▼</span>
+    </div>
+    <div class="fbody">
+      <ul class="fl">
+        <li><strong>freshness_disagreement_score</strong>: days_since_run + workload_density + weight_delta → 0–1. Market doesn't price physical state, only form.</li>
+        <li><strong>hidden_trouble_disagreement_score</strong>: interference/missed_kick flags in last 3 starts. Runner has unexplained form line that the market has over-discounted.</li>
+        <li><strong>shape_disagreement_score</strong>: clean_run_corridor + lead_contest_asymmetry + path_efficiency — requires run_style data from Topaz.</li>
+        <li><strong>box_setup_disagreement_score</strong>: adjacent pressure score + crossing opportunity − raw box bias. Market overuses box number, underuses box × style interaction.</li>
+        <li><strong>public_form_bias_flag</strong>: last-start win + top trainer + inside box + shortener → overcrowded public trade flag.</li>
+        <li><strong>market_recency_bias_flag</strong>: last-start big margin in weak company, overreaction by market to recent visible form.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="fblock">
+    <div class="fhead" onclick="tog(this)">
+      <div class="fhead-left">
+        <div class="fnum" style="background:rgba(74,158,255,.15);color:var(--blue)">P2B</div>
+        <div class="fhead-info"><h3>Fragility & Robustness Features</h3><p>The most commercially important Phase 2 block.</p></div>
+      </div>
+      <span class="chev">▼</span>
+    </div>
+    <div class="fbody">
+      <code><span class="cc"># fragility_score — requires run_style and lead_contest data</span>
+fragility_score = wsum([
+    (0.30, lead_dependence),        <span class="cc"># 1 if dog needs to lead, n_lead_rivals > 1</span>
+    (0.25, crossing_risk),          <span class="cc"># P(cross from inside box)</span>
+    (0.20, adjacent_pressure),      <span class="cc"># run-style clash with immediate neighbours</span>
+    (0.15, bend_congestion_risk),   <span class="cc"># field density at bend</span>
+    (0.10, run_shape_specificity),  <span class="cc"># 1 if dog wins only in 1 race shape type</span>
+])
+
+<span class="cc"># THE MOST IMPORTANT PHASE 2 FEATURE</span>
+robust_overlay_score = (
+    max(0, model_edge_raw)
+    * (1 - fragility_score)
+    * (1 - uncertainty_penalty)
+)
+
+<span class="cc"># false favourite detector</span>
+false_favourite_score = wsum([
+    (0.35, is_favourite),
+    (0.20, public_form_bias_flag),
+    (0.20, fragility_score),
+    (0.15, scale_clip(max(0, -model_edge_raw), 0.10)),
+    (0.10, market_recency_bias_flag),
+])
+</code>
+      <div class="divider"></div>
+      <div style="font-size:.76rem;color:#94a3b8;line-height:1.7"><strong style="color:var(--text)">robust_overlay_score</strong> is the single most important composite in the entire module. It is the cleanest expression of the AlphaRace value head concept: an edge that exists, survives model error, and is structurally robust to race-shape perturbation. Use this as your primary bet ranking signal from Phase 2 onwards.</div>
+    </div>
+  </div>
+
+  <div class="fblock">
+    <div class="fhead" onclick="tog(this)">
+      <div class="fhead-left">
+        <div class="fnum" style="background:rgba(74,158,255,.15);color:var(--blue)">P2C</div>
+        <div class="fhead-info"><h3>Phase 2 Composite Outputs</h3><p>value_head_score_v2 + hidden_overlay_score</p></div>
+      </div>
+      <span class="chev">▼</span>
+    </div>
+    <div class="fbody">
+      <code>value_head_score_v2 = wsum([
+    (0.22, scale_clip(model_edge_raw,             0.10)),
+    (0.20, value_robustness_score),
+    (0.18, scale_clip(uncertainty_penalised_edge, 0.08)),
+    (0.14, scale_clip(robust_overlay_score,       0.06)),
+    (0.10, scale_clip(shape_disagreement_score,   1.00)),
+    (0.08, scale_clip(hidden_trouble_score,       1.00)),
+    (0.08, 1.0 - fragility_score),
+])
+
+<span class="cc"># hidden_overlay_score — runners the market is sleeping on</span>
+hidden_overlay_score = wsum([
+    (0.30, scale_clip(model_edge_raw,          0.10)),
+    (0.25, 1.0 - public_form_bias_flag),
+    (0.20, scale_clip(hidden_trouble_score,    1.00)),
+    (0.15, value_robustness_score),
+    (0.10, 1.0 - fragility_score),
+])
+</code>
+    </div>
+  </div>
+</div>
+
+<!-- DEPLOY -->
+<div id="deploy" class="sec">
+  <div class="stitle">Deployment — Phase 1</div>
+  <div class="ssub">Exact bet gate for live deployment. Conservative settings for first 2–3 weeks. Loosen thresholds only after backtesting confirms tier calibration.</div>
+
+  <div class="alert"><p>⚡ <strong>Recommended live bet gate — Week 1:</strong> Tier A and B only. After 3 weeks of data, evaluate whether Tier C adds positive ROI or dilutes it. The goal is quality, not volume.</p></div>
+
+  <code><span class="cc"># ─────────────────────────────────────────────────
+# PHASE 1 LIVE BET GATE
+# ─────────────────────────────────────────────────</span>
+
+<span class="cy">def</span> should_bet(row):
+    <span class="cg">return</span> (
+        row['model_edge_raw']             > 0.03   <span class="cc"># raw overlay exists</span>
+        and row['edge_after_10pct_haircut'] > 0.00   <span class="cc"># survives model error</span>
+        and row['uncertainty_penalised_edge'] > 0.015 <span class="cc"># survives context uncertainty</span>
+        and row['value_robustness_score']  > 0.55   <span class="cc"># robust signal</span>
+        and row['ood_flag']               == 0      <span class="cc"># known territory</span>
+        and row['bet_quality_tier_v1']    in ('A', 'B')
+    )
+
+<span class="cc"># flag potential false favourites — do not back, consider opposing in exotics</span>
+<span class="cy">def</span> is_false_favourite(row):
+    <span class="cg">return</span> (
+        row['market_rank']    == 1
+        and row['model_edge_raw']  < -0.05
+        and row['underlay_flag']   == 1
+    )
+</code>
+
+  <div class="card">
+    <div class="ctitle">Pipeline flow — Option A (post-model layer)</div>
+    <div class="cbody">
+      <code><span class="cc"># Full Phase 1 pipeline per race card</span>
+for runner in race_card:
+    vh = compute_value_head_v1(
+        model_win_prob         = heath_v1.predict(runner),
+        market_price_sp        = runner['sp'],
+        prices_dict            = {
+            'sportsbet': runner['sp_sportsbet'],
+            'tab':       runner['sp_tab'],
+            'ladbrokes': runner['sp_ladbrokes'],
+        },
+        training_coverage_score = coverage_lookup[(
+            runner['track'],
+            runner['distance_band'],
+            runner['box_band']
+        )],
+        track       = runner['track'],
+        distance    = runner['distance'],
+        box_number  = runner['box'],
+    )
+    runner.update(vh)
+
+<span class="cc"># rank by value head score, apply bet gate</span>
+bets = [r for r in race_card if should_bet(r)]
+bets.sort(key=lambda r: r['value_head_score_v1'], reverse=True)
+</code>
+    </div>
+  </div>
+</div>
+
+<!-- VALIDATE -->
+<div id="validate" class="sec">
+  <div class="stitle">Validation Plan</div>
+  <div class="ssub">The module is not judged by AUC. It is judged by betting usefulness. These are the commercial tests that matter.</div>
+
+  <div class="card">
+    <div class="ctitle">Primary validation queries — run after 2 weeks live</div>
+    <div class="cbody">
+      <code><span class="cc"># 1. ROI by value_head_score decile — should monotonically increase</span>
+df.groupby(pd.qcut(df.value_head_score_v1, 10))['profit'].mean()
+
+<span class="cc"># 2. Strike rate and ROI by tier</span>
+df.groupby('bet_quality_tier_v1').agg(
+    bets=('profit','count'),
+    strike_rate=('win','mean'),
+    roi=('profit','mean')
+)
+
+<span class="cc"># 3. Does uncertainty_penalised_edge beat raw edge?</span>
+<span class="cc"># Split into quartiles of uncertainty_penalty, compare ROI</span>
+df.groupby(pd.qcut(df.uncertainty_penalty, 4))['profit'].mean()
+
+<span class="cc"># 4. Robust vs fragile overlay comparison (Phase 2)</span>
+<span class="cc"># df['fragile'] = df.fragility_score > 0.60</span>
+<span class="cc"># df.groupby('fragile')['profit'].mean()</span>
+
+<span class="cc"># 5. false favourite opposition ROI</span>
+<span class="cc"># df[df.is_false_favourite == 1]['profit_if_opposed'].mean()</span>
+</code>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">5 key commercial questions</div>
+    <div class="cbody">
+      <ul class="fl">
+        <li>Do Tier A bets outperform Tier B, which outperform Tier C? If not, tier thresholds need recalibrating.</li>
+        <li>Does <code>uncertainty_penalised_edge</code> have higher ROI than <code>model_edge_raw</code> as a ranking signal? If not, uncertainty penalty weight needs review.</li>
+        <li>Do bets that pass the <code>edge_after_10pct_haircut > 0</code> gate outperform those that don't? This validates the robustness block.</li>
+        <li>Does <code>ood_flag=1</code> correctly identify low-ROI contexts? If OOD bets are profitable, loosen the coverage threshold.</li>
+        <li>Does the module improve ROI even if total bet count falls? Volume should be sacrificed for quality at this stage.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+function show(id){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  event.target.classList.add('on');
+}
+function tog(head){
+  const b=head.nextElementSibling;
+  const c=head.querySelector('.chev');
+  b.classList.toggle('open');
+  c.classList.toggle('open');
+}
+</script>
+</body>
+</html>

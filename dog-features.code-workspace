@@ -1,0 +1,31 @@
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+        "editor.formatOnSave": true,
+        "editor.tabSize": 4,
+        "files.exclude": {
+            "**/__pycache__": true,
+            "**/.ipynb_checkpoints": true,
+            ".venv": true
+        },
+        "files.associations": {
+            "*.parquet": "parquet"
+        },
+        "jupyter.notebookFileRoot": "${workspaceFolder}"
+    },
+    "extensions": {
+        "recommendations": [
+            "ms-python.python",
+            "ms-python.vscode-pylance",
+            "ms-toolsai.jupyter",
+            "mechatroner.rainbow-csv",
+            "nicecalc.vscode-parquet-viewer",
+            "tht13.html-preview-vscode"
+        ]
+    }
+}

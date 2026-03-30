@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkynetDogs — xFin Module Spec</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0f1117;color:#e5e7eb;margin:0;padding:24px;line-height:1.45}
+h1,h2,h3,h4{color:#fff;margin-top:0}
+.card{background:#181b23;border:1px solid #2d3348;border-radius:14px;padding:18px;margin-bottom:18px}
+.hero{background:linear-gradient(135deg,#0b1220 0%,#152238 55%,#1d293d 100%);border:1px solid #334155;border-radius:18px;padding:24px;margin-bottom:22px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border-bottom:1px solid #2d3348;padding:8px 10px;text-align:left;font-size:13px;vertical-align:top}
+th{color:#9ca3af;font-size:11px;text-transform:uppercase;background:#111827}
+code,pre{background:#111827;border:1px solid #2d3348;border-radius:8px}
+pre{padding:14px;overflow:auto;white-space:pre-wrap}
+.small{font-size:12px;color:#9ca3af}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:bold;margin-right:6px}
+.phasea{background:#0c4a6e;color:#bae6fd}
+.phaseb{background:#14532d;color:#bbf7d0}
+.phasec{background:#4c1d95;color:#ddd6fe}
+.phased{background:#78350f;color:#fde68a}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>SkynetDogs — xFin Module Specification</h1>
+  <p><strong>Module name:</strong> <code>M_xFin</code> — Expected Finish Engine</p>
+  <p><strong>Purpose:</strong> estimate where a runner should finish given the observed race configuration, compare that estimate against the market and the actual finish, and provide a clean low-complexity bridge into later contextual and counterfactual xFin layers.</p>
+  <p><strong>Strategic role:</strong> build a simple, high-explainability expected finish layer first, then expand into contextual xFin and finally full counterfactual xFin.</p>
+</div>
+
+<div class="card">
+  <h2>1. Module Roadmap</h2>
+  <p>
+    <span class="pill phasea">Phase A — Baseline xFin</span>
+    <span class="pill phaseb">Phase B — Contextual xFin</span>
+    <span class="pill phasec">Phase C — Counterfactual xFin Lite</span>
+    <span class="pill phased">Phase D — Full Counterfactual xFin</span>
+  </p>
+  <table>
+    <thead><tr><th>Phase</th><th>Objective</th><th>Complexity</th><th>Primary Outputs</th></tr></thead>
+    <tbody>
+      <tr><td>Phase A</td><td>Observed-race expected finish and market comparison</td><td>Low</td><td><code>xfin_base</code>, <code>xfin_market</code>, <code>xfin_residual</code>, <code>xfin_edge_vs_market</code></td></tr>
+      <tr><td>Phase B</td><td>Add observed-race context adjustments (pace, barrier, bias, weather)</td><td>Medium</td><td><code>xfin_context</code>, sensitivity interactions</td></tr>
+      <tr><td>Phase C</td><td>Add a small scenario engine (barrier, pace, clean-run worlds)</td><td>High</td><td><code>xfin_cf</code>, <code>xfin_best</code>, <code>xfin_worst</code>, <code>xfin_sd</code></td></tr>
+      <tr><td>Phase D</td><td>Full scenario distribution and true ability engine</td><td>Very High</td><td><code>xfin_true</code>, robustness, convexity, scenario distributions</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>2. Phase A Scope</h2>
+  <p>Phase A is deliberately simple. It should be engineered after the Market Module and Weather Module are stable, but it does not require the full race simulator.</p>
+  <h3>Phase A goals</h3>
+  <ul>
+    <li>Create a baseline expected finish estimate for every runner in every race.</li>
+    <li>Compare model-implied expected finish against market-implied expected finish.</li>
+    <li>Compare expected finish against actual finishing position.</li>
+    <li>Create rolling residual features that summarise whether a runner persistently beats or underperforms its xFin.</li>
+    <li>Provide a clean benchmark before contextual and counterfactual expansion.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>3. Core Formulas</h2>
+
+  <h3>3.1 Baseline xFin</h3>
+  <p>If full finish-rank probabilities are available:</p>
+  <pre>xfin_base = Σ[k * P(finish = k)] for k = 1..field_size</pre>
+
+  <p>If only win probability is available, use a simple approximation:</p>
+  <pre>xfin_base ≈ 1 + (1 - p_win_model) * (field_size - 1)</pre>
+
+  <h3>3.2 Market xFin</h3>
+  <pre>xfin_market ≈ 1 + (1 - p_win_market) * (field_size - 1)</pre>
+
+  <h3>3.3 Residuals and market edge</h3>
+  <pre>xfin_residual = actual_finish - xfin_base
+
+xfin_market_residual = actual_finish - xfin_market
+
+xfin_edge_vs_market = xfin_market - xfin_base
+# Positive means the model expects a better finish than the market expects.
+
+xfin_rank_edge = market_rank - model_rank
+# Positive means model ranks the runner stronger than the market.</pre>
+
+  <h3>3.4 Rolling form diagnostics</h3>
+  <pre>xfin_residual_last_5 = rolling_mean(xfin_residual, 5 prior starts)
+xfin_residual_last_10 = rolling_mean(xfin_residual, 10 prior starts)
+xfin_residual_sd_last_10 = rolling_std(xfin_residual, 10 prior starts)
+xfin_residual_trend = slope(xfin_residual over prior N starts)</pre>
+</div>
+
+<div class="card">
+  <h2>4. Phase A Outputs</h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Description</th><th>Interpretation</th></tr></thead>
+    <tbody>
+      <tr><td><code>xfin_base</code></td><td>Model-implied expected finish in the observed race</td><td>Lower is better</td></tr>
+      <tr><td><code>xfin_market</code></td><td>Market-implied expected finish</td><td>Lower is better</td></tr>
+      <tr><td><code>xfin_residual</code></td><td>Actual finish minus xFin</td><td>Negative = runner beat xFin; positive = underperformed xFin</td></tr>
+      <tr><td><code>xfin_market_residual</code></td><td>Actual finish minus market xFin</td><td>Negative = runner beat market expectation</td></tr>
+      <tr><td><code>xfin_edge_vs_market</code></td><td>Market xFin minus model xFin</td><td>Positive = model sees stronger runner than market</td></tr>
+      <tr><td><code>xfin_rank</code></td><td>Race rank using xFin (ascending)</td><td>1 = strongest by xFin</td></tr>
+      <tr><td><code>xfin_market_rank</code></td><td>Race rank using market xFin</td><td>1 = strongest by market</td></tr>
+      <tr><td><code>xfin_rank_edge</code></td><td>Market rank minus model rank</td><td>Positive = model stronger than market</td></tr>
+      <tr><td><code>xfin_residual_last_5</code></td><td>Average recent residual</td><td>Persistent overperformance / underperformance</td></tr>
+      <tr><td><code>xfin_residual_last_10</code></td><td>Longer-horizon recent residual</td><td>Stable behavioural tendency</td></tr>
+      <tr><td><code>xfin_residual_sd_last_10</code></td><td>Residual variability</td><td>Stability / volatility of observed vs expected performance</td></tr>
+      <tr><td><code>xfin_residual_trend</code></td><td>Trend in recent residuals</td><td>Improving or worsening relative to xFin</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>5. Input Requirements for Phase A</h2>
+  <table>
+    <thead><tr><th>Input</th><th>Required</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Race ID</td><td>Yes</td><td>Used for field-size grouping and within-race ranking</td></tr>
+      <tr><td>Runner ID</td><td>Yes</td><td>Used for output joins</td></tr>
+      <tr><td>Dog / horse ID</td><td>Recommended</td><td>Needed for rolling residuals across starts</td></tr>
+      <tr><td>Race date</td><td>Recommended</td><td>Needed for leak-safe rolling features</td></tr>
+      <tr><td>Model win probability</td><td>Yes</td><td>Core Phase A input</td></tr>
+      <tr><td>Market win probability</td><td>Yes</td><td>Can be derived from BSP / close / normalized SP</td></tr>
+      <tr><td>Actual finish</td><td>Yes</td><td>Used to compute residuals</td></tr>
+      <tr><td>Full rank probability columns</td><td>Optional</td><td>If available, Phase A xFin becomes stronger than the simple approximation</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>6. Validation Checklist</h2>
+  <ul>
+    <li>Check whether <code>xfin_base</code> predicts finish rank better than raw market rank alone.</li>
+    <li>Check correlation of <code>xfin_base</code> with actual finish.</li>
+    <li>Check whether <code>xfin_edge_vs_market</code> identifies overlays and false favourites.</li>
+    <li>Check calibration by xFin decile and market-gap decile.</li>
+    <li>Check whether negative residual runners outperform market expectation on subsequent starts.</li>
+    <li>Check rolling residual stability by track, distance, field size, and state.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>7. Phase B Preview — Contextual xFin</h2>
+  <p>Once Phase A is live, expand xFin into observed-race context adjustments:</p>
+  <ul>
+    <li><code>xfin_interference_adjusted</code></li>
+    <li><code>xfin_track_bias_adjusted</code></li>
+    <li><code>xfin_barrier_adjusted</code></li>
+    <li><code>xfin_pace_adjusted</code></li>
+    <li><code>xfin_weather_adjusted</code></li>
+    <li><code>xfin_context</code></li>
+  </ul>
+  <p class="small">This phase remains observed-race-based. It is still simpler than the counterfactual engine.</p>
+</div>
+
+<div class="card">
+  <h2>8. Engineering Recommendation</h2>
+  <p>Keep this module separate from the counterfactual engine. Phase A should be engineered as a standalone xFin module with low complexity and strong explainability. It provides immediate uplift and a clean benchmark before contextual and counterfactual xFin are layered in.</p>
+</div>
+
+</body>
+</html>

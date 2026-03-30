@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>M25 Completion Pack</title>
+<style>body{font-family:Arial,sans-serif;background:#0f1117;color:#e5e7eb;margin:0;padding:28px}h1,h2{color:#fff}.card{background:#181b23;border:1px solid #2d3348;border-radius:12px;padding:18px;margin:0 0 18px 0}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #2d3348;padding:8px 10px;text-align:left;font-size:13px;vertical-align:top}th{color:#9ca0b0;font-size:11px;text-transform:uppercase}</style></head><body>
+<h1>M25 Completion Pack</h1>
+<div class="card"><h2>What to deliver with M25</h2><ul>
+<li>C# source file</li><li>Feature metadata table</li><li>Property-name mapping sheet</li><li>Command pack</li><li>Validation checklist</li>
+</ul></div>
+<div class="card"><h2>M25 feature metadata</h2>
+<table><tr><th>Feature</th><th>Type</th><th>Norm</th><th>Primary destination</th></tr>
+<tr><td>EarlyLateBalanceScore</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>PaceSymmetryIndex</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>EnergyDistributionEntropy</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>EarlyEnergyShare</td><td>continuous</td><td>race-rel</td><td>EarlySpeed</td></tr>
+<tr><td>LateEnergyShare</td><td>continuous</td><td>race-rel</td><td>LateSpeed</td></tr>
+<tr><td>LeadHoldScore</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>SettleSwoopScore</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>PaceShapeDependencyScore</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>PressureConversionIndex</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>EarlyToOverallConversion</td><td>continuous</td><td>race-rel</td><td>Behavior</td></tr>
+<tr><td>LateToOverallConversion</td><td>continuous</td><td>race-rel</td><td>Behavior</td></tr>
+<tr><td>PaceConversionEfficiency</td><td>continuous</td><td>race-rel</td><td>Behavior</td></tr>
+<tr><td>OverRaceVulnerabilityFlag</td><td>binary</td><td>raw</td><td>Behavior</td></tr>
+<tr><td>BreakVarianceScore</td><td>continuous</td><td>race-rel</td><td>EarlySpeed</td></tr>
+<tr><td>PaceVarianceComposite</td><td>continuous</td><td>race-rel</td><td>Behavior</td></tr>
+<tr><td>PaceRobustnessScore</td><td>continuous</td><td>race-rel</td><td>Context</td></tr>
+<tr><td>SectionalSignatureCluster</td><td>categorical</td><td>raw</td><td>Context</td></tr>
+<tr><td>CompositePaceEdgeScore</td><td>continuous</td><td>race-rel</td><td>T3 later</td></tr>
+</table></div>
+<div class="card"><h2>Acceptance criteria</h2><ul>
+<li>Compiles cleanly without Runner stub conflicts.</li>
+<li>Produces all 18 columns in a 20–50 race smoke test.</li>
+<li>No NaN / Infinity outputs.</li>
+<li>SectionalSignatureCluster does not collapse into one bucket.</li>
+<li>Baseline vs M25 retrain comparison logged.</li>
+</ul></div>
+</body></html>

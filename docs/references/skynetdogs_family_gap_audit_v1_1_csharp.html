@@ -1,0 +1,91 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SkynetDogs Family Gap Audit v1.1</title><style>
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #232733;
+  --border: #2d3348; --text: #e2e4ed; --text2: #9ca0b0;
+  --accent: #6c8aff; --accent2: #4ecdc4; --warn: #ff6b6b;
+  --green: #4ecdc4; --orange: #ffb347; --purple: #b39ddb;
+  --pink: #f48fb1; --lime:#a3e635;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+.container { max-width: 1440px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+h2 { font-size: 20px; font-weight: 700; margin: 28px 0 12px; }
+h3 { font-size: 15px; margin-bottom: 8px; }
+.subtitle { color: var(--text2); font-size: 14px; margin-bottom: 24px; }
+.panel, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+.section-desc { font-size: 13px; color: var(--text2); margin-bottom: 16px; max-width: 1000px; }
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:24px; }
+.stat-card { background: var(--surface); border:1px solid var(--border); border-radius:8px; padding:18px; }
+.stat-card .value { font-size:28px; font-weight:700; color:var(--accent); }
+.stat-card .label { font-size:12px; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-top:4px; }
+.table { width:100%; border-collapse:collapse; font-size:13px; }
+.table th { text-align:left; padding:10px 12px; color:var(--text2); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); background:var(--surface2); }
+.table td { padding:10px 12px; border-bottom:1px solid rgba(45,51,72,0.5); vertical-align:top; }
+.table tr:hover td { background: rgba(108,138,255,0.04); }
+.badge { font-size:11px; padding:3px 10px; border-radius:12px; font-weight:600; display:inline-block; }
+.b-blue { background: rgba(108,138,255,0.15); color: var(--accent); }
+.b-green { background: rgba(78,205,196,0.15); color: var(--green); }
+.b-orange { background: rgba(255,179,71,0.15); color: var(--orange); }
+.b-purple { background: rgba(179,157,219,0.15); color: var(--purple); }
+.b-pink { background: rgba(244,143,177,0.15); color: var(--pink); }
+.b-red { background: rgba(255,107,107,0.15); color: var(--warn); }
+.b-lime { background: rgba(163,230,53,0.15); color: var(--lime); }
+.code { font-family: 'Cascadia Code','Fira Code',monospace; font-size:12px; color:var(--accent); }
+pre { background: var(--surface2); border:1px solid var(--border); border-radius:8px; padding:14px; overflow:auto; font-size:12px; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+@media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns:1fr; } }
+ul { margin-left: 20px; }
+li { margin: 4px 0; }
+.tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:24px; overflow-x:auto; }
+.tab { padding:10px 20px; cursor:pointer; color:var(--text2); border-bottom:2px solid transparent; font-size:13px; font-weight:500; white-space:nowrap; transition:all 0.2s; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.paneltab { display:none; }
+.paneltab.active { display:block; }
+.small { font-size:12px; color:var(--text2); }
+.kicker { color:var(--text2); font-size:12px; text-transform:uppercase; letter-spacing:0.7px; margin-bottom:6px; }
+</style></head><body><div class="container"><h1>SkynetDogs Family Gap Audit v1.1</h1><p class="subtitle">C#-oriented family recovery map after M16–M24 delivery</p>
+<div class="tabs">
+  <div class="tab active" onclick="showTab('phase1')">Priority A</div>
+  <div class="tab" onclick="showTab('phase2')">Priority B</div>
+  <div class="tab" onclick="showTab('phase3')">Priority C</div>
+</div>
+<div id="phase1" class="paneltab active">
+  <div class="card"><h2>Priority A — Structural Baseline Completion</h2><p class="section-desc">These packs should be completed before broad market or PlusEV work. They directly target structural probability lift.</p>
+  <table class="table"><thead><tr><th>Family</th><th>Examples</th><th>Why it matters</th><th>Destination</th></tr></thead><tbody>
+    <tr><td>Composite Pace Structure</td><td>EarlyLateBalance, LeadAndHold, SettleAndSwoop, PaceRobustness, BreakVariance, SectionalSignatureCluster</td><td>Turns isolated speed measures into usable race-shape and tactical signal</td><td>Context / Behavior</td></tr>
+    <tr><td>Box Priors + Conditionality</td><td>Track×Box priors, Distance×Box priors, Grade×Box priors, Box heat maps, Box×BreakConsistency, Box×CrowdingVulnerability</td><td>Separates raw draw from context-conditional draw value</td><td>Base / Context</td></tr>
+    <tr><td>Transition / Structural State</td><td>Improving, Regressing, StableHigh, StableLow, BounceRisk, FreshnessRebound, OverRacingFatigueRisk, DeltaBias</td><td>Adds state machine logic missing from simple trends</td><td>Context</td></tr>
+    <tr><td>Dog Profile Pack</td><td>BehavioralProfile, TacticalIdentity, RaceShapeDependency, ConditionalUpsideDownside</td><td>Organises repeated dog behavior into reusable latent summaries</td><td>Behavior / Context</td></tr>
+  </tbody></table></div>
+</div>
+<div id="phase2" class="paneltab">
+  <div class="card"><h2>Priority B — High-Upside Overlays</h2><p class="section-desc">These should follow once structural baseline families are catalogued and queued.</p>
+  <table class="table"><thead><tr><th>Family</th><th>Examples</th><th>Why it matters</th><th>Destination</th></tr></thead><tbody>
+    <tr><td>Meta Confidence / Reliability</td><td>PredictionStability, FeatureCompleteness, OutOfDomainFlag, MissingnessBurden, ConfidenceBucket, SourceQuality</td><td>Critical for bet selection, calibration, and error control</td><td>Uncertainty / T3</td></tr>
+    <tr><td>Market / Value vs Fraud</td><td>SP profile, drift tendency, model edge, unsupported overlay, structural value confirmation, false positive overlay risk</td><td>High commercial value once price feeds are stable</td><td>Context / T3</td></tr>
+    <tr><td>Weather × Geometry</td><td>HeadwindRunup, CrosswindTurnEntry, Wind×Azimuth, Weather×EarlySpeedDependence</td><td>Likely situational edge, especially on exposed tracks</td><td>Context</td></tr>
+  </tbody></table></div>
+</div>
+<div id="phase3" class="paneltab">
+  <div class="card"><h2>Priority C — Attribution and Proprietary Phase</h2><p class="section-desc">These are valuable, but should be held until public baseline is fully exhausted and measured.</p>
+  <table class="table"><thead><tr><th>Family</th><th>Examples</th><th>Why it matters</th><th>Destination</th></tr></thead><tbody>
+    <tr><td>Topaz vs PlusEV Reconciliation</td><td>Discrepancy flags, authentication flags, source adjudication</td><td>Important for truth-quality control and proprietary edge attribution</td><td>Governance / Uncertainty</td></tr>
+    <tr><td>First Starter PlusEV</td><td>TrialSectionalSpeed, TrialBreakSpeed, TrialRank, TrialMargin, TrialImprovement</td><td>Strong likely edge but must be held for proprietary testing</td><td>Context</td></tr>
+    <tr><td>Proprietary Capture Advantage</td><td>Enhanced interference/path or richer trial/dev data</td><td>Potential edge but should not contaminate public baseline measurement</td><td>Context / Uncertainty</td></tr>
+  </tbody></table></div>
+</div>
+<div class="card"><h2>Recovery Streams</h2><table class="table"><thead><tr><th>Stream</th><th>Scope</th><th>Examples</th></tr></thead><tbody>
+<tr><td>A</td><td>Speed / Sectional Recovery</td><td>overall / early / late speed, EMA, best, consistency, fade, efficiency transfer</td></tr>
+<tr><td>B</td><td>Box / Physics / Geometry Recovery</td><td>draw priors, clearance, first-turn pressure, squeeze, sweep, transferability</td></tr>
+<tr><td>C</td><td>Behavior / State Recovery</td><td>runner-up traps, archetypes, decline, fatigue, FE202/203/208–213</td></tr>
+<tr><td>D</td><td>Field / Ability / Uncertainty Recovery</td><td>TrueSkill, field depth, class edge, FE109, FE121</td></tr>
+<tr><td>E</td><td>Race Interaction Recovery</td><td>chaos, race shape, Monte Carlo, HSMM, execution delta</td></tr>
+<tr><td>F</td><td>Market / Governance Recovery</td><td>SP/BSP profile, value-vs-fraud, missingness, reconciliation</td></tr>
+</tbody></table></div>
+<script>
+function showTab(id){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.paneltab').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelector(`.tab[onclick="showTab('${id}')"]`).classList.add('active');}
+</script>
+</div></body></html>

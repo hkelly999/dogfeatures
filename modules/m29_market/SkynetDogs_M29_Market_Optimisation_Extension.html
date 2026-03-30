@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SkynetDogs - M29 Market Optimisation Extension</title>
+<style>
+:root{
+  --bg:#0b1020; --panel:#121a2b; --panel2:#0f1726; --line:#26314a; --text:#e5e7eb;
+  --muted:#9ca3af; --gold:#f0c040; --green:#86efac; --blue:#93c5fd; --amber:#fbbf24;
+  --purple:#c084fc; --red:#fca5a5;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#0a0f1c,#0b1020 20%,#0b1020);color:var(--text);line-height:1.45}
+.container{max-width:1500px;margin:0 auto}
+h1,h2,h3,h4{margin:0 0 10px 0;color:#fff}
+h1{font-size:34px} h2{font-size:24px;margin-top:8px} h3{font-size:18px;color:var(--gold)} h4{font-size:15px;color:#fff}
+p{margin:8px 0 12px} small,.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:0 0 18px 0;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.col-12{grid-column:span 12}.col-8{grid-column:span 8}.col-6{grid-column:span 6}.col-4{grid-column:span 4}.col-3{grid-column:span 3}
+@media (max-width:1000px){.col-8,.col-6,.col-4,.col-3{grid-column:span 12}}
+.tag{display:inline-block;padding:4px 9px;margin:0 6px 6px 0;border-radius:999px;font-size:11px;font-weight:bold;letter-spacing:.03em}
+.high{background:#153c28;color:var(--green)} .med{background:#173455;color:var(--blue)} .exp{background:#3d2907;color:var(--amber)}
+.new{background:#2f1d4f;color:var(--purple)} .req{background:#4c1d1d;color:var(--red)} .trade{background:#183320;color:#4ade80}
+.good{color:var(--green)} .accent{color:var(--gold)}
+ul{margin:8px 0 12px 18px} li{margin:4px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;color:#d1fae5;white-space:pre-wrap;font-size:12px}
+.note,.idea,.warn,.ok{border-radius:12px;padding:12px 13px;margin-top:10px}
+.note{background:#152235;border:1px solid #24486d}.idea{background:#1f230f;border:1px solid #5c6420}.warn{background:#311313;border:1px solid #6a2a2a}.ok{background:#11271a;border:1px solid #256d43}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;height:100%}
+.kpi .v{font-size:20px;font-weight:bold;color:#fff}
+.toc a{color:var(--blue);text-decoration:none}.toc a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+  <h1>SkynetDogs — M29 Market Optimisation Extension</h1>
+  <p><strong>Subtitle:</strong> Price Collapse, Stage Timing, and Trading Logic</p>
+  <p><strong>Purpose:</strong> extend the upgraded M29 Market Module beyond probability estimation into <strong>market optimisation</strong>: finding dogs that are likely to start materially shorter, identifying the best stage to enter, estimating edge decay, and supporting trade management decisions.</p>
+  <p class="muted">This specification integrates the earlier M29 architecture plus Claude’s additional uplift concepts, reorganised into a production-grade optimisation stack rather than a loose feature list.</p>
+  <div>
+    <span class="tag high">HIGH PRIORITY</span>
+    <span class="tag med">MEDIUM PRIORITY</span>
+    <span class="tag exp">EXPERIMENTAL</span>
+    <span class="tag trade">TRADING</span>
+    <span class="tag new">NEW ARCHITECTURE</span>
+    <span class="tag req">TIMESTAMP-SENSITIVE</span>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card col-8">
+    <h2>Executive Objective</h2>
+    <p>The core M29 module already asks:</p>
+    <ul>
+      <li>what is the market saying now?</li>
+      <li>what is the expected Betfair close?</li>
+      <li>when does our model disagree with market?</li>
+    </ul>
+    <p>This extension asks the next commercial questions:</p>
+    <ul>
+      <li><strong>Which dogs are likely to collapse in price?</strong></li>
+      <li><strong>At which stage is the value best?</strong></li>
+      <li><strong>How long will the edge survive?</strong></li>
+      <li><strong>Should we bet now, wait, press, hold, or trade out?</strong></li>
+    </ul>
+    <div class="idea"><strong>Strategic distinction:</strong> this is not just a win-probability exercise. It is a <strong>market path, execution, and trading optimisation</strong> layer. A runner can be only a middling win chance but still be an excellent early bet if it is very likely to start much shorter.</div>
+  </div>
+  <div class="card col-4">
+    <h2>Core New Deliverables</h2>
+    <div class="kpi"><div class="v">1</div><div>Price-collapse forecasting</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">2</div><div>Stage-specific value and entry timing</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">3</div><div>Edge half-life and urgency modelling</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">4</div><div>Trade management and exit logic</div></div>
+  </div>
+</div>
+
+<div class="card toc">
+  <h2>Contents</h2>
+  <table>
+    <tr><td><a href="#why">1. Why this extension exists</a></td><td><a href="#targets">2. Separate modelling targets</a></td></tr>
+    <tr><td><a href="#architecture">3. New submodule architecture</a></td><td><a href="#stages">4. Market stage framework</a></td></tr>
+    <tr><td><a href="#k">5. M29K PriceCollapseForecasting</a></td><td><a href="#l">6. M29L StageSpecificValueAndTiming</a></td></tr>
+    <tr><td><a href="#m">7. M29M TradeManagementAndExitLogic</a></td><td><a href="#claude">8. Claude upgrade clusters integrated</a></td></tr>
+    <tr><td><a href="#gaps">9. Biggest structural gaps this closes</a></td><td><a href="#data">10. Data requirements</a></td></tr>
+    <tr><td><a href="#outputs">11. Output scores and labels</a></td><td><a href="#build">12. Recommended build order</a></td></tr>
+    <tr><td><a href="#heath">13. Heath implementation notes</a></td><td><a href="#final">14. Final strategic summary</a></td></tr>
+  </table>
+</div>
+
+<div class="card" id="why">
+  <h2>1. Why This Extension Exists</h2>
+  <table>
+    <tr><th>Question type</th><th>Example</th><th>Module family</th></tr>
+    <tr><td>True probability</td><td>Who is the best chance to win?</td><td>Core model stack</td></tr>
+    <tr><td>Expected efficient market close</td><td>What will BFSP likely say the fair late price is?</td><td>Main M29 expected BFSP layer</td></tr>
+    <tr><td>Trading / execution opportunity</td><td>Which dog is likely to shorten and when should we bet?</td><td>This optimisation extension</td></tr>
+  </table>
+  <div class="note"><strong>Important:</strong> these are related but different targets. Forcing them into one single model would blur the objective and weaken commercial decision-making.</div>
+</div>
+
+<div class="card" id="targets">
+  <h2>2. Separate Modelling Targets</h2>
+  <table>
+    <tr><th>Target family</th><th>Main target</th><th>Why it matters</th></tr>
+    <tr><td>Expected close</td><td><code>expected_bfsp_prob</code></td><td>Fair late market anchor</td></tr>
+    <tr><td>Price collapse</td><td><code>will_shorten_10pct_flag</code>, <code>expected_price_change_now_to_close</code></td><td>Find early bets and trading entries</td></tr>
+    <tr><td>Stage transition</td><td><code>expected_price_move_stageX_to_stageY</code></td><td>Find where the next mispricing correction occurs</td></tr>
+    <tr><td>Edge persistence</td><td><code>edge_half_life_estimate</code>, <code>current_stage_edge_persistence_prob</code></td><td>Bet now vs wait</td></tr>
+    <tr><td>Trade management</td><td><code>expected_post_entry_shorten_ticks</code>, <code>late_reversal_risk</code></td><td>Hold, press, partial hedge, or trade out</td></tr>
+  </table>
+</div>
+
+<div class="card" id="architecture">
+  <h2>3. New Submodule Architecture</h2>
+  <table>
+    <tr><th>Submodule</th><th>Name</th><th>Role</th><th>Priority</th></tr>
+    <tr><td>M29K</td><td>PriceCollapseForecasting</td><td>Predict whether a runner will shorten materially from current stage to later stage / close</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29L</td><td>StageSpecificValueAndTiming</td><td>Assess which market stage offers best value and whether to bet now or wait</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29M</td><td>TradeManagementAndExitLogic</td><td>Once entered, decide hold / top-up / partial hedge / full trade out</td><td><span class="tag med trade">MEDIUM</span></td></tr>
+    <tr><td>M29N</td><td>MarketPathFingerprinting</td><td>Archetypes and sequence-shape logic for full price path behaviour</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29O</td><td>FieldRelativeFlowIntelligence</td><td>Track market-wide probability mass transfer and field-relative runner moves</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29P</td><td>EdgeDecayAndHalfLife</td><td>Estimate urgency and edge survival</td><td><span class="tag high trade">HIGH</span></td></tr>
+    <tr><td>M29Q</td><td>LiquidityAdjustedExecution</td><td>Stake capacity, impact, absorption, staged entry value</td><td><span class="tag med trade">MEDIUM</span></td></tr>
+    <tr><td>M29R</td><td>WinPlaceSpreadAndPlaceLag</td><td>Win/place spread intelligence and Yellow-tier place opportunities</td><td><span class="tag med">MEDIUM</span></td></tr>
+    <tr><td>M29S</td><td>SectionalVsMarketBlindSpot</td><td>Bridge PlusEV/Topaz intelligence into market timing and pricing blind spots</td><td><span class="tag exp">EXPERIMENTAL</span></td></tr>
+    <tr><td>M29T</td><td>CrossJurisdictionArbitrageSignals</td><td>Interstate/home-market pricing lag and state-specific pricing error</td><td><span class="tag exp">EXPERIMENTAL</span></td></tr>
+  </table>
+</div>
+
+<div class="card" id="stages">
+  <h2>4. Market Stage Framework</h2>
+  <table>
+    <tr><th>Stage</th><th>Name</th><th>Primary objective</th></tr>
+    <tr><td>1</td><td>Opening / first wave</td><td>Find obvious stale prices and early steam candidates</td></tr>
+    <tr><td>2</td><td>TAB / second wave</td><td>Capture practical early moves where books have only partially adjusted</td></tr>
+    <tr><td>3</td><td>Pre-MBL fixed</td><td>Detect setups before professional money fully enters</td></tr>
+    <tr><td>4</td><td>Early MBL</td><td>Read early post-limit professional confirmation / rejection</td></tr>
+    <tr><td>5</td><td>Late MBL / final fixed</td><td>Avoid false overlays and identify late genuine edges</td></tr>
+    <tr><td>6</td><td>Exchange close / BFSP</td><td>Efficient benchmark and final audit anchor</td></tr>
+  </table>
+</div>
+
+<div class="card" id="k">
+  <h2>5. M29K — PriceCollapseForecasting</h2>
+  <table>
+    <tr><th>Target</th><th>Type</th><th>Use</th></tr>
+    <tr><td>will_shorten_to_close_flag</td><td>Binary</td><td>Basic steam/collapse forecast</td></tr>
+    <tr><td>will_shorten_5pct_flag / 10pct / 20pct</td><td>Binary</td><td>Thresholded entry trigger logic</td></tr>
+    <tr><td>expected_prob_change_now_to_close</td><td>Continuous</td><td>Sort by expected probability compression</td></tr>
+    <tr><td>expected_price_change_now_to_close</td><td>Continuous</td><td>Sort by expected price collapse</td></tr>
+    <tr><td>expected_log_price_change_now_to_close</td><td>Continuous</td><td>Stable modelling target for larger prices</td></tr>
+    <tr><td>expected_tradeable_move_ticks</td><td>Continuous</td><td>Trading practicality estimate</td></tr>
+  </table>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Why it matters</th></tr>
+    <tr><td>expected_close_prob_delta</td><td>Expected BFSP probability minus current available implied probability</td><td>Main fair-close gap</td></tr>
+    <tr><td>expected_close_price_delta</td><td>Expected BFSP price minus current available price</td><td>Direct early-bet opportunity metric</td></tr>
+    <tr><td>collapse_probability_5pct / 10pct / 20pct</td><td>Modelled chance of shortening by threshold</td><td>Simple operational score</td></tr>
+    <tr><td>late_market_catchup_score</td><td>How likely the market is to move toward the fair close view</td><td>Captures lagged repricing potential</td></tr>
+    <tr><td>steam_alignment_score</td><td>Agreement between sharp book, consensus trend, exchange and expected close</td><td>Higher-confidence collapse setup</td></tr>
+    <tr><td>sharp_book_led_move_flag</td><td>Sharp book moved ahead of consensus</td><td>Often earliest visible informed move</td></tr>
+    <tr><td>exchange_confirms_future_steam_flag</td><td>Exchange structure already supports shortening</td><td>Confirmation of likely collapse</td></tr>
+    <tr><td>consensus_lag_score</td><td>Consensus still behind sharper views</td><td>Good front-running signal</td></tr>
+    <tr><td>soft_book_hanging_price_flag</td><td>One or more books still stale after others have adjusted</td><td>Immediate bettable opportunity</td></tr>
+  </table>
+  <table>
+    <tr><th>Claude cluster</th><th>Integrated feature examples</th><th>Why it belongs here</th></tr>
+    <tr><td>Cross-race bookmaker limit exploitation</td><td>simultaneous_mbl_hit_count, mbl_window_price_velocity, pre_mbl_vs_post_mbl_delta, mbl_first_mover_book, mbl_followthrough_rate, pre_mbl_soft_price_flag</td><td>Direct predictors of post-MBL collapse continuation</td></tr>
+    <tr><td>Price path shape</td><td>false_drift_before_steam, multi_wave_steam_flag, path_convexity, late_reversal_after_steam</td><td>Collapse setups are highly path-dependent</td></tr>
+    <tr><td>Field-relative market moves</td><td>runner_move_vs_field_median, runner_is_sole_shortener_flag, field_drift_while_runner_steams, probability_mass_transferred_to_runner</td><td>Mass transfer often appears before full price collapse</td></tr>
+    <tr><td>BFSP residual / calibration</td><td>bfsp_model_vs_current_available_delta, bfsp_model_agreement_with_sharp_book, bfsp_prediction_context_reliability</td><td>Expected-close calibration governs confidence</td></tr>
+  </table>
+</div>
+
+<div class="card" id="l">
+  <h2>6. M29L — StageSpecificValueAndTiming</h2>
+  <table>
+    <tr><th>Target</th><th>Meaning</th></tr>
+    <tr><td>p_shorten_stage1_to_stage2</td><td>Chance runner shortens from opening to second wave</td></tr>
+    <tr><td>p_shorten_stage2_to_stage4</td><td>Chance runner shortens into MBL phase</td></tr>
+    <tr><td>p_shorten_stage4_to_stage6</td><td>Chance runner still shortens into close</td></tr>
+    <tr><td>expected_prob_move_stageX_to_stageY</td><td>Continuous stage-transition move target</td></tr>
+    <tr><td>optimal_entry_stage_label</td><td>Best stage to enter given value and decay profile</td></tr>
+  </table>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Decision use</th></tr>
+    <tr><td>value_vs_expected_stage6</td><td>Current available price vs expected close price</td><td>Core entry signal</td></tr>
+    <tr><td>value_vs_expected_next_stage</td><td>Current price vs expected next-stage price</td><td>Near-term timing signal</td></tr>
+    <tr><td>optimal_entry_now_score</td><td>Composite score for betting now</td><td>Execution trigger</td></tr>
+    <tr><td>wait_for_better_price_score</td><td>Likelihood patience improves entry</td><td>Delay signal</td></tr>
+    <tr><td>early_entry_advantage_score</td><td>Reward for acting before books catch up</td><td>Early attack indicator</td></tr>
+    <tr><td>late_confirmation_needed_score</td><td>Need for more confirmation before committing</td><td>Press vs caution</td></tr>
+    <tr><td>tradeability_score</td><td>Likelihood move will be large enough to monetise or hedge</td><td>Trading practicality</td></tr>
+    <tr><td>false_overlay_risk_score</td><td>Risk that apparent value is late-market trap/noise</td><td>Overlay suppression</td></tr>
+    <tr><td>late_market_rejection_risk</td><td>Probability market will continue moving against our model</td><td>Caution late in betting</td></tr>
+  </table>
+  <table>
+    <tr><th>Claude cluster</th><th>Integrated feature examples</th><th>Why it matters</th></tr>
+    <tr><td>Price path archetypes</td><td>price_path_monotonicity, price_path_archetype, archetype_historical_roi</td><td>Different path shapes imply different optimal entry timing</td></tr>
+    <tr><td>Field-relative dynamics</td><td>favourite_move_vs_runner_move, field_consensus_stability, rank_change_vs_expected</td><td>Entry timing depends on whether flow is runner-specific or field-wide</td></tr>
+    <tr><td>Implied field strength / competitiveness</td><td>market_favourite_strength, field_probability_entropy, genuine_contenders_count, race_competitiveness_delta_from_grade</td><td>Competitive races often require different timing and trust levels</td></tr>
+    <tr><td>Cross-jurisdiction arbitrage</td><td>home_vs_away_market_delta, interstate_runner_market_lag, cross_state_reputation_score</td><td>Timing edge can arise from interstate lag windows</td></tr>
+  </table>
+</div>
+
+<div class="card" id="m">
+  <h2>7. M29M — TradeManagementAndExitLogic</h2>
+  <table>
+    <tr><th>Output</th><th>Meaning</th></tr>
+    <tr><td>trade_out_probability</td><td>Probability that trading out before jump is optimal</td></tr>
+    <tr><td>expected_post_entry_shorten_ticks</td><td>Expected additional favourable move after entry</td></tr>
+    <tr><td>expected_max_favourable_excursion</td><td>Largest likely favourable move after entry</td></tr>
+    <tr><td>expected_late_reversal_risk</td><td>Risk of giving back a profitable move late</td></tr>
+    <tr><td>hedge_recommendation_score</td><td>Partial/full hedge recommendation</td></tr>
+    <tr><td>hold_to_bfsp_score</td><td>Whether position is better held to close</td></tr>
+  </table>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Use</th></tr>
+    <tr><td>entry_to_now_move</td><td>Move already captured since entry</td><td>Lock-in context</td></tr>
+    <tr><td>remaining_expected_move</td><td>Expected further move from now to close</td><td>Hold vs hedge</td></tr>
+    <tr><td>late_reversal_after_steam</td><td>Late reversal signature after prior steam</td><td>Trade-out warning</td></tr>
+    <tr><td>market_rejection_after_entry_flag</td><td>Market has turned against the original position</td><td>Damage control</td></tr>
+    <tr><td>entry_context_quality_score</td><td>Was the original entry in a strong or weak context?</td><td>Confidence persistence</td></tr>
+    <tr><td>staged_entry_value</td><td>Expected value of splitting exposure across stages</td><td>Execution planning</td></tr>
+  </table>
+</div>
+
+<div class="card" id="claude">
+  <h2>8. Claude Upgrade Clusters Integrated Into the Extension</h2>
+  <h3>M29N — MarketPathFingerprinting</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>price_path_monotonicity</td><td>Fraction of phase transitions moving in same direction as overall trend</td><td>Monotonic steam = sustained conviction</td></tr>
+    <tr><td>false_drift_before_steam</td><td>Price widened before final steam move</td><td>Trap pattern that often precedes strong shorten</td></tr>
+    <tr><td>multi_wave_steam_flag</td><td>Shorten, pause, shorten again</td><td>Separate informed money waves</td></tr>
+    <tr><td>late_reversal_after_steam</td><td>Late widening after earlier steam</td><td>Possible fade or lay push-back</td></tr>
+    <tr><td>path_convexity</td><td>Acceleration vs deceleration of price move</td><td>Late conviction vs exhausted move</td></tr>
+    <tr><td>price_path_archetype</td><td>Cluster label such as steady_drift, sharp_steam, whipsaw, false_fade_then_steam, late_collapse</td><td>Different archetypes have distinct historical trading value</td></tr>
+    <tr><td>archetype_historical_roi</td><td>Rolling ROI by archetype and context</td><td>Operational edge ranking</td></tr>
+  </table>
+  <div class="note"><strong>Implementation:</strong> build archetypes offline using phase-to-phase log-price sequences. Assign at feature time via nearest-centroid lookup.</div>
+
+  <h3>M29O — FieldRelativeFlowIntelligence</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>runner_move_vs_field_median</td><td>Runner move minus field median move</td><td>Pure relative signal</td></tr>
+    <tr><td>runner_is_sole_shortener_flag</td><td>Runner shortens while all others drift</td><td>Very strong concentrated-money pattern</td></tr>
+    <tr><td>field_drift_while_runner_steams</td><td>Sum of other runners' drift while target shortens</td><td>Funds flowing specifically into target</td></tr>
+    <tr><td>favourite_move_vs_runner_move</td><td>Favourite move minus runner move</td><td>Market restructuring around new top pick</td></tr>
+    <tr><td>rank_change_vs_expected</td><td>Rank change faster than move would imply</td><td>Late reshaping signal</td></tr>
+    <tr><td>probability_mass_transferred_to_runner</td><td>Net field probability shift toward runner</td><td>Earlier signal than raw runner price alone</td></tr>
+    <tr><td>field_consensus_stability</td><td>Stability of rest of field while runner moves</td><td>Clean runner-specific signal vs broad noise</td></tr>
+  </table>
+
+  <h3>M29P — EdgeDecayAndHalfLife</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Trading interpretation</th></tr>
+    <tr><td>edge_half_life_estimate</td><td>Estimated minutes until current edge halves</td><td>Short half-life = bet now</td></tr>
+    <tr><td>historical_edge_decay_rate</td><td>Average speed of edge disappearance in similar contexts</td><td>Urgency classifier</td></tr>
+    <tr><td>current_stage_edge_persistence_prob</td><td>Probability edge survives to next stage</td><td>Wait or act decision</td></tr>
+    <tr><td>market_correction_speed_score</td><td>How fast this market type usually fixes mispricings</td><td>Execution speed requirement</td></tr>
+    <tr><td>edge_type_classification</td><td>form_edge, market_lag_edge, public_money_distortion, sharp_confirmation, structural_mispricing</td><td>Different edge types decay differently</td></tr>
+    <tr><td>late_overlay_survival_rate</td><td>Rate at which late overlays survive to close</td><td>Chase vs avoid late decisions</td></tr>
+    <tr><td>false_overlay_context_flag</td><td>Contexts where late overlays are often fake</td><td>Risk gate</td></tr>
+  </table>
+
+  <h3>M29Q — LiquidityAdjustedExecution</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Use</th></tr>
+    <tr><td>available_liquidity_stage</td><td>Estimated bettable volume at current stage</td><td>Stake sizing reality</td></tr>
+    <tr><td>bet_impact_score</td><td>Expected price impact of own stake</td><td>Avoid self-damage</td></tr>
+    <tr><td>multi_book_capacity_estimate</td><td>Total extractable value across books and limits</td><td>Scale assessment</td></tr>
+    <tr><td>staged_entry_value</td><td>Value of split staking across stages vs one-shot entry</td><td>Execution design</td></tr>
+    <tr><td>market_absorption_rate</td><td>How quickly market absorbs size without sustained move</td><td>Aggression control</td></tr>
+    <tr><td>early_market_thinness_penalty</td><td>Cost of betting too early into thin markets</td><td>Bet now vs wait trade-off</td></tr>
+  </table>
+
+  <h3>M29R — WinPlaceSpreadAndPlaceLag</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Why useful</th></tr>
+    <tr><td>win_place_spread_implied</td><td>Normalised difference between win and place market views</td><td>Confidence in finishing distribution</td></tr>
+    <tr><td>win_place_spread_vs_consensus</td><td>This book's spread vs consensus spread</td><td>Book-specific place insight</td></tr>
+    <tr><td>place_only_value_score</td><td>Place market value vs expected place chance</td><td>Direct Yellow-tier relevance</td></tr>
+    <tr><td>win_place_divergence_flag</td><td>Win and place markets moving differently</td><td>Mispricing detection</td></tr>
+    <tr><td>cross_book_place_consistency</td><td>Dispersion across place markets</td><td>Place efficiency gauge</td></tr>
+    <tr><td>place_market_lag_to_win</td><td>Delay from win market move to place market move</td><td>Early place-bet window</td></tr>
+  </table>
+
+  <h3>M29S — SectionalVsMarketBlindSpot</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Strategic value</th></tr>
+    <tr><td>sectional_implied_rank_vs_market_rank</td><td>Your sectional rank vs market rank</td><td>Market may lag private data advantage</td></tr>
+    <tr><td>market_blind_spot_score</td><td>Historical success when sectional rank exceeded market rank</td><td>Context-specific exploitation score</td></tr>
+    <tr><td>public_form_vs_sectional_form_gap</td><td>Visible public form vs hidden sectional strength gap</td><td>Hidden edge detector</td></tr>
+    <tr><td>last_start_visibility_score</td><td>How visible the sectional edge was in public form</td><td>Visibility governs how much market already knows</td></tr>
+    <tr><td>sectional_edge_market_discovery_rate</td><td>How often market discovers sectional edge within betting window</td><td>Timing window size</td></tr>
+  </table>
+
+  <h3>M29T — CrossJurisdictionArbitrageSignals</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>home_vs_away_market_delta</td><td>Home-state implied prob minus away-state implied prob</td><td>Local vs generic pricing view</td></tr>
+    <tr><td>interstate_runner_market_lag</td><td>Delay before interstate books catch up to home-market pricing</td><td>Tradeable stale interstate prices</td></tr>
+    <tr><td>cross_state_reputation_score</td><td>Trainer/kennel interstate market recognition</td><td>Recognition closes lag faster</td></tr>
+    <tr><td>feature_race_interstate_pricing_error</td><td>Historical interstate pricing error on feature-race visitors</td><td>Structural inefficiency test</td></tr>
+  </table>
+</div>
+
+<div class="card" id="gaps">
+  <h2>9. The Three Biggest Structural Gaps This Extension Closes</h2>
+  <table>
+    <tr><th>#</th><th>Gap</th><th>Why it matters</th><th>Addressed by</th></tr>
+    <tr><td>1</td><td><strong>Field-relative market dynamics</strong></td><td>Probability mass transfer across the field is often the earliest signal of where money is going before it fully shows in one runner's price</td><td>M29O plus field competitiveness context</td></tr>
+    <tr><td>2</td><td><strong>Edge temporal decay</strong></td><td>Without decay modelling, every edge looks the same regardless of urgency and you will over-bet stale late edges or under-bet fast-expiring early ones</td><td>M29P plus M29L timing logic</td></tr>
+    <tr><td>3</td><td><strong>BFSP model metacognition</strong></td><td>This is the difference between betting confidently everywhere and sizing up only in contexts where your price dominates the market</td><td>Main M29 BFSP residual/calibration layer plus M29K/L confidence logic</td></tr>
+  </table>
+</div>
+
+<div class="card" id="data">
+  <h2>10. Additional Data Requirements For This Extension</h2>
+  <table>
+    <tr><th>Data requirement</th><th>Why needed</th></tr>
+    <tr><td>Full phase-by-phase price history</td><td>Required for archetypes, path shape, edge decay, and stage models</td></tr>
+    <tr><td>Per-book timestamp granularity around MBL activation</td><td>Required for simultaneous MBL-hit and first-mover logic</td></tr>
+    <tr><td>Exchange snapshots with volume / queue where possible</td><td>Required for expected close confidence, trading, and liquidity logic</td></tr>
+    <tr><td>Actual BFSP / close table</td><td>Required for expected-close model target and post-race audit</td></tr>
+    <tr><td>Prediction log with as-of timestamps</td><td>Required for non-leaky edge persistence and disagreement memory</td></tr>
+    <tr><td>Place prices by book</td><td>Required for win/place spread and Yellow-tier optimisation</td></tr>
+    <tr><td>MBL rules and limit tiers</td><td>Required for post-MBL move exploitation and liquidity modelling</td></tr>
+    <tr><td>Book state-of-origin / jurisdiction tagging</td><td>Required for interstate/home-market lag signals</td></tr>
+    <tr><td>PlusEV / Topaz sectional and public-form joins</td><td>Required for sectional-vs-market blind spot layer</td></tr>
+  </table>
+</div>
+
+<div class="card" id="outputs">
+  <h2>11. Output Scores and Labels</h2>
+  <table>
+    <tr><th>Output</th><th>Meaning</th><th>Main consumer</th></tr>
+    <tr><td>Early Steam Candidate Score</td><td>Likelihood current price will shorten significantly</td><td>Early betting</td></tr>
+    <tr><td>Expected Start Shorter Score</td><td>Likelihood runner starts shorter by close/BFSP</td><td>Early value capture</td></tr>
+    <tr><td>Best Entry Stage</td><td>Recommended stage for optimal bet timing</td><td>Execution layer</td></tr>
+    <tr><td>Optimal Bet Timing Score</td><td>Composite bet-now vs wait score</td><td>Execution layer</td></tr>
+    <tr><td>Edge Half-Life</td><td>Estimated life of current edge before market correction</td><td>Urgency / timing layer</td></tr>
+    <tr><td>Late Rejection Risk</td><td>Risk market keeps moving against our current view</td><td>Avoid / caution logic</td></tr>
+    <tr><td>Trade-Out Candidate Score</td><td>Likelihood early entry is best monetised before jump</td><td>Trading layer</td></tr>
+    <tr><td>Place-Lag Opportunity Score</td><td>Likelihood place market is still stale relative to win market</td><td>Place trading / Yellow tier</td></tr>
+  </table>
+</div>
+
+<div class="card" id="build">
+  <h2>12. Recommended Build Order</h2>
+  <table>
+    <tr><th>Order</th><th>Layer</th><th>Reason</th></tr>
+    <tr><td>1</td><td>M29O FieldRelativeFlowIntelligence</td><td>Data already in pipeline, very high signal, fills major structural gap</td></tr>
+    <tr><td>2</td><td>M29N MarketPathFingerprinting</td><td>Uses same historical path data; archetypes can be built offline then lookup at feature time</td></tr>
+    <tr><td>3</td><td>M29P EdgeDecayAndHalfLife</td><td>Critical for execution decisions; start the historical edge-vs-time log immediately</td></tr>
+    <tr><td>4</td><td>M29K PriceCollapseForecasting</td><td>Main early-bet / start-shorter engine</td></tr>
+    <tr><td>5</td><td>M29L StageSpecificValueAndTiming</td><td>Uses collapse and decay layers to recommend entry points</td></tr>
+    <tr><td>6</td><td>M29R WinPlaceSpreadAndPlaceLag</td><td>Directly addresses Yellow-tier place value if place prices are captured</td></tr>
+    <tr><td>7</td><td>M29Q LiquidityAdjustedExecution</td><td>Important for scaling and stake control once limits/liquidity inputs are stable</td></tr>
+    <tr><td>8</td><td>M29M TradeManagementAndExitLogic</td><td>Best added after entry timing and edge persistence are working</td></tr>
+    <tr><td>9</td><td>M29S / M29T experimental layers</td><td>Powerful but dependent on extra data joins and should be validated carefully</td></tr>
+  </table>
+</div>
+
+<div class="card" id="heath">
+  <h2>13. Heath Implementation Notes</h2>
+  <table>
+    <tr><th>Requirement</th><th>Implementation note</th></tr>
+    <tr><td>Market stage bucketing</td><td>Persist a clean phase_id / decision_window_bucket across all snapshot feeds</td></tr>
+    <tr><td>Price path history</td><td>Do not collapse to only open/late/close; preserve intermediate path states</td></tr>
+    <tr><td>MBL exploitation features</td><td>Need sub-minute or near-sub-minute per-book timestamps where possible</td></tr>
+    <tr><td>Edge half-life</td><td>Start logging timestamped model edges versus current market immediately</td></tr>
+    <tr><td>Place market features</td><td>Confirm whether place prices are being captured by bookmaker and timestamp</td></tr>
+    <tr><td>Tradeability</td><td>Exchange matched volume and available queue data materially improve this extension</td></tr>
+    <tr><td>Experimental bridges</td><td>Add state-of-origin bookmaker tagging and PlusEV / Topaz visibility flags when feasible</td></tr>
+  </table>
+</div>
+
+<div class="card" id="final">
+  <h2>14. Final Strategic Summary</h2>
+  <p>This extension moves M29 from being only a market-reading module to being a full <strong>market optimisation engine</strong>.</p>
+  <p>It should allow SkynetDogs to answer:</p>
+  <ul>
+    <li>which dogs are mispriced now relative to where the market will end up</li>
+    <li>which stage offers the best practical entry</li>
+    <li>how quickly the opportunity is likely to decay</li>
+    <li>whether the position should be held, pressed, or traded out</li>
+  </ul>
+  <div class="ok"><strong>Commercially:</strong> this is how the system evolves from a model that just predicts races into a system that understands the full betting and trading story — where the inefficiency is, when it appears, how long it lasts, and how to exploit it better than the market.</div>
+</div>
+
+</div>
+</body>
+</html>

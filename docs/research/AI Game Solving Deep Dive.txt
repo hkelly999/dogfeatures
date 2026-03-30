@@ -1,0 +1,686 @@
+# SkynetDogs — AI Game-Solving Deep Dive & Edge Extraction from Famous Gamblers
+
+## Part 1: The Exact Mechanisms That Made AI Game-Solving Work — And What They Mean for Racing
+
+The common narrative is "AI beat humans at games using machine learning." That's useless. What matters is the *specific technical innovation* in each case that produced the breakthrough, and whether that innovation maps to a feature or architecture change in our greyhound model.
+
+---
+
+### 1.1 AlphaZero: The Death of Hand-Crafted Evaluation
+
+**What actually happened:**
+Before AlphaZero, the best chess engine (Stockfish) searched 70 million positions per second using a hand-crafted evaluation function built over decades by human grandmasters. AlphaZero searched only 80,000 positions per second — roughly 1/1000th as many — but used a neural network to evaluate each position. It won decisively.
+
+**The precise insight:**
+Stockfish's evaluation function assigned points to pieces (pawn=1, knight=3, etc.) plus hundreds of positional bonuses tuned by humans. This is analogous to how most racing models work — you hand-craft features (speed rating, box draw bonus, class adjustment) and the model combines them. AlphaZero instead learned a **position embedding** that captured everything relevant about a chess position without anyone telling it what matters. It discovered that some "bad" material situations were actually advantageous because of subtle positional factors no human had codified.
+
+**The racing translation — NEW CONCEPT: Learned Race State Embedding**
+Your current model evaluates each runner through hand-crafted features. Some of those features are brilliant (the multi-layered compounds from the Profile Module). But the model can only find interactions between features you've explicitly created.
+
+The AlphaZero move is: train a neural network to take the RAW race state (all 8 runners' basic data — sectional times, box, class, trainer, weight, age, days since last start) and learn its own internal representation. Not to replace your features, but to run in parallel. The neural network's hidden layers will learn patterns you haven't thought to engineer.
+
+**Specific implementation:**
+```
+# Train a deep neural network (4-6 layers, 256-512 units) on:
+# Input: Raw race card data for all 8 runners (no engineered features)
+# Output: Finishing order (multinomial classification)
+# 
+# After training, extract the penultimate layer activations 
+# as a "learned embedding" — a 64-dimensional vector that 
+# represents what the network thinks is important about this race
+#
+# Feed this embedding as ADDITIONAL features to your LightGBM model
+# alongside your hand-crafted features
+#
+# The LightGBM model can now access both:
+# - Your carefully engineered features (explicit knowledge)
+# - The neural network's discovered patterns (implicit knowledge)
+```
+
+**Why this is different from just using a neural network as your model:** You're not replacing LightGBM. You're using a neural network as a *feature extractor* that discovers patterns your hand-crafting missed, then letting LightGBM decide how much to weight those discovered patterns vs your explicit features. This is the exact architecture that beat chess — combining learned evaluation with structured search.
+
+**Expected uplift:** Medium-high. Most valuable for identifying races where your hand-crafted features are misleading — the embedding will capture field-level dynamics that individual runner features can't express.
+
+---
+
+### 1.2 Pluribus/Poker: Counterfactual Reasoning and Strategy Randomisation
+
+**What actually happened:**
+Pluribus beat elite 6-player poker professionals. The core algorithm (Counterfactual Regret Minimisation) works by, at every decision point, asking: "for every hand I could possibly have right now, what would I regret not doing?" It then adjusts its strategy to minimise cumulative regret across all possible hands.
+
+**The two precise insights:**
+
+**Insight A: Counterfactual regret across ALL possible states, not just the observed one.** Pluribus doesn't just learn from the hand it played. It learns from every hand it *could have had* in that situation. After each game, it updates its strategy for EVERY possible hand at that decision point, not just the one it was dealt. This is massively more data-efficient than learning only from observed outcomes.
+
+**Insight B: Strategy randomisation to remain unexploitable.** Pluribus deliberately randomises between actions (bet/check/fold) at specific frequencies to prevent opponents from exploiting predictable patterns. It doesn't always make the "best" play — it mixes strategies to make itself impossible to read.
+
+**The racing translation — NEW CONCEPT: Counterfactual Training Data Augmentation**
+
+Your model currently learns from observed race outcomes. Dog A was in box 1, ran 29.8, finished 2nd. That's one training example.
+
+But there's massive counterfactual information embedded in every race that you're throwing away:
+
+```
+# For each completed race with full PlusEV sectional data:
+# 
+# OBSERVED outcome: finishing order given actual boxes, pace, conditions
+#
+# COUNTERFACTUAL outcomes (synthetic but informative):
+#
+# 1. Box-swap counterfactuals:
+#    "What if Dog A had been in box 5 instead of box 1?"
+#    → Re-estimate first-split time from PlusEV distributions
+#    → Re-run pace simulation with swapped position
+#    → Estimate counterfactual finishing position
+#    → This IS a valid training example for the model
+#
+# 2. Scratching counterfactuals:
+#    "What if the eventual winner had been scratched?"
+#    → Re-estimate all other dogs' finishing positions
+#    → Dogs that finished close behind the winner in a 
+#      slow-pace race may have won in a different pace scenario
+#
+# 3. Pace counterfactuals:
+#    "What if the early pace had been 5% faster/slower?"
+#    → Re-estimate all dogs' positions using their individual
+#      pace-sensitivity profiles (from Profile Module SRC)
+#
+# Each real race generates 10-20 synthetic training examples
+# This is EXACTLY what Pluribus does — it doesn't learn from 
+# one hand per game, it learns from every possible hand
+```
+
+**Why this is potentially revolutionary:** Your model currently sees ~50,000 races per year of training data. With counterfactual augmentation, you'd effectively have 500,000-1,000,000 training examples, each representing a physically plausible race scenario. The model learns not just "what happened" but "what would happen under different conditions." This directly trains it to understand pace sensitivity, box-draw effects, and field interactions at a much deeper level than static features can capture.
+
+**Insight B Translation — NEW CONCEPT: Anti-Exploitation Bet Sizing**
+
+This is an operational concept, not a feature. Pluribus randomises its strategy to remain unexploitable. For your operation:
+
+```
+# Bookmakers track your betting patterns
+# If you always bet the maximum MBL amount on your top pick,
+# they can identify your model's output from your betting behaviour
+#
+# Pluribus-style randomisation:
+# - Don't always bet full MBL on Pink tier
+# - Occasionally bet on Yellow tier runners at reduced stakes
+# - Vary timing of bets within the MBL window
+# - Rotate which bookmaker gets your first bet vs last bet
+#
+# This isn't about improving predictions — it's about 
+# preventing bookmakers from reverse-engineering your edge
+# and adjusting their prices accordingly
+```
+
+---
+
+### 1.3 OpenAI Five (Dota 2): Reward Shaping and Long-Horizon Credit Assignment
+
+**What actually happened:**
+OpenAI Five beat the Dota 2 world champions in a game with 80,000 timesteps per match, imperfect information, and continuous action spaces. The key technical insight was NOT a new algorithm — they used standard PPO (Proximal Policy Optimisation). The breakthrough was in **how they shaped the reward function** and **how they extended the planning horizon**.
+
+**The precise insight:**
+In Dota 2, the only "real" reward is winning the game (which happens 45 minutes later). But you can't train an agent with just win/lose — it's too sparse. OpenAI shaped intermediate rewards: killing enemies (reward), dying (penalty), destroying towers (large reward), gaining resources (small reward). Crucially, some intermediate rewards were weighted HIGHER than winning the game itself (destroying barracks = reward of 6, winning = reward of 5). This taught the agent to value strategic intermediate objectives.
+
+They also annealed the discount factor (gamma) during training — starting with short-horizon planning and gradually extending to longer horizons. The agent first learned micro-tactics, then gradually learned to connect those tactics into macro-strategy.
+
+**The racing translation — NEW CONCEPT: Intermediate Race Outcome Decomposition**
+
+Your model currently predicts WIN or PLACE (a single binary/multinomial outcome). This is like training the Dota agent with only win/lose. There are intermediate outcomes that are highly predictive and can serve as auxiliary training targets:
+
+```
+# Instead of just predicting: {win, place, loss}
+# Also predict intermediate outcomes:
+#
+# 1. First-bend position (from PlusEV first split)
+# 2. Mid-race position (from mid-section sectionals)
+# 3. Closing speed rank in field
+# 4. Margin to winner (continuous variable)
+# 5. Whether the dog was "in contention" at any point
+#
+# Multi-task learning: train one model to predict ALL of these
+# simultaneously with shared lower layers
+#
+# The model's internal representation becomes richer because 
+# it learns the PROCESS of how races unfold, not just the outcome
+#
+# This is directly analogous to OpenAI Five's reward shaping:
+# instead of only rewarding winning, reward "good intermediate states"
+```
+
+**NEW CONCEPT: Progressive Horizon Training**
+
+OpenAI Five started with short planning horizons and extended gradually. For racing:
+
+```
+# Phase 1: Train the model to predict first-bend outcomes
+#           (short horizon, high signal-to-noise)
+#
+# Phase 2: Train the model to predict mid-race positions
+#           given first-bend outcome (extending the horizon)
+#
+# Phase 3: Train the model to predict finishing positions
+#           given mid-race state (full horizon)
+#
+# Phase 4: Fine-tune end-to-end with the full win/place objective
+#
+# Why this works: each phase builds on the previous,
+# creating a model that understands the causal chain:
+# box draw → first bend → mid race → finish
+# rather than just correlating features with outcomes
+```
+
+---
+
+### 1.4 MuZero: Learning the Rules Without Being Told
+
+**What actually happened:**
+MuZero (AlphaZero's successor) learned to play chess, Go, and Atari games without even being told the rules. It learned a *model of the environment* — predicting what would happen after each action — and used that model to plan.
+
+**The precise insight:**
+MuZero has three neural networks: a **representation function** (converts observations to internal state), a **dynamics function** (predicts next state given current state + action), and a **prediction function** (estimates value and policy from internal state). It learns to simulate the game in its own latent space without needing a true environment model.
+
+**The racing translation — NEW CONCEPT: Learned Race Dynamics Model**
+
+Instead of hard-coding your race simulation physics (Module 2 lane-occupation rules, Module 3 track geometry), train a neural network to LEARN the dynamics:
+
+```
+# Dynamics Network:
+# Input: Current race state (all 8 dogs' positions, speeds, 
+#        running patterns at timestep T)
+# Output: Predicted race state at timestep T+1
+#
+# Train on historical races where you have per-section PlusEV data
+# The network learns:
+# - How first-split speeds translate to first-bend positions
+# - How first-bend positions translate to mid-race order
+# - How mid-race order translates to closing patterns
+# - How checking, wide running, and interference propagate
+#
+# Once trained, use this dynamics model for your race simulations
+# instead of hand-coded rules
+#
+# The advantage: it learns effects you didn't think to code
+# (e.g., specific interactions between dogs of different sizes,
+#  or subtle effects of track bias that vary through a meeting)
+```
+
+This is the most ambitious concept but also the highest-ceiling. A learned dynamics model would replace your hand-coded simulation rules with learned rules that are provably more accurate (because they're trained on what actually happens, not what you think happens).
+
+---
+
+### 1.5 AlphaStar (StarCraft II): League Training and Diverse Strategy Pool
+
+**What actually happened:**
+AlphaStar beat Grandmaster-level StarCraft II players. Unlike AlphaZero's simple self-play, AlphaStar used a "league" of diverse agents. Each agent specialised in different strategies, and new agents were trained specifically to beat the strategies that were currently dominant.
+
+**The precise insight:**
+Simple self-play converges to a single "best" strategy. But in complex games, no single strategy beats everything — there's a rock-paper-scissors structure. AlphaStar's league maintained strategic diversity, ensuring it could handle any opponent style.
+
+**The racing translation — NEW CONCEPT: Model Ensemble with Specialised Sub-Models**
+
+```
+# Instead of one model that prices every race:
+# Train a LEAGUE of specialist models:
+#
+# Model A: Specialises in races with dominant early speed (one clear leader)
+# Model B: Specialises in contested pace races (multiple speed dogs)
+# Model C: Specialises in races with no clear speed (closers' races)
+# Model D: Specialises in low-information races (young dogs, few starts)
+# Model E: Specialises in high-class races (Group/stakes level)
+#
+# Race-type classifier determines which specialist model(s) to use
+# for each race, or blend predictions across specialists
+#
+# Why this is better than one model:
+# Each specialist can develop deeper expertise in its domain
+# A race with contested pace has fundamentally different dynamics
+# than a one-horse-leader race — forcing one model to handle both
+# may compromise performance on each
+```
+
+This is the AlphaStar insight: strategic diversity beats a single "best" strategy. Your model might be very good on average but weak in specific race types. Specialists fix that.
+
+---
+
+## Part 2: Edge Extraction from Famous Gamblers — Specific Lessons for Greyhound Racing
+
+### 2.1 Bill Benter: The Two-Stage Architecture
+
+**Benter's key innovation** wasn't the logistic regression or the 130 variables. It was the **two-stage architecture**: Stage 1 builds a fundamental model of horse ability. Stage 2 combines that fundamental model with the public's probability estimate (from odds) in a second regression. This two-stage approach consistently outperformed either stage alone.
+
+**The precise lesson:** The public odds contain genuine information that your model doesn't have — specifically, the aggregate of all bettors' private information (stable tips, inside knowledge, visual assessment by trackside observers). Your model should never ignore market prices. The optimal architecture is:
+
+```
+# Stage 1: Fundamental model (your current LightGBM with all features)
+#           → Produces P_fundamental for each runner
+#
+# Stage 2: Market integration model
+#           → Inputs: P_fundamental, P_market (from odds), 
+#             PLUS: divergence features, confidence measures
+#           → Outputs: P_final (the actual betting probability)
+#
+# Benter found that the optimal weighting gave roughly 60-70% weight 
+# to the market and 30-40% weight to the fundamental model
+# Your edge comes from the 30-40% where your model corrects the market
+#
+# THE CRITICAL POINT: Benter's edge didn't come from building a model 
+# that was right 100% of the time. It came from identifying the 
+# SPECIFIC SITUATIONS where his model was systematically right 
+# and the market was systematically wrong.
+```
+
+**New feature derived from this insight:**
+
+```
+# Benter_Divergence_Context:
+# For each runner, classify the TYPE of disagreement between your model and the market
+#
+# Type A: Your model likes it MORE (lower price) → "Value candidate"
+# Type B: Your model likes it LESS (higher price) → "Lay candidate"  
+# Type C: Agreement → "No edge"
+#
+# But crucially — track which TYPE of disagreement has historically 
+# been profitable in which CONTEXT:
+#
+# "Your model is bullish AND the dog is stepping up in class 
+#  AND the trainer has a strong TIS score"
+# → Has this specific disagreement type been profitable historically?
+#
+# This is META-LEARNING about your own edge — 
+# knowing WHERE you're right, not just WHETHER you're right
+```
+
+### 2.2 Alan Woods: The Contrarian Principle and Calibration Obsession
+
+Woods famously said his entire philosophy was to take a contrarian approach to whatever the public was doing. But this is often misunderstood. He wasn't blindly opposing the public. He was identifying specific situations where the public was biased and exploiting those biases.
+
+**Woods's specific edge sources:**
+- He discovered that "number of starts" was more predictive than age — more racing degrades a horse's enthusiasm faster than biological ageing. The public overfocused on age.
+- He discovered that finishing position in a large field (4th of 14) was worth more than a smaller field (2nd of 8), but the public didn't adjust for field size.
+- When his model "stopped working" for two months in late 1995, it was because the Hong Kong Jockey Club changed the rail placement at Sha Tin — a physical track change that made his historical track bias data temporarily incorrect. He identified and fixed it.
+
+**The precise lesson for greyhound racing:**
+
+```
+# Woods's Contrarian Feature Set:
+#
+# 1. CAREER ATTRITION FACTOR
+#    Not just "number of starts" but the interaction between 
+#    total career starts and recent performance
+#    A dog with 80 career starts running the same times as 
+#    a dog with 15 career starts → the 80-start dog is 
+#    OVER-achieving relative to expected career decay
+#    The market may overvalue the young dog's potential 
+#    and undervalue the veteran's consistency
+#
+# 2. FIELD-SIZE-ADJUSTED FORM
+#    A 3rd-place finish in an 8-dog field ≠ 3rd in a different field
+#    But more specifically: the QUALITY distribution of the field matters
+#    3rd behind two A-graders in a mixed-class field is worth more 
+#    than 3rd in a weak field, and the margin between 3rd and 4th matters
+#    
+#    field_adjusted_finishing_metric = finishing_margin_to_winner 
+#                                    × field_quality_index 
+#                                    / field_size_normaliser
+#
+# 3. INFRASTRUCTURE CHANGE DETECTION
+#    Woods lost money when track infrastructure changed
+#    For greyhounds: detect when a track's characteristics have shifted
+#    Monitor: rolling track bias (inside vs outside advantage)
+#    If the bias shifts significantly, flag all historical data 
+#    from that track as potentially stale
+#    
+#    track_bias_stability = variance of box_1_win_rate 
+#                           over rolling 50-meeting window
+#    If variance spikes → something physical has changed → 
+#    discount historical track-specific features
+```
+
+### 2.3 Zeljko Ranogajec: Volume, Rebates, and the Small-Margin Machine
+
+Ranogajec's approach is fundamentally different from Benter/Woods. He operates on razor-thin margins (reportedly 1-2% ROI) but with enormous volume — reportedly $1-2 billion annually. His edge sources are:
+1. A sophisticated mathematical model (details unknown but employing 300+ staff)
+2. Volume across every race in every market
+3. Crucially: **rebate deals with bookmakers** that add percentage points to his margin
+
+**The precise lesson:**
+
+Ranogajec's genius was recognising that betting is a **two-sided business problem**, not just a prediction problem. His edge isn't just from having a better model — it's from having a lower cost of capital (via rebates) than anyone else.
+
+```
+# The Ranogajec Principle for SkynetDogs:
+#
+# Your edge = (model accuracy × bet volume) - (cost of capital)
+#
+# Most people focus only on model accuracy
+# Ranogajec focused equally on:
+# - Maximising bet volume (bet every race where any edge exists)
+# - Minimising cost of capital (negotiate rebates, exploit MBL)
+# - Reducing variance (wide coverage across many races)
+#
+# For your operation specifically:
+# - You're ALREADY exploiting MBL (your cost of capital advantage)
+# - The question is: can you extend to betting EVERY greyhound race 
+#   in Australia where your model finds any edge, even tiny edge?
+# - At 1-2% ROI on 500 bets/week, that's a serious income
+# - The key is having ENOUGH RACES where your model has ANY edge,
+#   even if the edge on individual races is small
+#
+# Feature implication:
+# Track your model's MINIMUM DETECTABLE EDGE by race type
+# Some race types your model might have 5% edge → bet more
+# Some race types your model might have 0.5% edge → still bet, at lower stake
+# Some race types your model has no edge → skip
+# The meta-question: what characteristics predict "edge available" races?
+```
+
+### 2.4 Haralabos Voulgaris: Modelling the Market-Maker's Mistakes
+
+Voulgaris's career illustrates two distinct phases:
+
+**Phase 1 (Subjective):** He found that NBA bookmakers split game totals evenly across halves, despite the second half systematically scoring higher due to fouls and timeouts. He also identified specific coaches whose rotations were predictable. He achieved ~70% win rate but this was unsustainable once bookmakers adapted.
+
+**Phase 2 (Quantitative):** He built "Ewing" — a simulation model that predicted game outcomes by modelling individual player offensive/defensive values and coaching tendencies. His ROI dropped to ~6% but was more sustainable because it was diversified across many more bets.
+
+**The precise lessons:**
+
+```
+# VOULGARIS LESSON 1: The biggest edges are structural, not statistical
+#
+# He didn't build a better game prediction model first
+# He identified a STRUCTURAL FLAW in how bookmakers set prices
+# (The half-time total split error)
+#
+# For greyhound racing:
+# Systematically test for structural pricing errors:
+#
+# ERROR TEST 1: Do bookmakers correctly adjust place odds for field size?
+#   (In a 5-dog field, place = top 2. In an 8-dog field, place = top 3.
+#    Does the place price correctly reflect this structural change?)
+#
+# ERROR TEST 2: Do bookmakers correctly price the first race of a meeting?
+#   (Less form data available because track condition is unestablished.
+#    Are first-race prices systematically less efficient?)
+#
+# ERROR TEST 3: Do bookmakers correctly adjust for MBL timing?
+#   (Prices often move significantly between MBL opening and race start.
+#    Is the MBL opening price systematically less efficient than the 
+#    5-minutes-before-start price? Or vice versa?)
+#
+# ERROR TEST 4: Do bookmakers correctly price dogs returning from spells?
+#   (A dog's first start back from a break has higher uncertainty.
+#    Do bookmakers systematically over- or under-price the favourite
+#    in races with one or more first-up runners?)
+#
+# Each structural error you confirm is a PERMANENT revenue source
+# that doesn't decay as quickly as statistical model edges
+
+
+# VOULGARIS LESSON 2: Edge decays — plan for it
+#
+# His subjective edge (70% win rate) lasted ~5 years then collapsed
+# His quantitative edge (6% ROI) was more durable but still decayed
+# He described his work as "not improving the model so much as 
+# trying to stop it from getting worse"
+#
+# Feature implication — NEW CONCEPT: Edge Decay Monitoring
+#
+# Track your model's rolling ROI by:
+# - Feature contribution (which features are losing predictive power?)
+# - Race type (which race categories are your edge eroding in?)
+# - Bookmaker (which bookmakers have adapted to your patterns?)
+# - Time of day / day of week (are there temporal patterns to edge decay?)
+#
+# This isn't a prediction feature — it's an OPERATIONAL feature
+# that tells you where to focus development effort
+```
+
+### 2.5 David Walsh: The Wisdom of Crowds
+
+Walsh (Ranogajec's partner and founder of MONA museum) has spoken about his philosophy that Betfair SP (the exchange price with no overround) is an extremely accurate probability estimate because it aggregates the wisdom of all market participants. His strategy wasn't to disagree with the market — it was to find the rare situations where the market's aggregation mechanism broke down.
+
+**The precise lesson:**
+
+```
+# WALSH PRINCIPLE: The market is almost always right
+# Your job isn't to be smarter than the market in general
+# It's to identify the SPECIFIC CONDITIONS under which 
+# the market's aggregation mechanism fails
+#
+# Market failures occur when:
+# 1. Information is asymmetric (you have PlusEV data, the market doesn't)
+# 2. Cognitive bias is systematic (favourite-longshot bias in specific contexts)
+# 3. Market structure creates distortions (bookmaker risk management, 
+#    MBL constraints, liquidity asymmetries)
+# 4. New information hasn't been incorporated (late scratchings, 
+#    track condition changes, barrier trials not yet reflected in odds)
+#
+# NEW CONCEPT: Market Mechanism Failure Detection
+#
+# For each race, estimate the probability that the market 
+# aggregation mechanism is functioning correctly:
+#
+# market_mechanism_health = f(
+#     market_liquidity,           # Low liquidity → less information → weaker wisdom
+#     price_convergence_speed,    # Slow convergence → disagreement → possible failure
+#     bookmaker_independence,     # High correlation → herding → less information
+#     information_recency,        # Stale information → market not updated
+#     cognitive_bias_context      # FLB-prone conditions → systematic error
+# )
+#
+# When market_mechanism_health is LOW, your model's edge is LARGER
+# When it's HIGH, your model's edge is SMALLER
+# This feature literally tells you how much to trust your model 
+# vs the market on a race-by-race basis
+```
+
+### 2.6 Tony Bloom (Starlizard): The Industrial Approach
+
+Bloom runs Starlizard, reportedly the most sophisticated football (soccer) betting operation in the world. He employs hundreds of data analysts, traders, and computer scientists. His approach has been compared to running a hedge fund.
+
+**The precise lesson:**
+
+Bloom's edge isn't from having a better model than everyone else. It's from having a better PROCESS:
+- Multiple data feeds analysed in real-time
+- Specialist analysts for each league/competition
+- Automated trade execution
+- Risk management systems that cap exposure
+- Continuous model retraining and validation
+
+```
+# BLOOM PRINCIPLE: At scale, process beats model
+#
+# For SkynetDogs:
+# The marginal return from improving your model from 0.854 AUC to 0.860 AUC 
+# is LESS than the marginal return from:
+# - Automating bet placement (reducing latency = better prices)
+# - Automated model monitoring (detecting edge decay faster)
+# - Systematic bookmaker rotation (extending account longevity)
+# - Automated data pipeline validation (catching data bugs before they cost money)
+#
+# This isn't a feature engineering insight — it's an operational insight
+# But it should influence your development priorities
+```
+
+---
+
+## Part 3: New Concepts That Could Genuinely Revolutionise Greyhound Racing
+
+These are ideas that I don't believe ANY current greyhound syndicate is implementing, because they require combining multiple AI breakthroughs in non-obvious ways.
+
+### 3.1 NEW CONCEPT: Causal Inference Race Model (from Judea Pearl / Econometrics)
+
+**The core problem with all current racing models:** They learn correlations, not causes. Your model knows that "dog in box 1 with fast first split wins more often." But it doesn't know WHETHER the box caused the fast first split, or whether fast dogs are more likely to be drawn in box 1 (in some jurisdictions, box allocation isn't random).
+
+**The revolution:** Use causal inference techniques (instrumental variables, do-calculus, structural equation modelling) to build a model that understands CAUSES, not just correlations.
+
+```
+# Specific application:
+#
+# Question: "Does box draw CAUSE different outcomes, 
+#            or is it confounded by how dogs are allocated to boxes?"
+#
+# In greyhound racing, box draw IS random in most jurisdictions
+# This means it's a NATURAL EXPERIMENT — a free instrumental variable
+#
+# Because box draw is random, the CAUSAL EFFECT of box position 
+# can be cleanly estimated by comparing outcomes across box draws 
+# for the same dog
+#
+# This means you can build a CAUSAL model of how box draw affects 
+# each individual dog's performance, free from confounding
+#
+# Extend this to:
+# - Causal effect of days-since-last-start on performance 
+#   (controlling for trainer selection bias)
+# - Causal effect of class changes on performance 
+#   (controlling for the fact that only improving dogs get stepped up)
+# - Causal effect of track switches on performance 
+#   (controlling for the fact that trainers choose tracks strategically)
+#
+# A causal model can answer counterfactual questions that a 
+# correlational model cannot:
+# "If this dog had been given 14 days rest instead of 7, 
+#  how much would its performance change?"
+# vs
+# "Dogs that had 14 days rest performed X% differently than 
+#  dogs that had 7 days rest" (which confounds rest with trainer intent)
+```
+
+This is genuinely novel. No racing syndicate I'm aware of uses formal causal inference. It would produce more accurate counterfactual estimates than any purely correlational approach.
+
+### 3.2 NEW CONCEPT: Adversarial Feature Discovery (from GANs)
+
+**The idea:** Train a Generative Adversarial Network where:
+- The **generator** tries to create synthetic race results that look realistic
+- The **discriminator** tries to distinguish real results from synthetic ones
+
+The discriminator learns to identify subtle patterns that distinguish real races from plausible-looking fake ones. Those patterns ARE the features you're missing.
+
+```
+# After training:
+# The discriminator has learned what makes real races "real"
+# Inspect its learned features — these are the patterns your 
+# current model doesn't capture
+#
+# Example: the discriminator might learn that in real races,
+# dogs from boxes 3-5 in a specific configuration almost never 
+# all finish in the top 4 — there's always traffic disruption
+# that the generator's simple model doesn't reproduce
+#
+# That's a feature: "predicted traffic disruption for middle boxes 
+# in this specific field configuration"
+```
+
+### 3.3 NEW CONCEPT: Regret-Minimised Bet Portfolio (from Poker + Finance)
+
+Combine Pluribus's counterfactual regret minimisation with modern portfolio theory:
+
+```
+# Instead of betting on individual runners, construct a 
+# BET PORTFOLIO for each meeting:
+#
+# For each race in a meeting:
+#   - Your model produces probability estimates for all runners
+#   - Current odds produce expected values for each possible bet
+#   - But individual bets are correlated 
+#     (e.g., if you bet the favourite in race 1 and it loses,
+#      the same trainer's dog in race 5 might also be less likely to win)
+#
+# Portfolio construction:
+# Maximise: Expected portfolio return
+# Subject to: 
+#   - Maximum drawdown constraint (Taleb: survive the worst case)
+#   - Correlation constraints (don't concentrate risk)
+#   - Liquidity constraints (MBL limits per bookmaker)
+#   - Regret minimisation (minimise worst-case regret across 
+#     all possible meeting outcomes)
+#
+# This is how hedge funds construct portfolios
+# No racing syndicate constructs bet portfolios this way —
+# they bet each race independently, which leaves portfolio-level 
+# diversification benefits on the table
+```
+
+### 3.4 NEW CONCEPT: Transfer Learning from Thoroughbred Markets
+
+```
+# Train a model on thoroughbred racing data (which has more data, 
+# more market participants, and richer feature sets)
+#
+# Extract the GENERAL PATTERNS the model learns about:
+# - How market prices evolve pre-race
+# - How weather affects performance
+# - How class transitions predict outcomes
+# - How trainer patterns signal intent
+#
+# Transfer these learned representations to greyhound racing
+#
+# The thoroughbred-trained model has seen millions more races
+# and can learn general racing dynamics that apply across species
+# but that your greyhound-only model can't learn from limited data
+#
+# This is standard transfer learning from deep learning —
+# pre-train on a large dataset, fine-tune on your target dataset
+# It works spectacularly well in NLP and vision
+# No one has applied it to racing
+```
+
+### 3.5 NEW CONCEPT: Information Theoretic Feature Valuation
+
+From Claude Shannon's information theory:
+
+```
+# For each feature in your model, compute its 
+# MUTUAL INFORMATION with the outcome variable
+# conditioned on all OTHER features
+#
+# MI(feature_X ; outcome | all_other_features)
+#
+# This tells you how many BITS of information feature_X 
+# provides BEYOND what everything else already tells you
+#
+# Features with high conditional MI are genuinely adding information
+# Features with low conditional MI are redundant (even if they 
+# have high univariate correlation with the outcome)
+#
+# This is how to prune your feature set scientifically:
+# Keep only features that add genuine bits of information
+# Remove features that are just noisy restatements of other features
+#
+# More importantly: identify WHICH ASPECTS of the race 
+# have the most remaining unpredictable entropy
+# That's where your next feature engineering effort should focus
+#
+# If the highest remaining entropy is in "first-bend outcome" 
+# → invest more in pace simulation features
+# If it's in "closing speed variation" → invest in fitness/fatigue features
+# If it's in "market pricing" → invest in market microstructure features
+```
+
+---
+
+## Part 4: The Unified Theory — What All of This Points To
+
+Every game-solving AI breakthrough and every successful gambler's career converges on the same set of principles. Here they are, distilled:
+
+**Principle 1: Model the system, not the outcome.**
+AlphaZero models board positions. Pluribus models game trees. Benter models horse ability AND market probability. Your model should predict the PROCESS (first bend → mid race → finish) not just the RESULT (win/lose). Every intermediate prediction is a feature.
+
+**Principle 2: Learn from what didn't happen, not just what did.**
+Pluribus learns from every possible hand. Your model should learn from every counterfactual scenario. One real race = 20 training examples if you do the counterfactual analysis properly.
+
+**Principle 3: Know where you know and where you don't.**
+AlphaStar maintained strategic diversity. Voulgaris knew when his edge was decaying. Walsh knew the market is usually right. Your model needs META-COGNITION — features that tell it how much to trust itself in different contexts.
+
+**Principle 4: The market is your best feature AND your opponent.**
+Benter's two-stage architecture. Woods's contrarian principle. Voulgaris modelling bookmaker errors. The market price is simultaneously your strongest predictor and the thing you're trying to beat. Treat it as both.
+
+**Principle 5: Process beats model at scale.**
+Ranogajec's 1-2% ROI with massive volume. Bloom's industrial operation. At some point, improving the model from 22% ROI to 24% ROI matters less than betting 3x more races at 22% ROI. Automation, account management, and operational excellence compound.
+
+**Principle 6: Edges decay. Build systems that find new ones.**
+Voulgaris's subjective edge lasted 5 years. His quantitative edge still decayed, just slower. The Profile Module, the Counterfactual features, the Market Mechanism Health features — these are designed to be FRAMEWORKS for finding edge, not static features. When one edge source decays, the framework tells you where to look next.
+
+The syndicate that wins the next decade isn't the one with the best model today. It's the one with the best system for continuously finding and exploiting new edges as old ones decay.

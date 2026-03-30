@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkynetDogs — Counterfactual Superset Architecture Pack</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#0f1117;color:#e5e7eb;margin:0;padding:24px;line-height:1.45}
+  h1,h2,h3,h4{color:#fff;margin-top:0}
+  .card{background:#181b23;border:1px solid #2d3348;border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:bold;margin:4px 6px 0 0}
+  .must{background:#7f1d1d;color:#fecaca}
+  .strong{background:#78350f;color:#fde68a}
+  .phase1{background:#0c4a6e;color:#bae6fd}
+  .phase2{background:#14532d;color:#bbf7d0}
+  .phase3{background:#4c1d95;color:#ddd6fe}
+  .phase4{background:#374151;color:#e5e7eb}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{border-bottom:1px solid #2d3348;padding:8px 10px;text-align:left;font-size:13px;vertical-align:top}
+  th{color:#9ca3af;font-size:11px;text-transform:uppercase;background:#111827}
+  code, pre{background:#111827;border:1px solid #2d3348;border-radius:8px}
+  pre{padding:14px;overflow:auto}
+  ul{margin:8px 0 0 20px}
+  li{margin:4px 0}
+  .small{font-size:12px;color:#9ca3af}
+  .center{ text-align:center }
+  .hero{background:linear-gradient(135deg,#0b1220 0%, #152238 50%, #1d293d 100%);border:1px solid #334155;border-radius:18px;padding:24px;margin-bottom:22px}
+  .kpi{background:#111827;border:1px solid #374151;border-radius:12px;padding:16px}
+  .section-title{display:flex;justify-content:space-between;align-items:center;gap:12px}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>SkynetDogs — Counterfactual Superset Architecture Pack</h1>
+  <p><strong>Purpose:</strong> define the final integrated counterfactual architecture for SkynetDogs, merging the original catalogue, ChatGPT’s superset, and Claude’s upgrades into one production-ready handoff for Heath.</p>
+  <div class="grid">
+    <div class="kpi"><h3>14</h3><div>Counterfactual feature families</div></div>
+    <div class="kpi"><h3>5</h3><div>Master storage objects</div></div>
+    <div class="kpi"><h3>~235–245</h3><div>Realistic final feature count</div></div>
+    <div class="kpi"><h3>20</h3><div>Tier 1 features for first build</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-title">
+    <h2>1. Executive Summary</h2>
+    <div>
+      <span class="pill must">Must Adopt</span>
+      <span class="pill strong">Production Architecture</span>
+    </div>
+  </div>
+  <p>This pack formalises the final integrated position:</p>
+  <ul>
+    <li>Keep the <strong>14-family architecture</strong>.</li>
+    <li>Keep the <strong>5 master objects</strong> as the storage backbone.</li>
+    <li>Upgrade the catalogue with Claude’s strongest additions:
+      <ul>
+        <li>simulation-derived H2H rather than raw historical matchups</li>
+        <li><code>cf_pace_scenario_probability_today</code> as the pace-weighting bridge</li>
+        <li>information velocity / half-life for market learning speed</li>
+        <li>sectional confirmation and sectional form divergence for QC</li>
+        <li><code>cf_market_shape_mismatch</code> for distribution-vs-point-estimate edge</li>
+        <li>within-meeting temporal counterfactuals</li>
+        <li>multi-race sequence counterfactuals</li>
+        <li>bookmaker-specific counterfactual routing and mispricing</li>
+      </ul>
+    </li>
+    <li>Treat the system as a <strong>counterfactual-native architecture</strong>, not a bolt-on feature set.</li>
+  </ul>
+  <p><strong>Strategic aim:</strong> estimate <strong>true ability</strong>, scenario sensitivity, robustness, market gaps, and optimal race conditions more accurately than traditional observed-outcome models.</p>
+</div>
+
+<div class="card">
+  <h2>2. Final Adopted Architecture</h2>
+  <div class="grid">
+    <div>
+      <h3>14 Feature Families</h3>
+      <ol>
+        <li>Box Draw</li>
+        <li>Pace Scenario</li>
+        <li>Field Composition</li>
+        <li>Pairwise / H2H</li>
+        <li>Interference / Trouble</li>
+        <li>Spacing / Freshness</li>
+        <li>Track / Distance / Geometry</li>
+        <li>Weather / Surface</li>
+        <li>Trainer / Placement</li>
+        <li>Breeding / Maturation</li>
+        <li>Market / Pricing</li>
+        <li>Information Revelation / Concealment</li>
+        <li>Form Authenticity / False Form</li>
+        <li>Compound / Master / Robustness / Scenario</li>
+      </ol>
+    </div>
+    <div>
+      <h3>5 Master Objects</h3>
+      <ol>
+        <li><code>cf_true_ability_profile</code></li>
+        <li><code>cf_sensitivity_profile</code></li>
+        <li><code>cf_robustness_profile</code></li>
+        <li><code>cf_market_gap_profile</code></li>
+        <li><code>cf_optimal_race_profile</code></li>
+      </ol>
+      <p class="small">Recommendation: store structured subfields under each master object first, then derive flat columns for model consumption as needed.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. Master Storage Objects</h2>
+  <table>
+    <thead>
+      <tr><th>Object</th><th>Purpose</th><th>Suggested Stored Subfields</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>cf_true_ability_profile</code></td>
+        <td>Denoised ability after removing observable luck and race-context distortion.</td>
+        <td>denoised ability, hidden merit, luck-adjusted rating, fair-run ability, neutral-box ability, neutral-pace ability, scenario-weighted ability</td>
+      </tr>
+      <tr>
+        <td><code>cf_sensitivity_profile</code></td>
+        <td>How much the dog changes as race conditions change.</td>
+        <td>box sensitivity, pace sensitivity, field sensitivity, weather sensitivity, spacing sensitivity, geometry sensitivity, H2H sensitivity</td>
+      </tr>
+      <tr>
+        <td><code>cf_robustness_profile</code></td>
+        <td>How stable or fragile the dog is across scenario space.</td>
+        <td>scenario dispersion, fragility, convexity, antifragility, outcome entropy, rank stability, best/worst-case bounds</td>
+      </tr>
+      <tr>
+        <td><code>cf_market_gap_profile</code></td>
+        <td>How the market is misreading ability, distribution shape, or information state.</td>
+        <td>fair price, market gap, hidden value, stale anchor, mispricing source, book-specific mispricing, information velocity, information half-life, shape mismatch</td>
+      </tr>
+      <tr>
+        <td><code>cf_optimal_race_profile</code></td>
+        <td>The conditions where the dog is most dangerous.</td>
+        <td>optimal box zone, optimal pace shape, optimal field shape, optimal spacing, optimal weather, optimal geometry, today-vs-optimal match</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>4. Claude Feedback — Final Integrated Changes</h2>
+  <div class="grid">
+    <div>
+      <h3>Must Adopt</h3>
+      <ul>
+        <li>H2H must be <strong>simulation-derived</strong></li>
+        <li><code>cf_pace_scenario_probability_today</code></li>
+        <li><code>cf_information_velocity</code></li>
+        <li><code>cf_information_half_life</code></li>
+        <li><code>cf_sectional_form_divergence</code></li>
+        <li><code>cf_sectional_confirmation_score</code></li>
+        <li><code>cf_market_shape_mismatch</code></li>
+        <li>within-meeting temporal CFs</li>
+        <li>multi-race sequence CFs</li>
+        <li>bookmaker-specific CF pricing/routing</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Strongly Adopt</h3>
+      <ul>
+        <li>retain the 14 families</li>
+        <li>retain the 5 master objects</li>
+        <li>retain the 20-feature Tier 1 build set</li>
+        <li>use probability-weighted pace composites</li>
+        <li>use PlusEV sectionals as explicit confirmation filters</li>
+        <li>treat distribution shape as an edge source, not just mean probability</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>5. Family-by-Family Architecture</h2>
+
+  <h3>Family 1 — Box Draw</h3>
+  <p><strong>Purpose:</strong> estimate how much box draw has inflated, suppressed, or altered performance.</p>
+  <p><strong>Core features:</strong> <code>cf_box_constraint_score</code>, <code>cf_box_today_alignment</code>, <code>cf_box_optimal_advantage</code>, <code>cf_box_independence</code>, <code>cf_box_luck_streak</code>, <code>cf_box_swap_best_scenario</code>, <code>cf_box_swap_worst_scenario</code>, <code>cf_box_outcome_range</code>, <code>cf_box_race_sensitivity</code>, <code>cf_box_draw_decided</code>, <code>cf_box_misallocation_score</code>, <code>cf_box_clearance_delta</code>, <code>cf_box_path_efficiency</code>, <code>cf_box_first_turn_collision</code>.</p>
+  <p><strong>Implementation note:</strong> start with empirical box-speed adjustment tables per dog and per track-distance context, then project through simulation.</p>
+
+  <h3>Family 2 — Pace Scenario</h3>
+  <p><strong>Purpose:</strong> measure how performance changes under different pace environments and translate that into weighted race-day probabilities.</p>
+  <p><strong>Core features:</strong> <code>cf_pace_response_coefficient</code>, <code>cf_pace_sensitivity</code>, <code>cf_pace_response_direction</code>, <code>cf_pace_optimal_scenario</code>, <code>cf_pace_fragility</code>, <code>cf_pace_robustness</code>, <code>cf_pace_hidden_by_scenario</code>, <code>cf_pace_inflated_by_scenario</code>, <code>cf_pace_today_match</code>, <code>cf_slow_pace_winprob</code>, <code>cf_fast_pace_winprob</code>, <code>cf_controlled_leader_benefit</code>, <code>cf_meltdown_benefit</code>, <code>cf_closing_gain_under_pressure</code>, <code>cf_pace_convexity</code>, <code>cf_pace_shape_dependency</code>.</p>
+  <p><strong>Claude upgrade:</strong> add <code>cf_pace_scenario_probability_today</code> plus scenario probabilities:
+  <code>P(slow_pace_today)</code>, <code>P(neutral_pace_today)</code>, <code>P(fast_pace_today)</code>, <code>P(meltdown_today)</code>, <code>P(controlled_leader_today)</code>.</p>
+  <p><strong>Derived weighted outputs:</strong> <code>cf_pace_weighted_winprob</code>, <code>cf_pace_weighted_placeprob</code>, <code>cf_pace_scenario_entropy_today</code>.</p>
+
+  <h3>Family 3 — Field Composition</h3>
+  <p><strong>Purpose:</strong> estimate how much this dog depends on who else is in the race.</p>
+  <p><strong>Core features:</strong> <code>cf_field_dependency</code>, <code>cf_field_disruptor_score</code>, <code>cf_rival_specific_vulnerability</code>, <code>cf_rival_specific_benefit</code>, <code>cf_field_quality_adjusted_form</code>, <code>cf_weak_field_inflation</code>, <code>cf_strong_field_suppression</code>, <code>cf_today_field_impact</code>, <code>cf_today_danger_dog_present</code>, <code>cf_today_synergy_dog_present</code>, <code>cf_field_disruption_density</code>, <code>cf_field_interdependence</code>, <code>cf_field_quality_spread</code>, <code>cf_speed_heavy_field_winprob</code>, <code>cf_no_speed_field_winprob</code>, <code>cf_clean_field_winprob</code>, <code>cf_chaos_field_winprob</code>.</p>
+
+  <h3>Family 4 — Pairwise / H2H</h3>
+  <p><strong>Purpose:</strong> quantify matchup-specific interactions as projections from the simulation engine.</p>
+  <p><strong>Critical rule:</strong> <strong>do not</strong> use raw historical H2H win-loss stats. Compute matchup effects from counterfactual simulation across box, pace, field-removal, and interference worlds.</p>
+  <p><strong>Per-rival features:</strong> <code>cf_h2h_clearance_advantage_vs_i</code>, <code>cf_h2h_leadprob_advantage_vs_i</code>, <code>cf_h2h_first_turn_conflict_vs_i</code>, <code>cf_h2h_bump_risk_vs_i</code>, <code>cf_h2h_path_block_risk_vs_i</code>, <code>cf_h2h_overtake_probability_vs_i</code>, <code>cf_h2h_pressure_created_vs_i</code>, <code>cf_h2h_pressure_absorbed_vs_i</code>, <code>cf_h2h_net_matchup_edge_vs_i</code>.</p>
+  <p><strong>Compressed outputs:</strong> <code>cf_h2h_net_pairwise_edge</code>, <code>cf_h2h_conflict_sum</code>, <code>cf_h2h_best_matchup_gain</code>, <code>cf_h2h_worst_matchup_loss</code>, <code>cf_h2h_matchup_skew</code>, <code>cf_h2h_field_domination_score</code>.</p>
+
+  <h3>Family 5 — Interference / Trouble</h3>
+  <p><strong>Purpose:</strong> estimate how much race trouble has hidden or distorted true performance.</p>
+  <p><strong>Core features:</strong> <code>cf_interference_cost_avg</code>, <code>cf_interference_frequency</code>, <code>cf_interference_caused_vs_received</code>, <code>cf_clean_run_ability</code>, <code>cf_interference_recovery_rate</code>, <code>cf_today_interference_probability</code>, <code>cf_today_interference_adjusted_prob</code>, <code>cf_race_interference_probability</code>, <code>cf_race_interference_severity</code>, <code>cf_clean_race_probability</code>, <code>cf_no_interference_winprob</code>, <code>cf_interference_cost_lengths</code>, <code>cf_first_turn_check_cost</code>, <code>cf_mid_race_bump_cost</code>, <code>cf_rail_squeeze_cost</code>, <code>cf_trouble_recovery_strength</code>, <code>cf_bad_luck_hidden_merit</code>, <code>cf_true_run_if_clear_score</code>.</p>
+
+  <h3>Family 6 — Spacing / Freshness</h3>
+  <p><strong>Purpose:</strong> estimate optimal spacing and fatigue/rebound effects.</p>
+  <p><strong>Core features:</strong> <code>cf_optimal_spacing</code>, <code>cf_spacing_deviation_today</code>, <code>cf_spacing_sensitivity</code>, <code>cf_freshness_advantage</code>, <code>cf_overraced_flag</code>, <code>cf_undertrained_flag</code>, <code>cf_spacing_form_interaction</code>.</p>
+  <p><strong>Sequence additions:</strong> <code>cf_if_different_previous_race</code>, <code>cf_previous_race_trouble_carryover</code>, <code>cf_previous_race_confidence_boost</code>, <code>cf_cumulative_scenario_luck</code>, <code>cf_recent_luck_trajectory</code>, <code>cf_multi_start_hidden_merit</code>, <code>cf_regression_to_true_ability_score</code>.</p>
+
+  <h3>Family 7 — Track / Distance / Geometry</h3>
+  <p><strong>Purpose:</strong> evaluate suitability to track layout, distance, and geometry.</p>
+  <p><strong>Core features:</strong> <code>cf_track_suitability_today</code>, <code>cf_track_misplacement</code>, <code>cf_distance_suitability_today</code>, <code>cf_distance_edge</code>, <code>cf_track_switch_predicted_impact</code>, <code>cf_best_track_performance</code>, <code>cf_track_market_adjustment</code>, <code>cf_distance_plus20m_winprob</code>, <code>cf_distance_minus20m_winprob</code>, <code>cf_optimal_distance_estimate</code>, <code>cf_distance_sensitivity</code>, <code>cf_stretch_out_gain</code>, <code>cf_cutback_gain</code>, <code>cf_track_transferability_score</code>, <code>cf_track_layout_dependence</code>, <code>cf_first_turn_tightness_sensitivity</code>, <code>cf_runup_length_sensitivity</code>, <code>cf_cornering_load_sensitivity</code>, <code>cf_straight_track_gain</code>, <code>cf_two_turn_penalty</code>.</p>
+
+  <h3>Family 8 — Weather / Surface</h3>
+  <p><strong>Purpose:</strong> estimate weather- and condition-specific upgrades/downgrades.</p>
+  <p><strong>Core features:</strong> <code>cf_weather_sensitivity</code>, <code>cf_wet_track_advantage</code>, <code>cf_temperature_response</code>, <code>cf_wind_response</code>, <code>cf_weather_adjusted_form</code>, <code>cf_weather_today_impact</code>, <code>cf_weather_today_vs_field</code>, <code>cf_weather_form_inflation</code>, <code>cf_dry_track_winprob</code>, <code>cf_wet_track_winprob</code>, <code>cf_headwind_penalty</code>, <code>cf_tailwind_gain</code>, <code>cf_crosswind_lane_sensitivity</code>, <code>cf_humidity_sensitivity</code>, <code>cf_condition_robustness_score</code>.</p>
+
+  <h3>Family 9 — Trainer / Placement</h3>
+  <p><strong>Purpose:</strong> estimate whether trainer decisions have helped or hurt the dog.</p>
+  <p><strong>Core features:</strong> <code>cf_trainer_placement_quality</code>, <code>cf_trainer_peak_timing</code>, <code>cf_trainer_pattern_predictiveness</code>, <code>cf_campaign_position</code>, <code>cf_trainer_counterfactual_gap</code>, <code>cf_trainer_distance_move_timing</code>, <code>cf_trainer_track_switch_quality</code>, <code>cf_trainer_spacing_skill</code>, <code>cf_trainer_hidden_target_race_pattern</code>.</p>
+
+  <h3>Family 10 — Breeding / Maturation</h3>
+  <p><strong>Purpose:</strong> estimate whether current performance is ahead of or behind expected developmental path.</p>
+  <p><strong>Core features:</strong> <code>cf_maturation_position</code>, <code>cf_maturation_residual</code>, <code>cf_peak_age_prediction</code>, <code>cf_career_remaining_value</code>, <code>cf_litter_performance_signal</code>, <code>cf_sire_line_distance_projection</code>, <code>cf_sire_line_late_strength_projection</code>.</p>
+
+  <h3>Family 11 — Market / Pricing</h3>
+  <p><strong>Purpose:</strong> translate counterfactual insights into fair pricing, edge identification, and routing.</p>
+  <p><strong>Core features:</strong> <code>cf_fair_price</code>, <code>cf_market_mispricing</code>, <code>cf_mispricing_source</code>, <code>cf_mispricing_confidence</code>, <code>cf_market_stale_anchor</code>, <code>cf_market_efficiency_for_runner</code>, <code>cf_market_hidden_value_score</code>, <code>cf_false_favourite_risk</code>, <code>cf_hidden_improver_score</code>, <code>cf_market_misread_due_to_box</code>, <code>cf_market_misread_due_to_pace</code>, <code>cf_market_misread_due_to_field</code>, <code>cf_market_misread_due_to_trouble</code>, <code>cf_counterfactual_overlay</code>, <code>cf_counterfactual_place_overlay</code>.</p>
+  <p><strong>Bookmaker routing additions:</strong> <code>cf_book_specific_mispricing_[book]</code>, <code>cf_book_specific_counterfactual_blindness_[book]</code>, <code>cf_book_specific_overlay_rank</code>, <code>cf_best_book_for_cf_box_signal</code>, <code>cf_best_book_for_cf_pace_signal</code>, <code>cf_best_book_for_cf_field_signal</code>, <code>cf_best_book_for_cf_trouble_signal</code>, <code>cf_best_book_routing_score</code>.</p>
+
+  <h3>Family 12 — Information Revelation / Concealment</h3>
+  <p><strong>Purpose:</strong> model how much the market knows, and how fast it is learning.</p>
+  <p><strong>Core features:</strong> <code>cf_information_revelation_score</code>, <code>cf_hidden_current_ability_probability</code>, <code>cf_market_uncertainty_gap</code>, <code>cf_private_data_advantage</code>, <code>cf_public_signal_coverage</code>, <code>cf_track_distance_revelation_depth</code>, <code>cf_trial_visibility_edge</code>, <code>cf_trainer_information_leakage_pattern</code>, <code>cf_concealed_upside_score</code>, <code>cf_concealed_decline_score</code>.</p>
+  <p><strong>Claude upgrades:</strong> <code>cf_information_velocity</code>, <code>cf_information_half_life</code>.</p>
+
+  <h3>Family 13 — Form Authenticity / False Form</h3>
+  <p><strong>Purpose:</strong> distinguish between honest form, false weakness, and false strength.</p>
+  <p><strong>Core features:</strong> <code>cf_form_authenticity_score</code>, <code>cf_false_strength_score</code>, <code>cf_false_weakness_score</code>, <code>cf_easy_setup_inflation</code>, <code>cf_bad_setup_deflation</code>, <code>cf_target_race_concealment_score</code>, <code>cf_sectionals_finish_divergence</code>, <code>cf_form_line_bluff_score</code>.</p>
+  <p><strong>Claude upgrades:</strong> <code>cf_sectional_form_divergence</code>, <code>cf_sectional_confirmation_score</code>.</p>
+
+  <h3>Family 14 — Compound / Master / Robustness / Scenario</h3>
+  <p><strong>Purpose:</strong> synthesise the whole counterfactual system into market-ready summary features.</p>
+  <p><strong>Core features:</strong> <code>cf_hidden_improver</code>, <code>cf_false_form</code>, <code>cf_chaos_beneficiary</code>, <code>cf_chaos_victim</code>, <code>cf_scenario_independent_quality</code>, <code>cf_total_luck_index</code>, <code>cf_luck_regression_expected</code>, <code>cf_market_blind_spot</code>, <code>cf_conviction_score</code>, <code>cf_optimal_race_profile</code>, <code>cf_today_vs_optimal_match</code>, <code>cf_true_ability_estimate</code>, <code>cf_true_ability_vs_market</code>, <code>cf_outcome_entropy</code>, <code>cf_scenario_dispersion</code>, <code>cf_best_case_winprob</code>, <code>cf_worst_case_winprob</code>, <code>cf_mean_winprob</code>, <code>cf_median_winprob</code>, <code>cf_winprob_range</code>, <code>cf_winprob_std</code>, <code>cf_finish_rank_variance</code>, <code>cf_scenario_rank_stability</code>, <code>cf_tail_upside_score</code>, <code>cf_fragility_score</code>, <code>cf_convexity_score</code>, <code>cf_antifragility_score</code>, <code>cf_robustness_score</code>.</p>
+  <p><strong>Claude upgrades:</strong> <code>cf_market_shape_mismatch</code>.</p>
+  <p><strong>Within-meeting temporal additions:</strong> <code>cf_meeting_position_effect</code>, <code>cf_track_deterioration_adjustment</code>, <code>cf_meeting_bias_evolution</code>, <code>cf_early_card_vs_late_card_delta</code>, <code>cf_track_state_freshness_score</code>.</p>
+</div>
+
+<div class="card">
+  <h2>6. Revised Superset Size</h2>
+  <table>
+    <thead><tr><th>Layer</th><th>Estimated Added Count</th></tr></thead>
+    <tbody>
+      <tr><td>Original merged superset</td><td>~216</td></tr>
+      <tr><td>Pace bridge / weighting layer</td><td>+5 to +7</td></tr>
+      <tr><td>Information time dynamics</td><td>+2</td></tr>
+      <tr><td>Sectional confirmation layer</td><td>+2</td></tr>
+      <tr><td>Market shape mismatch</td><td>+1</td></tr>
+      <tr><td>Within-meeting temporal CFs</td><td>+4 to +5</td></tr>
+      <tr><td>Multi-race sequence CFs</td><td>+5 to +7</td></tr>
+      <tr><td>Bookmaker-specific routing / pricing</td><td>+6 to +8</td></tr>
+      <tr><td><strong>Final realistic range</strong></td><td><strong>~235 to ~245</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>7. Tier 1 / Tier 2 / Tier 3 Build Order</h2>
+  <p><span class="pill phase1">Phase / Tier 1</span> <span class="pill phase2">Tier 2</span> <span class="pill phase3">Tier 3</span></p>
+
+  <h3>Tier 1 — First Build (20 features)</h3>
+  <ul>
+    <li><code>cf_pace_response_coefficient</code></li>
+    <li><code>cf_pace_sensitivity</code></li>
+    <li><code>cf_box_constraint_score</code></li>
+    <li><code>cf_box_today_alignment</code></li>
+    <li><code>cf_field_dependency</code></li>
+    <li><code>cf_no_interference_winprob</code></li>
+    <li><code>cf_interference_cost_lengths</code></li>
+    <li><code>cf_hidden_improver</code></li>
+    <li><code>cf_true_ability_estimate</code></li>
+    <li><code>cf_true_ability_vs_market</code></li>
+    <li><code>cf_market_hidden_value_score</code></li>
+    <li><code>cf_false_favourite_risk</code></li>
+    <li><code>cf_information_revelation_score</code></li>
+    <li><code>cf_private_data_advantage</code></li>
+    <li><code>cf_form_authenticity_score</code></li>
+    <li><code>cf_false_weakness_score</code></li>
+    <li><code>cf_scenario_dispersion</code></li>
+    <li><code>cf_robustness_score</code></li>
+    <li><code>cf_pace_scenario_probability_today</code></li>
+    <li><code>cf_sectional_confirmation_score</code></li>
+  </ul>
+
+  <h3>Tier 2 — Next Layer</h3>
+  <ul>
+    <li>H2H compressed outputs</li>
+    <li>field archetype scenario outputs</li>
+    <li>market source tagging</li>
+    <li>information velocity / half-life</li>
+    <li>market shape mismatch</li>
+    <li>within-meeting temporal CFs</li>
+    <li>multi-race sequence CFs</li>
+    <li>bookmaker-specific routing</li>
+    <li>track / distance / geometry expansions</li>
+  </ul>
+
+  <h3>Tier 3 — Later Layer</h3>
+  <ul>
+    <li>full pairwise storage and interaction grids</li>
+    <li>breeding / maturation refinements</li>
+    <li>weather sub-variants and lane-wind effects</li>
+    <li>advanced antifragility / convexity decomposition</li>
+    <li>learned scenario embeddings / research-grade extensions</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>8. Core Formulas and Weighting Rules</h2>
+
+  <h3>Pace-weighted probability</h3>
+  <pre>cf_pace_weighted_winprob =
+    P(slow_pace_today)        * cf_slow_pace_winprob
+  + P(neutral_pace_today)     * cf_neutral_pace_winprob
+  + P(fast_pace_today)        * cf_fast_pace_winprob
+  + P(meltdown_today)         * cf_meltdown_benefit
+  + P(controlled_leader_today)* cf_controlled_leader_benefit</pre>
+
+  <h3>Simulation-native H2H rule</h3>
+  <pre>cf_h2h_net_matchup_edge_vs_i =
+  mean( counterfactual positional advantage vs rival i
+        across box-swap, pace-variation, field-removal,
+        and relevant trouble scenarios )</pre>
+
+  <h3>Sectional confirmation filter</h3>
+  <pre>cf_sectional_confirmation_score =
+  agreement( counterfactual hidden-merit signals,
+             PlusEV sectional trend direction,
+             closing-speed stability / acceleration / recovery )</pre>
+
+  <h3>Market shape mismatch</h3>
+  <pre>cf_market_shape_mismatch =
+  information_content(counterfactual outcome distribution)
+  - information_content(market point estimate)</pre>
+</div>
+
+<div class="card">
+  <h2>9. Engineering Rules for Heath</h2>
+  <ul>
+    <li>Build the <strong>5 master objects first</strong>, then derive flat columns for models.</li>
+    <li>Keep H2H as a <strong>projection from the simulator</strong>, not a historical stat layer.</li>
+    <li>Keep the simulation engine and the prediction model <strong>separate</strong> to avoid circular reasoning.</li>
+    <li>Start with <strong>high-reliability counterfactuals</strong>: box and pace first.</li>
+    <li>Use <strong>confidence weights</strong> for all generated scenarios.</li>
+    <li>Add probability-weighted scenario outputs before adding large numbers of secondary features.</li>
+    <li>Use PlusEV sectionals as the <strong>physics and confirmation engine</strong>.</li>
+    <li>Store raw scenario distributions so later modules can derive shape, entropy, convexity, and book-routing outputs without recomputing the simulation.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>10. Final Recommendation</h2>
+  <p>The architecture is now materially better than either original version because it combines:</p>
+  <ul>
+    <li><strong>physics / simulation</strong> layer</li>
+    <li><strong>market / famous-punter</strong> layer</li>
+    <li><strong>DeepNash information-state</strong> layer</li>
+    <li><strong>Taleb distribution-shape</strong> layer</li>
+    <li><strong>PlusEV validation / confirmation</strong> layer</li>
+    <li><strong>bookmaker routing / execution</strong> layer</li>
+  </ul>
+  <p><strong>Bottom line:</strong> this is the final counterfactual-native production architecture for SkynetDogs. Build the 5 master objects first, implement Tier 1 first, and use the simulator as the source of truth for all H2H and scenario-space features.</p>
+  <p class="small">Prepared as the final integrated HTML handoff for Heath.</p>
+</div>
+
+</body>
+</html>

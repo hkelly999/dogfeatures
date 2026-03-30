@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkynetDogs — Counterfactual Modelling V1 Implementation Checklist</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#0f1117;color:#e5e7eb;margin:0;padding:24px;line-height:1.45}
+  h1,h2,h3{color:#fff;margin-top:0}
+  .card{background:#181b23;border:1px solid #2d3348;border-radius:14px;padding:18px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:bold;margin-right:6px}
+  .wk1{background:#0c4a6e;color:#bae6fd}
+  .wk2{background:#14532d;color:#bbf7d0}
+  .wk3{background:#4c1d95;color:#ddd6fe}
+  .wk4{background:#78350f;color:#fde68a}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{border-bottom:1px solid #2d3348;padding:8px 10px;text-align:left;font-size:13px;vertical-align:top}
+  th{color:#9ca3af;font-size:11px;text-transform:uppercase;background:#111827}
+  code,pre{background:#111827;border:1px solid #2d3348;border-radius:8px}
+  pre{padding:14px;overflow:auto}
+  ul{margin:8px 0 0 20px}
+  li{margin:4px 0}
+  .small{font-size:12px;color:#9ca3af}
+  .hero{background:linear-gradient(135deg,#0b1220 0%,#152238 55%,#1d293d 100%);border:1px solid #334155;border-radius:18px;padding:24px;margin-bottom:22px}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>SkynetDogs — Counterfactual Modelling V1 Implementation Checklist</h1>
+  <p><strong>Purpose:</strong> translate the V1 counterfactual sensitivity-layer concept into a practical engineering checklist for Heath. This document is deliberately focused on the first production rollout: low leakage, low complexity, fast validation, and easy A/B testing.</p>
+  <p><strong>V1 scope:</strong> counterfactual features as <em>model-implied sensitivity features</em>, not full synthetic-label race reconstruction.</p>
+</div>
+
+<div class="card">
+  <h2>1. V1 Definition</h2>
+  <p><strong>What V1 is:</strong></p>
+  <ul>
+    <li>Train a baseline model on <strong>real races only</strong>.</li>
+    <li>Freeze that model.</li>
+    <li>Perturb selected variables one at a time.</li>
+    <li>Recompute dependent features.</li>
+    <li>Rescore with the frozen model.</li>
+    <li>Store score deltas and summary sensitivity features.</li>
+    <li>Train a second-stage production model using the original feature set <strong>plus</strong> these sensitivity features.</li>
+  </ul>
+  <p><strong>What V1 is not:</strong></p>
+  <ul>
+    <li>No synthetic winners.</li>
+    <li>No fake appended race results.</li>
+    <li>No training the model on self-generated labels.</li>
+    <li>No circular feedback between simulator and live prediction model.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>2. Core Engineering Principles</h2>
+  <table>
+    <thead><tr><th>Principle</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td>Leakage control</td><td>All counterfactual sensitivity features must be generated using a frozen baseline or OOF / time-split scoring model that did not train on the row being scored.</td></tr>
+      <tr><td>One-dimension perturbation</td><td>Alter one variable family at a time in V1: barrier, weight, jockey rating. Keep everything else fixed except dependent recomputed features.</td></tr>
+      <tr><td>Logit delta</td><td>Measure score movement on <code>logit(p)</code>, not raw probability.</td></tr>
+      <tr><td>Plausibility</td><td>All perturbations must pass legality / plausibility filters before being scored.</td></tr>
+      <tr><td>Explainability</td><td>Every sensitivity feature should be interpretable to a racing stakeholder.</td></tr>
+      <tr><td>Fast validation</td><td>V1 should be easy to A/B test against the existing LightGBM pipeline.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>3. Week-by-Week Engineering Plan</h2>
+
+  <h3><span class="pill wk1">Week 1</span> Baseline + Data Contracts</h3>
+  <ul>
+    <li>Freeze the current baseline model specification.</li>
+    <li>Define the exact training / validation splits for OOF or time-based scoring.</li>
+    <li>Define the minimum feature dependency map for barrier, weight, and jockey-related fields.</li>
+    <li>Create a <strong>counterfactual scenario generator contract</strong>:
+      <ul>
+        <li>input row schema</li>
+        <li>perturbation schema</li>
+        <li>recompute feature list</li>
+        <li>score output schema</li>
+      </ul>
+    </li>
+    <li>Create a results table for scenario outputs.</li>
+  </ul>
+
+  <h3><span class="pill wk2">Week 2</span> Barrier Sensitivity Build</h3>
+  <ul>
+    <li>Generate all legal barrier scenarios for each runner.</li>
+    <li>Recompute only barrier-dependent and pace-map-dependent features.</li>
+    <li>OOF-score all barrier scenarios using frozen baseline model.</li>
+    <li>Store per-scenario score deltas and rank deltas.</li>
+    <li>Aggregate into barrier summary features.</li>
+  </ul>
+
+  <h3><span class="pill wk3">Week 3</span> Weight + Jockey Sensitivity Build</h3>
+  <ul>
+    <li>Generate weight ladder scenarios: e.g. -2kg, -1kg, 0, +1kg, +2kg within plausibility bounds.</li>
+    <li>Generate jockey rating delta scenarios using a standardized scalar ladder, not identity swaps.</li>
+    <li>Recompute dependent features only.</li>
+    <li>OOF-score all scenarios.</li>
+    <li>Aggregate weight and jockey sensitivity summaries.</li>
+  </ul>
+
+  <h3><span class="pill wk4">Week 4</span> Model Integration + A/B Testing</h3>
+  <ul>
+    <li>Join new counterfactual sensitivity features back to the main feature table.</li>
+    <li>Train:
+      <ul>
+        <li>Model A = current baseline</li>
+        <li>Model B = baseline + barrier sensitivity</li>
+        <li>Model C = baseline + barrier + weight + jockey sensitivity</li>
+      </ul>
+    </li>
+    <li>Evaluate holdout AUC, log loss, calibration, rank-1 ROI, tier ROI, false-favourite detection.</li>
+    <li>Select winning V1 feature bundle.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>4. Required Tables / Storage Design</h2>
+
+  <h3>A. Scenario Output Table</h3>
+  <pre>counterfactual_scenarios_v1
+- race_id
+- runner_id
+- scenario_family            # barrier / weight / jockey
+- scenario_code              # e.g. barrier_1, weight_plus_1kg
+- scenario_value
+- baseline_logit
+- scenario_logit
+- delta_logit
+- baseline_rank
+- scenario_rank
+- delta_rank
+- plausibility_flag
+- scenario_weight            # optional later
+- model_version
+- split_id</pre>
+
+  <h3>B. Aggregated Feature Table</h3>
+  <pre>counterfactual_features_v1
+- race_id
+- runner_id
+
+# barrier
+- cf_barrier_delta_mean_abs
+- cf_barrier_upside
+- cf_barrier_downside
+- cf_barrier_prob_range
+- cf_barrier_rank_sd
+
+# weight
+- cf_weight_delta_mean_abs
+- cf_weight_slope
+- cf_weight_max_downside
+
+# jockey
+- cf_jockey_delta_mean_abs
+- cf_jockey_upside
+- cf_jockey_downside
+
+# summary
+- cf_scenario_robustness
+- cf_scenario_upside
+- cf_scenario_downside</pre>
+
+  <p class="small">Recommendation: store raw scenario rows permanently. This allows later recalculation of more advanced summaries without rerunning the whole generator.</p>
+</div>
+
+<div class="card">
+  <h2>5. Scenario Generator Logic</h2>
+  <table>
+    <thead><tr><th>Family</th><th>Scenario Logic</th><th>V1 Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Barrier</td>
+        <td>Place runner in each legal barrier in the field, recompute barrier and pace-map-dependent features, then rescore.</td>
+        <td>Strongest V1 family. Use all legal gates. Best first rollout dimension.</td>
+      </tr>
+      <tr>
+        <td>Weight</td>
+        <td>Apply small realistic ladder around actual assigned weight and recompute dependent fields.</td>
+        <td>Use legality / historical plausibility filters.</td>
+      </tr>
+      <tr>
+        <td>Jockey</td>
+        <td>Apply standardized jockey rating deltas instead of identity swaps.</td>
+        <td>Keep scalar in V1. Expand later if richer jockey factors exist.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>6. Exact Feature Schema for V1</h2>
+
+  <h3>Barrier Features</h3>
+  <ul>
+    <li><code>cf_barrier_delta_mean_abs</code></li>
+    <li><code>cf_barrier_upside</code></li>
+    <li><code>cf_barrier_downside</code></li>
+    <li><code>cf_barrier_prob_range</code></li>
+    <li><code>cf_barrier_rank_sd</code></li>
+    <li><code>cf_barrier_best_gate</code></li>
+    <li><code>cf_barrier_worst_gate</code></li>
+    <li><code>cf_barrier_today_delta</code></li>
+  </ul>
+
+  <h3>Weight Features</h3>
+  <ul>
+    <li><code>cf_weight_delta_mean_abs</code></li>
+    <li><code>cf_weight_slope</code></li>
+    <li><code>cf_weight_max_downside</code></li>
+    <li><code>cf_weight_max_upside</code></li>
+    <li><code>cf_weight_today_sensitivity</code></li>
+  </ul>
+
+  <h3>Jockey Features</h3>
+  <ul>
+    <li><code>cf_jockey_delta_mean_abs</code></li>
+    <li><code>cf_jockey_upside</code></li>
+    <li><code>cf_jockey_downside</code></li>
+    <li><code>cf_jockey_rating_slope</code></li>
+    <li><code>cf_jockey_today_sensitivity</code></li>
+  </ul>
+
+  <h3>Summary Features</h3>
+  <ul>
+    <li><code>cf_scenario_robustness</code></li>
+    <li><code>cf_scenario_upside</code></li>
+    <li><code>cf_scenario_downside</code></li>
+    <li><code>cf_scenario_range</code></li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>7. Validation Metrics</h2>
+  <table>
+    <thead><tr><th>Metric</th><th>Why It Matters</th></tr></thead>
+    <tbody>
+      <tr><td>AUC</td><td>Checks whether ranking/classification improves overall.</td></tr>
+      <tr><td>Log Loss</td><td>Checks probability quality, not just ranking.</td></tr>
+      <tr><td>Calibration / reliability</td><td>Ensures added features are not overconfident noise.</td></tr>
+      <tr><td>Rank-1 strike / ROI</td><td>Direct betting usefulness.</td></tr>
+      <tr><td>Tier ROI</td><td>Determines whether features improve premium decision buckets.</td></tr>
+      <tr><td>False favourite hit-rate</td><td>One of the most likely high-value uses of counterfactual sensitivity.</td></tr>
+      <tr><td>Feature stability by track / distance / field size</td><td>Confirms no spurious niche behaviour.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>8. Implementation Guardrails</h2>
+  <ul>
+    <li>Do not let the scoring model train on its own counterfactual features without strict OOF generation.</li>
+    <li>Do not append synthetic scenario rows to the main training set in V1.</li>
+    <li>Do not use raw historical H2H stats as “counterfactual” signals.</li>
+    <li>Do not perturb multiple dimensions at once in V1.</li>
+    <li>Do not allow illegal or implausible weight scenarios.</li>
+    <li>Do not swap actual jockey identities in V1.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>9. Recommended V1.5 Upgrade</h2>
+  <p>Once V1 is stable, the next upgrade should be a <strong>minimal pace family</strong>, because pace is likely the highest-ROI counterfactual dimension.</p>
+  <ul>
+    <li><code>cf_pace_sensitivity</code></li>
+    <li><code>cf_slow_pace_winprob</code></li>
+    <li><code>cf_fast_pace_winprob</code></li>
+    <li><code>cf_pace_scenario_probability_today</code></li>
+  </ul>
+  <p>This is the best bridge from feature-perturbation counterfactuals toward true race-mechanics counterfactuals.</p>
+</div>
+
+<div class="card">
+  <h2>10. Final Delivery Checklist</h2>
+  <ul>
+    <li>Baseline model frozen and versioned</li>
+    <li>OOF / time-based split logic finalized</li>
+    <li>Scenario generator built for barrier / weight / jockey</li>
+    <li>Dependency recomputation map documented</li>
+    <li>Raw scenario output table written</li>
+    <li>Aggregated feature table written</li>
+    <li>Feature QA checks complete</li>
+    <li>A/B tests complete</li>
+    <li>Winning model selected</li>
+    <li>Post-deployment monitoring spec prepared</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>11. Final Recommendation</h2>
+  <p>This V1 checklist is designed to be the <strong>lowest-risk, fastest-testable production entry point</strong> into counterfactual modelling.</p>
+  <p>Proceed with:</p>
+  <ul>
+    <li>barrier first</li>
+    <li>weight and jockey next</li>
+    <li>then pace as the first race-mechanics extension</li>
+  </ul>
+  <p><strong>Framing:</strong> V1 is a <strong>counterfactual sensitivity layer</strong>. It is not the full counterfactual race reconstruction framework — but it is the right first production step toward it.</p>
+</div>
+
+</body>
+</html>

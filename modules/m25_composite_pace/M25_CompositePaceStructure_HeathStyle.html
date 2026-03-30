@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M25 — Composite Pace Structure</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #0f172a;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --border: #24324a;
+      --code-bg: #0a0f1f;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      background: linear-gradient(180deg, #08101f 0%, #0b1020 100%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #101936 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.25);
+      margin-bottom: 22px;
+    }
+    .kicker {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1, h2, h3 { margin: 0 0 12px; }
+    h1 { font-size: 34px; }
+    h2 {
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 24px;
+    }
+    h3 { font-size: 18px; color: #dbeafe; margin-top: 20px; }
+    p, li { color: var(--text); }
+    .muted { color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+      margin: 18px 0 8px;
+    }
+    .card {
+      grid-column: span 4;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .card h3 { margin-top: 0; }
+    .pill {
+      display: inline-block;
+      padding: 5px 10px;
+      border: 1px solid #1d4ed8;
+      color: #bfdbfe;
+      border-radius: 999px;
+      font-size: 12px;
+      margin: 0 8px 8px 0;
+      background: rgba(29,78,216,.12);
+    }
+    .good { color: #86efac; }
+    .warn { color: #fcd34d; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 22px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th {
+      background: #101a33;
+      color: #dbeafe;
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: none; }
+    pre {
+      background: var(--code-bg);
+      color: #d1fae5;
+      padding: 18px;
+      border-radius: 14px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre;
+    }
+    code { font-family: Consolas, Monaco, monospace; }
+    .note {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #fde68a;
+      padding: 14px 16px;
+      border-radius: 14px;
+      margin: 16px 0;
+    }
+    ul { margin-top: 8px; }
+    .footer {
+      margin-top: 30px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @media (max-width: 900px) {
+      .card { grid-column: span 12; }
+      .wrap { padding: 16px; }
+      h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="kicker">SkynetDogs v1.1 • Module Spec</div>
+      <h1>M25 — Composite Pace Structure</h1>
+      <p><strong>Purpose:</strong> convert raw early, late, and overall pace into a structured representation of <strong>how a dog actually wins races</strong> — pace composition, race-shape dependence, conversion efficiency, robustness, and sectional identity.</p>
+      <p class="muted">Designed as a synthesis layer downstream of the core speed / race-shape / chaos modules and upstream of specialist routing and later T3 usage.</p>
+      <div>
+        <span class="pill">Public-data ready</span>
+        <span class="pill">Deterministic v1</span>
+        <span class="pill">C# integration spec</span>
+        <span class="pill">18 engineered outputs</span>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Strategic Objective</h3>
+        <p>Measure whether the dog is an <strong>early winner</strong>, <strong>late winner</strong>, or <strong>balanced winner</strong>, and whether that style is fragile or robust under different race shapes.</p>
+      </div>
+      <div class="card">
+        <h3>Primary Consumers</h3>
+        <p><strong>Context Specialist</strong> and <strong>Behavior Specialist</strong>. Selected outputs may later feed <strong>T3</strong> after validation.</p>
+      </div>
+      <div class="card">
+        <h3>Commercial Edge</h3>
+        <p>Targets market blind spots: <strong>fragile speed</strong>, <strong>flashy but inefficient closers</strong>, and <strong>adaptable all-rounders</strong> that public markets often underprice.</p>
+      </div>
+    </div>
+
+    <h2>Upstream Dependencies</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>Fields Expected</th>
+          <th>Comment</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Speed</td>
+          <td>EarlySpeedEMA5_RaceRel, LateSpeedEMA5_RaceRel, OverallSpeedEMA5_RaceRel</td>
+          <td>Core sectional and overall pace anchors.</td>
+        </tr>
+        <tr>
+          <td>Consistency</td>
+          <td>EarlySpeedConsistency_HistZ, LateSpeedConsistency_HistZ, OverallSpeedConsistency_HistZ</td>
+          <td>Used for conversion and robustness, ideally historical standardized values.</td>
+        </tr>
+        <tr>
+          <td>Variance</td>
+          <td>EarlySpeedStd10_HistZ, LateSpeedStd10_HistZ, OverallSpeedStd10_HistZ</td>
+          <td>Captures break volatility and pace instability.</td>
+        </tr>
+        <tr>
+          <td>Race Shape</td>
+          <td>LeadProbability_RaceRel, EarlyControlIndex_RaceRel, PacePressure_RaceRel, LeaderVulnerability_RaceRel, ChaosResilienceIndex_RaceRel</td>
+          <td>Provides shape, pressure, control, and chaos response context.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>Implementation note:</strong> if the live codebase uses different property names, map them before compile. The module logic is stable; naming is the most likely integration adjustment.
+    </div>
+
+    <h2>Feature Pack Structure</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Feature</th>
+          <th>Block</th>
+          <th>Interpretation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>EarlyLateBalanceScore</td><td>Energy Distribution</td><td>Positive = early dominant, negative = late dominant.</td></tr>
+        <tr><td>2</td><td>PaceSymmetryIndex</td><td>Energy Distribution</td><td>High = balanced distribution, low = asymmetric profile.</td></tr>
+        <tr><td>3</td><td>EnergyDistributionEntropy</td><td>Energy Distribution</td><td>High = diversified ability across phases, low = concentrated style.</td></tr>
+        <tr><td>4</td><td>EarlyEnergyShare</td><td>Energy Distribution</td><td>Relative proportion of pace concentrated early.</td></tr>
+        <tr><td>5</td><td>LateEnergyShare</td><td>Energy Distribution</td><td>Relative proportion of pace concentrated late.</td></tr>
+        <tr><td>6</td><td>LeadHoldScore</td><td>Race-Shape Dependence</td><td>Ability to lead, control, and convert.</td></tr>
+        <tr><td>7</td><td>SettleSwoopScore</td><td>Race-Shape Dependence</td><td>Ability to settle off-speed and finish strongly.</td></tr>
+        <tr><td>8</td><td>PaceShapeDependencyScore</td><td>Race-Shape Dependence</td><td>v1 proxy for style polarity / dependence on one preferred shape.</td></tr>
+        <tr><td>9</td><td>PressureConversionIndex</td><td>Race-Shape Dependence</td><td>How well overall ability survives heat and pressure.</td></tr>
+        <tr><td>10</td><td>EarlyToOverallConversion</td><td>Conversion</td><td>Whether early speed translates into race-level output.</td></tr>
+        <tr><td>11</td><td>LateToOverallConversion</td><td>Conversion</td><td>Whether late speed translates into race-level output.</td></tr>
+        <tr><td>12</td><td>PaceConversionEfficiency</td><td>Conversion</td><td>Bounded efficiency score across both pace phases.</td></tr>
+        <tr><td>13</td><td>OverRaceVulnerabilityFlag</td><td>Conversion</td><td>Flags fast-beginning dogs prone to overdoing the early work.</td></tr>
+        <tr><td>14</td><td>BreakVarianceScore</td><td>Robustness</td><td>Variance in the launch / break phase.</td></tr>
+        <tr><td>15</td><td>PaceVarianceComposite</td><td>Robustness</td><td>Total pace-phase instability composite.</td></tr>
+        <tr><td>16</td><td>PaceRobustnessScore</td><td>Robustness</td><td>Stability across shapes, phases, and chaos environments.</td></tr>
+        <tr><td>17</td><td>SectionalSignatureCluster</td><td>Style Identity</td><td>Deterministic archetype label.</td></tr>
+        <tr><td>18</td><td>CompositePaceEdgeScore</td><td>Elite Summary</td><td>One-number synthesis score for downstream usage.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Pipeline Placement</h2>
+    <p>Recommended after the speed / role / chaos stack and before downstream routing:</p>
+    <pre><code>M1 / M2 / M3 / M8 / M15 / M16 / M17 / M18 / M19 / M20
+→ M25 Composite Pace Structure
+→ Routing / Rank Features / Selected T3 usage</code></pre>
+
+    <h2>Drop-in C# Module File</h2>
+    <p class="muted">File name recommendation: <strong>Features_M25_CompositePaceStructure.cs</strong></p>
+<pre><code>using System;
+using System.Collections.Generic;
+
+namespace SkynetDogs.Features
+{
+    /// &lt;summary&gt;
+    /// M25 - Composite Pace Structure
+    ///
+    /// Purpose
+    /// -------
+    /// Converts raw early / late / overall speed into a structured representation of:
+    /// - pace composition
+    /// - style dependency
+    /// - conversion efficiency
+    /// - robustness to race shape
+    /// - sectional identity / archetype
+    ///
+    /// Expected upstream dependencies
+    /// ------------------------------
+    /// Early / Late / Overall speed layers:
+    ///   EarlySpeedEMA5_RaceRel
+    ///   LateSpeedEMA5_RaceRel
+    ///   OverallSpeedEMA5_RaceRel
+    ///
+    /// Consistency layers:
+    ///   EarlySpeedConsistency_HistZ
+    ///   LateSpeedConsistency_HistZ
+    ///   OverallSpeedConsistency_HistZ
+    ///
+    /// Variance layers:
+    ///   EarlySpeedStd10_HistZ
+    ///   LateSpeedStd10_HistZ
+    ///   OverallSpeedStd10_HistZ
+    ///
+    /// Shape / pressure / control layers:
+    ///   LeadProbability_RaceRel
+    ///   EarlyControlIndex_RaceRel
+    ///   PacePressure_RaceRel
+    ///   LeaderVulnerability_RaceRel
+    ///   ChaosResilienceIndex_RaceRel
+    ///
+    /// Outputs
+    /// -------
+    ///   EarlyLateBalanceScore
+    ///   PaceSymmetryIndex
+    ///   EnergyDistributionEntropy
+    ///   EarlyEnergyShare
+    ///   LateEnergyShare
+    ///   LeadHoldScore
+    ///   SettleSwoopScore
+    ///   PaceShapeDependencyScore
+    ///   PressureConversionIndex
+    ///   EarlyToOverallConversion
+    ///   LateToOverallConversion
+    ///   PaceConversionEfficiency
+    ///   OverRaceVulnerabilityFlag
+    ///   BreakVarianceScore
+    ///   PaceVarianceComposite
+    ///   PaceRobustnessScore
+    ///   SectionalSignatureCluster
+    ///   CompositePaceEdgeScore
+    ///
+    /// Notes
+    /// -----
+    /// - This file assumes the Runner model already contains the required input and output properties.
+    /// - If your codebase uses different naming, map those property names before compile.
+    /// - This module is deterministic and intentionally avoids ML clustering in v1.
+    /// &lt;/summary&gt;
+    public static class Features_M25_CompositePaceStructure
+    {
+        public static void ComputeM25CompositePaceStructure(List&lt;Runner&gt; runners)
+        {
+            if (runners == null || runners.Count == 0)
+                return;
+
+            foreach (var r in runners)
+            {
+                if (r == null)
+                    continue;
+
+                // -----------------------------------------------------------------
+                // 1) Pull inputs safely
+                // -----------------------------------------------------------------
+                double earlyEma5        = Nz(r.EarlySpeedEMA5_RaceRel);
+                double lateEma5         = Nz(r.LateSpeedEMA5_RaceRel);
+                double overallEma5      = Nz(r.OverallSpeedEMA5_RaceRel);
+
+                double earlyCons        = Nz(r.EarlySpeedConsistency_HistZ);
+                double lateCons         = Nz(r.LateSpeedConsistency_HistZ);
+                double overallCons      = Nz(r.OverallSpeedConsistency_HistZ);
+
+                double earlyStd10       = Nz(r.EarlySpeedStd10_HistZ);
+                double lateStd10        = Nz(r.LateSpeedStd10_HistZ);
+                double overallStd10     = Nz(r.OverallSpeedStd10_HistZ);
+
+                double leadProb         = Nz(r.LeadProbability_RaceRel);
+                double earlyControl     = Nz(r.EarlyControlIndex_RaceRel);
+                double pacePressure     = Nz(r.PacePressure_RaceRel);
+                double leaderVuln       = Nz(r.LeaderVulnerability_RaceRel);
+                double chaosResilience  = Nz(r.ChaosResilienceIndex_RaceRel);
+
+                // Clamped pace values for stable exponentiation
+                double eClamp = Clamp(earlyEma5, -3.0, 3.0);
+                double lClamp = Clamp(lateEma5, -3.0, 3.0);
+                double oClamp = Clamp(overallEma5, -3.0, 3.0);
+
+                // -----------------------------------------------------------------
+                // 2) Group A - Energy Distribution Features
+                // -----------------------------------------------------------------
+
+                // 1. EarlyLateBalanceScore
+                // positive = early dominant, negative = late dominant
+                r.EarlyLateBalanceScore = earlyEma5 - lateEma5;
+
+                // 2. PaceSymmetryIndex
+                // bounded, smooth, stable; near 1 = balanced, near 0 = highly asymmetric
+                r.PaceSymmetryIndex = Math.Exp(-Math.Abs(r.EarlyLateBalanceScore));
+
+                // 3. EnergyDistributionEntropy
+                double expE = Math.Exp(eClamp);
+                double expL = Math.Exp(lClamp);
+                double expO = Math.Exp(oClamp);
+                double denomELO = expE + expL + expO + 1e-9;
+
+                double pE = expE / denomELO;
+                double pL = expL / denomELO;
+                double pO = expO / denomELO;
+
+                r.EnergyDistributionEntropy =
+                    -(pE * SafeLog(pE) + pL * SafeLog(pL) + pO * SafeLog(pO));
+
+                // 4. EarlyEnergyShare
+                // 5. LateEnergyShare
+                double denomEL = expE + expL + 1e-9;
+                r.EarlyEnergyShare = expE / denomEL;
+                r.LateEnergyShare  = expL / denomEL;
+
+                // -----------------------------------------------------------------
+                // 3) Group B - Race-Shape Dependence
+                // -----------------------------------------------------------------
+
+                // 6. LeadHoldScore
+                r.LeadHoldScore =
+                      0.40 * leadProb
+                    + 0.25 * earlyControl
+                    + 0.20 * earlyCons
+                    + 0.15 * overallCons
+                    - 0.20 * pacePressure
+                    - 0.15 * leaderVuln;
+
+                // 7. SettleSwoopScore
+                r.SettleSwoopScore =
+                      0.40 * lateEma5
+                    + 0.20 * lateCons
+                    + 0.20 * chaosResilience
+                    + 0.20 * leaderVuln
+                    - 0.20 * leadProb;
+
+                // 8. PaceShapeDependencyScore
+                // v1 proxy: style polarity / dependence on one preferred shape
+                r.PaceShapeDependencyScore =
+                    Math.Abs(r.LeadHoldScore - r.SettleSwoopScore);
+
+                // 9. PressureConversionIndex
+                // Early-heavy profiles wear more heat in pressure races
+                double earlyFragility = Math.Max(0.0, r.EarlyLateBalanceScore);
+
+                r.PressureConversionIndex =
+                      overallEma5
+                    - (pacePressure * earlyFragility)
+                    + chaosResilience;
+
+                // -----------------------------------------------------------------
+                // 4) Group C - Conversion Efficiency
+                // -----------------------------------------------------------------
+
+                // 10. EarlyToOverallConversion
+                r.EarlyToOverallConversion = overallEma5 - earlyEma5;
+
+                // 11. LateToOverallConversion
+                r.LateToOverallConversion = overallEma5 - lateEma5;
+
+                // 12. PaceConversionEfficiency
+                // bounded, stable; close to 1 when both phase->overall conversions are efficient
+                double convEarly = Math.Exp(-Math.Abs(r.EarlyToOverallConversion));
+                double convLate  = Math.Exp(-Math.Abs(r.LateToOverallConversion));
+
+                r.PaceConversionEfficiency = 0.5 * convEarly + 0.5 * convLate;
+
+                // 13. OverRaceVulnerabilityFlag
+                r.OverRaceVulnerabilityFlag =
+                    (
+                        earlyEma5 &gt; 0.75 &amp;&amp;
+                        lateEma5 &lt; -0.25 &amp;&amp;
+                        r.EarlyToOverallConversion &lt; -0.50 &amp;&amp;
+                        (pacePressure &gt; 0.25 || earlyCons &lt; -0.25)
+                    ) ? 1 : 0;
+
+                // -----------------------------------------------------------------
+                // 5) Group D - Pace Robustness Features
+                // -----------------------------------------------------------------
+
+                // 14. BreakVarianceScore
+                r.BreakVarianceScore = earlyStd10;
+
+                // 15. PaceVarianceComposite
+                r.PaceVarianceComposite =
+                      0.40 * earlyStd10
+                    + 0.30 * lateStd10
+                    + 0.30 * overallStd10;
+
+                // 16. PaceRobustnessScore
+                double depRobust = Math.Exp(-Math.Abs(r.PaceShapeDependencyScore));
+
+                r.PaceRobustnessScore =
+                      0.25 * earlyCons
+                    + 0.25 * lateCons
+                    + 0.20 * overallCons
+                    + 0.15 * chaosResilience
+                    + 0.15 * depRobust;
+
+                // -----------------------------------------------------------------
+                // 6) Group E - Style Identity / Cluster
+                // -----------------------------------------------------------------
+
+                // 17. SectionalSignatureCluster
+                r.SectionalSignatureCluster = AssignSectionalCluster(r);
+
+                // -----------------------------------------------------------------
+                // 7) Group F - Optional Elite Composite
+                // -----------------------------------------------------------------
+
+                // 18. CompositePaceEdgeScore
+                r.CompositePaceEdgeScore =
+                      0.20 * r.LeadHoldScore
+                    + 0.20 * r.SettleSwoopScore
+                    + 0.20 * r.PaceRobustnessScore
+                    + 0.15 * r.PaceConversionEfficiency
+                    + 0.15 * r.PressureConversionIndex
+                    + 0.10 * overallEma5;
+            }
+        }
+
+        private static int AssignSectionalCluster(Runner r)
+        {
+            // 0 = BalancedStrong
+            // 1 = EarlyController
+            // 2 = LateSwooper
+            // 3 = VolatileChaos
+            // 4 = WeakOnePaced
+            // 5 = MixedNeutral
+
+            if (r.PaceRobustnessScore &gt; 0.50 &amp;&amp;
+                Math.Abs(r.EarlyLateBalanceScore) &lt; 0.20 &amp;&amp;
+                r.CompositePaceEdgeScore &gt; 0.25)
+            {
+                return 0; // BalancedStrong
+            }
+
+            if (r.EarlyLateBalanceScore &gt; 0.40 &amp;&amp;
+                r.LeadHoldScore &gt; r.SettleSwoopScore)
+            {
+                return 1; // EarlyController
+            }
+
+            if (r.EarlyLateBalanceScore &lt; -0.40 &amp;&amp;
+                r.SettleSwoopScore &gt; r.LeadHoldScore)
+            {
+                return 2; // LateSwooper
+            }
+
+            if (r.PaceVarianceComposite &gt; 0.50 ||
+                r.PaceShapeDependencyScore &gt; 0.75)
+            {
+                return 3; // VolatileChaos
+            }
+
+            if (r.CompositePaceEdgeScore &lt; -0.25 &amp;&amp;
+                r.PaceRobustnessScore &lt; 0.00)
+            {
+                return 4; // WeakOnePaced
+            }
+
+            return 5; // MixedNeutral
+        }
+
+        private static double Nz(double value)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                return 0.0;
+
+            return value;
+        }
+
+        private static double Clamp(double x, double lo, double hi)
+        {
+            if (x &lt; lo) return lo;
+            if (x &gt; hi) return hi;
+            return x;
+        }
+
+        private static double SafeLog(double x)
+        {
+            return Math.Log(Math.Max(x, 1e-9));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // IMPORTANT
+    // ---------
+    // This stub is only here to make the module self-documenting in isolation.
+    // In your live codebase you should REMOVE this stub if Runner already exists.
+    //
+    // If your real Runner class already exists elsewhere, keep the module above
+    // and delete everything below this comment block.
+    // -------------------------------------------------------------------------
+    public class Runner
+    {
+        // ---------------------------
+        // Inputs expected upstream
+        // ---------------------------
+        public double EarlySpeedEMA5_RaceRel { get; set; }
+        public double LateSpeedEMA5_RaceRel { get; set; }
+        public double OverallSpeedEMA5_RaceRel { get; set; }
+
+        public double EarlySpeedConsistency_HistZ { get; set; }
+        public double LateSpeedConsistency_HistZ { get; set; }
+        public double OverallSpeedConsistency_HistZ { get; set; }
+
+        public double EarlySpeedStd10_HistZ { get; set; }
+        public double LateSpeedStd10_HistZ { get; set; }
+        public double OverallSpeedStd10_HistZ { get; set; }
+
+        public double LeadProbability_RaceRel { get; set; }
+        public double EarlyControlIndex_RaceRel { get; set; }
+        public double PacePressure_RaceRel { get; set; }
+        public double LeaderVulnerability_RaceRel { get; set; }
+        public double ChaosResilienceIndex_RaceRel { get; set; }
+
+        // ---------------------------
+        // Outputs from M25
+        // ---------------------------
+        public double EarlyLateBalanceScore { get; set; }
+        public double PaceSymmetryIndex { get; set; }
+        public double EnergyDistributionEntropy { get; set; }
+        public double EarlyEnergyShare { get; set; }
+        public double LateEnergyShare { get; set; }
+
+        public double LeadHoldScore { get; set; }
+        public double SettleSwoopScore { get; set; }
+        public double PaceShapeDependencyScore { get; set; }
+        public double PressureConversionIndex { get; set; }
+
+        public double EarlyToOverallConversion { get; set; }
+        public double LateToOverallConversion { get; set; }
+        public double PaceConversionEfficiency { get; set; }
+        public int OverRaceVulnerabilityFlag { get; set; }
+
+        public double BreakVarianceScore { get; set; }
+        public double PaceVarianceComposite { get; set; }
+        public double PaceRobustnessScore { get; set; }
+
+        public int SectionalSignatureCluster { get; set; }
+        public double CompositePaceEdgeScore { get; set; }
+    }
+}</code></pre>
+
+    <h2>Integration Guidance for Heath</h2>
+    <ul>
+      <li>Drop the module after the required upstream pace / shape modules are already populated.</li>
+      <li>Remove the <code>Runner</code> stub if the project already defines it elsewhere.</li>
+      <li>Map property names if the codebase uses slightly different suffix conventions.</li>
+      <li>Keep the deterministic cluster logic in v1; do not move to ML clustering until live distributions are validated.</li>
+    </ul>
+
+    <h2>Minimal Post-Integration Checks</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Check</th>
+          <th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Compile + property map audit</td><td>Most likely integration failure point is naming mismatch.</td></tr>
+        <tr><td>Run on 20–50 races</td><td>Quick smoke test before full backfill.</td></tr>
+        <tr><td>Null / NaN / Infinity audit</td><td>Ensure safe handling of missing upstream fields.</td></tr>
+        <tr><td>Distribution sanity</td><td>Check mean, std, p5, p95, drift by track and distance band.</td></tr>
+        <tr><td>Cluster mix review</td><td>Confirm SectionalSignatureCluster is not collapsing into one bucket.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Expected Highest-Value Outputs</h2>
+    <p><span class="good"><strong>Tier 1:</strong></span> PaceRobustnessScore, LeadHoldScore, SettleSwoopScore, PressureConversionIndex</p>
+    <p><span class="warn"><strong>Tier 2:</strong></span> PaceShapeDependencyScore, PaceConversionEfficiency, OverRaceVulnerabilityFlag, SectionalSignatureCluster</p>
+
+    <div class="footer">
+      Prepared for SkynetDogs / Heath integration. Module style: dark HTML implementation brief with full C# drop-in code and dependency notes.
+    </div>
+  </div>
+</body>
+</html>

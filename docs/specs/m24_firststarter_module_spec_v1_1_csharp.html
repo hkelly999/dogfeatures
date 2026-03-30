@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>M24 FirstStarter Module Spec v1.1 (C# Only)</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #232733;
+    --border: #2d3348; --text: #e2e4ed; --text2: #9ca0b0;
+    --accent: #6c8aff; --accent2: #4ecdc4; --warn: #ff6b6b;
+    --green: #4ecdc4; --orange: #ffb347; --purple: #b39ddb;
+    --pink: #f48fb1;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin: 28px 0 14px; }
+  h3 { font-size: 15px; margin: 22px 0 10px; }
+  .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; display:inline-block; margin-bottom:10px;}
+  .badge-context { background: rgba(179,157,219,0.15); color: var(--purple); }
+  .badge-behavior { background: rgba(255,179,71,0.15); color: var(--orange); }
+  .badge-ability { background: rgba(244,143,177,0.15); color: var(--pink); }
+  .badge-speed { background: rgba(78,205,196,0.15); color: var(--green); }
+  .badge-physics { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .badge-roadmap { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .muted { color: var(--text2); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 14px; }
+  .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .value { font-size: 24px; font-weight: 700; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(45,51,72,0.5); vertical-align: top; }
+  tr:hover td { background: rgba(108,138,255,0.04); }
+  code, pre { font-family: Consolas, 'Cascadia Code', monospace; }
+  pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12px; color: var(--text); }
+  ul { margin-left: 18px; }
+  .index a, a.doclink { color: var(--accent2); text-decoration: none; }
+  .index a:hover, a.doclink:hover { text-decoration: underline; }
+</style>
+</head><body><div class='container'><h1>M24 FirstStarter Module Spec v1.1 (C# Only)</h1><p class='subtitle'>Debutant handling with public vs PlusEV split in Heath-style format</p>
+    <div class='card'><span class='badge badge-context'>Module Spec</span><h2>Objective</h2><p>Create a clean first-starter module that explicitly distinguishes public / Topaz-derivable debutant features from PlusEV-only proprietary features, preserving attribution discipline.</p></div>
+    <div class='card'><h2>Feature Inventory</h2><table><thead><tr><th>Feature</th><th>Definition / Intent</th></tr></thead><tbody><tr><td><code>TrainerFirstStarterWinRate</code></td><td>Trainer strike rate with debutants.</td></tr><tr><td><code>TrainerFirstStarterPlaceRate</code></td><td>Trainer placing rate with debutants.</td></tr><tr><td><code>TrainerDebutFrequency</code></td><td>How often trainer debuts runners.</td></tr><tr><td><code>SireDebutWinRate</code></td><td>Public pedigree-based debut win proxy.</td></tr><tr><td><code>DamDebutWinRate</code></td><td>Public pedigree-based debut place/win proxy.</td></tr><tr><td><code>KennelDebutActivity</code></td><td>Activity level of kennel with debutants.</td></tr><tr><td><code>DebutConfidence_Public</code></td><td>Composite public-data debut confidence.</td></tr><tr><td><code>DebutConfidence_PlusEV</code></td><td>Composite PlusEV-enhanced debut confidence.</td></tr></tbody></table></div>
+    <div class='card'><h2>Data Sources</h2><ul><li>Trainer history</li><li>pedigree / breeding fields if publicly available</li><li>debutant history</li><li>optional PlusEV trial data</li></ul></div>
+    <div class='card'><h2>Features.cs Pipeline Placement</h2><p>Compute this module after: <strong>trainer and pedigree historical aggregates before model assembly</strong>.</p></div>
+    <div class='card'><h2>C# Implementation Pattern</h2><pre>public static void ComputeM24FirstStarter(RunnerRow r)
+{
+    r.DebutConfidence_Public =
+        0.40 * r.TrainerFirstStarterWinRate +
+        0.25 * r.TrainerFirstStarterPlaceRate +
+        0.20 * r.SireDebutWinRate +
+        0.15 * r.KennelDebutActivity;
+
+    // PlusEV extension only when proprietary trial data exists
+}</pre>
+<pre>private static double Sigmoid(double x)
+    => 1.0 / (1.0 + Math.Exp(-x));
+
+private static double Clamp01(double x)
+    => Math.Max(0.0, Math.Min(1.0, x));
+
+private static double Normalise01(double x, IEnumerable&lt;double&gt; values)
+{
+    var min = values.Min();
+    var max = values.Max();
+    if (max - min &lt;= 1e-12) return 0.5;
+    return (x - min) / (max - min);
+}</pre></div>
+    <div class='card'><h2>Validation</h2><ul><li>Public debut confidence should still separate weak vs strong first starters.</li><li>PlusEV-enhanced confidence should be tracked separately for attribution.</li></ul></div>
+    
+        <div class='card'>
+          <h2>Public vs PlusEV Classification</h2>
+          <div class='grid'>
+            <div class='kpi'><div class='label'>Public / Topaz Derivable</div><div class='muted'><ul><li>Trainer first-starter strike / place rates</li><li>Trainer debut frequency</li><li>Sire / dam debut performance aggregates where public pedigree exists</li><li>Kennel activity and public historical debut metrics</li></ul></div></div>
+            <div class='kpi'><div class='label'>PlusEV Only / Hybrid</div><div class='muted'><ul><li>Trial sectional speed</li><li>Trial early-break measures</li><li>Trial improvement curves</li><li>Private workout / proprietary pre-debut indicators</li></ul></div></div>
+          </div>
+        </div>
+        
+    </div></body></html>

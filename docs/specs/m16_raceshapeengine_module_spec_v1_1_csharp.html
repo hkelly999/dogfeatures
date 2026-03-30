@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkynetDogs M16 RaceShapeEngine Module Spec v1.1</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181b23;
+    --surface2: #1e2230;
+    --border: #2a2e3b;
+    --text: #e0e4ee;
+    --text-dim: #8891a5;
+    --accent-blue: #4a9eff;
+    --accent-cyan: #22d3ee;
+    --accent-green: #34d399;
+    --accent-amber: #fbbf24;
+    --accent-rose: #fb7185;
+    --accent-violet: #a78bfa;
+    --accent-orange: #fb923c;
+    --accent-lime: #a3e635;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    line-height: 1.55;
+    padding: 32px;
+  }
+  .container { max-width: 1380px; margin: 0 auto; }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 14px; }
+  h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  p { font-size: 13px; color: var(--text); }
+  .subtitle { color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
+  .stats-bar { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    min-width: 130px;
+  }
+  .stat .value { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px; }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .badge-module { background: rgba(74,158,255,0.14); color: var(--accent-blue); }
+  .badge-role { background: rgba(163,230,53,0.14); color: var(--accent-lime); }
+  .badge-maths { background: rgba(251,191,36,0.14); color: var(--accent-amber); }
+  .badge-code { background: rgba(167,139,250,0.14); color: var(--accent-violet); }
+  .badge-pipeline { background: rgba(34,211,238,0.14); color: var(--accent-cyan); }
+  .badge-validate { background: rgba(52,211,153,0.14); color: var(--accent-green); }
+  .desc { color: var(--text-dim); font-size: 12px; }
+  .callout {
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px;
+    border: 1px solid;
+    margin-top: 12px;
+  }
+  .callout-info { background: rgba(74,158,255,0.08); border-color: rgba(74,158,255,0.22); color: var(--accent-blue); }
+  .callout-success { background: rgba(52,211,153,0.08); border-color: rgba(52,211,153,0.24); color: var(--accent-green); }
+  .callout-warn { background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.24); color: var(--accent-amber); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th {
+    text-align: left;
+    padding: 9px 12px;
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    border-bottom: 2px solid var(--border);
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .mono, code, pre {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+  code {
+    background: rgba(74,158,255,0.10);
+    color: var(--accent-blue);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+  pre {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  ul { padding-left: 18px; }
+  li { margin: 6px 0; color: var(--text); font-size: 13px; }
+  .feature-chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .footer-note { color: var(--text-dim); font-size: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>SkynetDogs M16 RaceShapeEngine</h1>
+  <p class="subtitle">Implementation-ready module spec · v1.1-compatible · C# only · deterministic race-group feature engineering</p>
+
+  <div class="stats-bar">
+    <div class="stat"><div class="value" style="color:var(--accent-blue)">M16</div><div class="label">Module ID</div></div>
+    <div class="stat"><div class="value" style="color:var(--accent-amber)">10</div><div class="label">Proposed Features</div></div>
+    <div class="stat"><div class="value" style="color:var(--accent-green)">Context</div><div class="label">Primary Specialist</div></div>
+    <div class="stat"><div class="value" style="color:var(--accent-cyan)">C#</div><div class="label">Implementation</div></div>
+    <div class="stat"><div class="value" style="color:var(--accent-lime)">Pre-T1</div><div class="label">Pipeline Position</div></div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span class="badge badge-module">Module Purpose</span>
+      <h2>Role in the v1.1 Architecture</h2>
+    </div>
+    <p>M16 RaceShapeEngine extends the current v1.1 system by adding a deterministic, runner-level approximation of how the race is likely to unfold into the first turn and early settling phase. It is designed to sit naturally on top of the existing v1.1 speed, physics, and microdynamics stack without changing the 13-model architecture or reintroducing T2 compression.</p>
+    <div class="callout callout-info">M16 should be treated as a <strong>feature module</strong>, not a simulation service and not a trained sub-model. It should be computed inside the existing <code>Features.cs</code> pipeline using race-group deterministic logic.</div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="section-header">
+        <span class="badge badge-role">Destinations</span>
+        <h2>Where M16 Belongs</h2>
+      </div>
+      <ul>
+        <li><strong>Primary destination:</strong> Context specialist</li>
+        <li><strong>Secondary optional influence:</strong> selected race-level summaries may later be considered for T3 if justified</li>
+        <li><strong>Not required in Base model initially</strong></li>
+        <li><strong>Do not create a separate RaceShape model layer</strong></li>
+      </ul>
+      <p class="footer-note">This preserves the v1.1 philosophy: stronger structural features, not more ensemble depth.</p>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="badge badge-pipeline">Dependencies</span>
+        <h2>Upstream Inputs Required</h2>
+      </div>
+      <ul>
+        <li><code>M1 EarlySpeed</code></li>
+        <li><code>M8 RaceMicrodynamics</code></li>
+        <li><code>M13 TrackPhysics</code></li>
+        <li><code>M14 BoxDynamics</code></li>
+        <li><code>M15 PhysicsInteractions</code></li>
+        <li>race grouping keys, box assignments, field size</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span class="badge badge-module">Feature Set</span>
+      <h2>Proposed M16 Features</h2>
+    </div>
+    <div class="feature-chip-wrap" style="margin-bottom:14px;">
+      <span class="chip">LeadProbability</span>
+      <span class="chip">Top2EarlyProbability</span>
+      <span class="chip">FirstTurnPositionScore</span>
+      <span class="chip">ClearRunProbability</span>
+      <span class="chip">CrowdingExposureScore</span>
+      <span class="chip">CollisionRiskScore</span>
+      <span class="chip">RaceShapeEntropy</span>
+      <span class="chip">LeaderVulnerabilityScore</span>
+      <span class="chip">PressureCollapseRisk</span>
+      <span class="chip">ExpectedSettlingRank</span>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Feature</th><th>Type</th><th>Normalization</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>LeadProbability</code></td><td>continuous</td><td>raw</td><td>Normalized probability this dog controls the earliest phase of the race.</td></tr>
+        <tr><td><code>Top2EarlyProbability</code></td><td>continuous</td><td>raw</td><td>Probability of being one of the first two early runners.</td></tr>
+        <tr><td><code>FirstTurnPositionScore</code></td><td>continuous</td><td>race-rel</td><td>Runner-level projection of relative first-turn position quality.</td></tr>
+        <tr><td><code>ClearRunProbability</code></td><td>continuous</td><td>raw</td><td>Likelihood of getting through the first turn without major pressure.</td></tr>
+        <tr><td><code>CrowdingExposureScore</code></td><td>continuous</td><td>race-rel</td><td>Expected exposure to traffic density given box, pace stack, and shape.</td></tr>
+        <tr><td><code>CollisionRiskScore</code></td><td>continuous</td><td>race-rel</td><td>Expected first-turn contact/congestion risk.</td></tr>
+        <tr><td><code>RaceShapeEntropy</code></td><td>continuous</td><td>raw</td><td>Race-level unpredictability of the early shape; same for all runners in a race.</td></tr>
+        <tr><td><code>LeaderVulnerabilityScore</code></td><td>continuous</td><td>race-rel</td><td>How fragile the likely leader profile is once race pressure is considered.</td></tr>
+        <tr><td><code>PressureCollapseRisk</code></td><td>continuous</td><td>race-rel</td><td>Risk that early intent is neutralized by stacked pressure.</td></tr>
+        <tr><td><code>ExpectedSettlingRank</code></td><td>continuous</td><td>raw</td><td>Expected relative settling position out of the first turn.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span class="badge badge-maths">Maths</span>
+      <h2>Deterministic Computation Framework</h2>
+    </div>
+    <h3>1. Lead score</h3>
+    <p>Construct a runner-level deterministic early-control score using existing v1.1 features:</p>
+    <pre>LeadScore_i = w1 * z(EarlySpeedEMA3_i)
+            + w2 * z(EarlyControlIndex_i)
+            + w3 * z(BoxClearanceProbability_i)
+            + w4 * z(EarlySpeedBoxAlignment_i)
+            - w5 * z(EarlySpeedPressurePenalty_i)
+            - w6 * z(CrowdingExposureBase_i)</pre>
+
+    <h3>2. Lead probability</h3>
+    <p>Convert race-group lead scores into a normalized probability:</p>
+    <pre>LeadProbability_i = exp(LeadScore_i - maxLeadScoreInRace) / Σ_j exp(LeadScore_j - maxLeadScoreInRace)</pre>
+
+    <h3>3. Top-2 early probability</h3>
+    <p>Simple deterministic approximation:</p>
+    <pre>Top2EarlyProbability_i = clamp(LeadProbability_i + alpha * RelativeSpeedPercentile_i, 0, 1)</pre>
+
+    <h3>4. Race shape entropy</h3>
+    <pre>RaceShapeEntropy = -Σ_i LeadProbability_i * log(LeadProbability_i + eps)</pre>
+
+    <h3>5. Crowding exposure</h3>
+    <pre>CrowdingExposureScore_i = sigmoid(
+      a1 * PacePressure
+    + a2 * (1 - CrowdingIndex)
+    + a3 * InsideSqueezeRisk_i
+    + a4 * OutsideSweepRisk_i
+    + a5 * VulnerabilityIndex_i)
+    </pre>
+
+    <h3>6. Clear run probability</h3>
+    <pre>ClearRunProbability_i = 1 - sigmoid(
+      b1 * CrowdingExposureScore_i
+    + b2 * CollisionRiskScore_i
+    + b3 * PressureCollapseRisk_i)
+    </pre>
+
+    <div class="callout callout-success">Initial implementation should favor <strong>stable deterministic weights</strong> and calibrated transforms over overfitted complexity. The point is to add structural information to v1.1, not to sneak in a second model inside the feature pipeline.</div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span class="badge badge-code">C# Pattern</span>
+      <h2>Recommended Features.cs Implementation Style</h2>
+    </div>
+    <p>Heath requested <strong>C# only</strong>. The implementation below matches the current pipeline philosophy: race-group deterministic computation, reusable helper methods, and no Python dependency.</p>
+    <pre>public static void ComputeM16RaceShapeEngine(List&lt;RunnerFeatures&gt; runners)
+{
+    if (runners == null || runners.Count == 0)
+        return;
+
+    // 1. Build deterministic lead scores
+    foreach (var r in runners)
+    {
+        var early = r.EarlySpeedEMA3_RaceRel;
+        var control = r.EarlyControlIndex_RaceRel;
+        var clearance = r.BoxClearanceProbability_Raw;
+        var alignment = r.EarlySpeedBoxAlignment_RaceRel;
+        var pressurePenalty = r.EarlySpeedPressurePenalty_Raw;
+        var squeeze = r.InsideSqueezeRisk_Raw + r.OutsideSweepRisk_Raw;
+
+        r.M16_LeadScore_Raw =
+              0.34 * early
+            + 0.26 * control
+            + 0.18 * clearance
+            + 0.12 * alignment
+            - 0.06 * pressurePenalty
+            - 0.04 * squeeze;
+    }
+
+    // 2. Normalize to lead probabilities via softmax
+    var maxLead = runners.Max(x =&gt; x.M16_LeadScore_Raw);
+    double denom = 0.0;
+
+    foreach (var r in runners)
+    {
+        r.M16_LeadProbability_Raw = Math.Exp(r.M16_LeadScore_Raw - maxLead);
+        denom += r.M16_LeadProbability_Raw;
+    }
+
+    if (denom &gt; 0)
+    {
+        foreach (var r in runners)
+            r.M16_LeadProbability_Raw /= denom;
+    }
+
+    // 3. Race-level entropy
+    double entropy = 0.0;
+    foreach (var r in runners)
+    {
+        var p = Math.Max(r.M16_LeadProbability_Raw, 1e-12);
+        entropy += -p * Math.Log(p);
+    }
+
+    // 4. Runner-level shape features
+    foreach (var r in runners)
+    {
+        r.M16_RaceShapeEntropy_Raw = entropy;
+
+        r.M16_CrowdingExposureScore_Raw = Sigmoid(
+              0.80 * r.PacePressure_Raw
+            + 0.60 * (1.0 - r.CrowdingIndex_Raw)
+            + 0.40 * r.InsideSqueezeRisk_Raw
+            + 0.40 * r.OutsideSweepRisk_Raw
+            + 0.35 * r.VulnerabilityIndex_Raw);
+
+        r.M16_CollisionRiskScore_Raw = Sigmoid(
+              0.55 * r.M16_CrowdingExposureScore_Raw
+            + 0.35 * r.PacePressureIntensity_Raw
+            + 0.25 * r.TurnSeverity_Raw);
+
+        r.M16_PressureCollapseRisk_Raw = Sigmoid(
+              0.50 * r.EarlySpeedPressurePenalty_Raw
+            + 0.35 * r.M16_CrowdingExposureScore_Raw
+            + 0.25 * entropy);
+
+        r.M16_ClearRunProbability_Raw = 1.0 - Sigmoid(
+              0.65 * r.M16_CollisionRiskScore_Raw
+            + 0.50 * r.M16_PressureCollapseRisk_Raw);
+
+        r.M16_LeaderVulnerabilityScore_Raw = Sigmoid(
+              0.50 * r.M16_PressureCollapseRisk_Raw
+            + 0.35 * r.M16_CrowdingExposureScore_Raw
+            - 0.30 * r.M16_LeadProbability_Raw);
+
+        r.M16_Top2EarlyProbability_Raw = Math.Clamp(
+            r.M16_LeadProbability_Raw + 0.35 * r.EarlyRankPercentile_Raw,
+            0.0,
+            1.0);
+    }
+
+    // 5. Expected settling rank from descending lead score
+    var ordered = runners.OrderByDescending(x =&gt; x.M16_LeadScore_Raw).ToList();
+    for (int i = 0; i &lt; ordered.Count; i++)
+        ordered[i].M16_ExpectedSettlingRank_Raw = i + 1;
+
+    // 6. Race-relative normalization where appropriate
+    RaceRelativeNormalize(runners, x =&gt; x.M16_CrowdingExposureScore_Raw, (r, v) =&gt; r.M16_CrowdingExposureScore_RaceRel = v);
+    RaceRelativeNormalize(runners, x =&gt; x.M16_CollisionRiskScore_Raw,  (r, v) =&gt; r.M16_CollisionRiskScore_RaceRel = v);
+    RaceRelativeNormalize(runners, x =&gt; x.M16_LeaderVulnerabilityScore_Raw, (r, v) =&gt; r.M16_LeaderVulnerabilityScore_RaceRel = v);
+    RaceRelativeNormalize(runners, x =&gt; x.M16_PressureCollapseRisk_Raw, (r, v) =&gt; r.M16_PressureCollapseRisk_RaceRel = v);
+
+    // 7. First-turn position score (derived summary)
+    foreach (var r in runners)
+    {
+        r.M16_FirstTurnPositionScore_RaceRel =
+              0.45 * r.M16_LeadProbability_Raw
+            + 0.30 * r.M16_ClearRunProbability_Raw
+            - 0.25 * r.M16_CollisionRiskScore_RaceRel;
+    }
+}
+
+private static double Sigmoid(double x)
+{
+    return 1.0 / (1.0 + Math.Exp(-x));
+}</pre>
+    <p class="footer-note">Naming can be adjusted to match Heath’s exact field/property conventions. The key requirement is deterministic race-group computation inside the existing C# feature pipeline.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span class="badge badge-pipeline">Pipeline</span>
+      <h2>Placement in Features.cs Build Order</h2>
+    </div>
+    <pre>Heath Ratings
+→ M1 EarlySpeed
+→ M2 LateSpeed
+→ M3 OverallSpeed
+→ M10(mu)
+→ M13 TrackPhysics
+→ M14 BoxDynamics
+→ M4 BehaviourProfiles
+→ M5 ScaledSeverity
+→ M6 SwitchIntent
+→ M7 TrajectoryRegime
+→ M8 RaceMicrodynamics
+→ M9 Overvaluation
+→ M10(sigma)
+→ M15 PhysicsInteractions
+→ M16 RaceShapeEngine   ← NEW
+→ Routing
+→ T1 inference
+→ deterministic rank features
+→ T3</pre>
+    <div class="callout callout-warn">M16 must be computed <strong>before model inference</strong>, because it is a standard feature module that feeds the Context specialist. It should not depend on T1 logits.</div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="section-header">
+        <span class="badge badge-validate">Validation</span>
+        <h2>Validation Tests</h2>
+      </div>
+      <ul>
+        <li><strong>LeadProbability</strong> should correlate with actual early leader / first-split rank proxies</li>
+        <li><strong>RaceShapeEntropy</strong> should be higher in chaotic, compressed early-speed races</li>
+        <li><strong>ClearRunProbability</strong> should be lower in short-runup, sharp-turn, stacked fields</li>
+        <li><strong>PressureCollapseRisk</strong> should interact with fast-but-fragile dogs</li>
+        <li>Context specialist AUC/logloss should improve incrementally when M16 is added</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="badge badge-validate">Rollout</span>
+        <h2>Recommended Rollout Sequence</h2>
+      </div>
+      <ul>
+        <li>Implement all M16 fields in <code>RunnerFeatures</code></li>
+        <li>Add <code>ComputeM16RaceShapeEngine()</code> into the deterministic feature build pipeline</li>
+        <li>Train <strong>Context specialist only</strong> with M16 first</li>
+        <li>Measure isolated lift before exposing any M16 summaries elsewhere</li>
+        <li>Only after validation, consider whether any race-level summary belongs in T3</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span class="badge badge-module">Summary</span>
+      <h2>Final Guidance for Heath</h2>
+    </div>
+    <p>M16 is the correct first post-v1.1 module because it adds the largest missing structural signal: <strong>how the race is likely to unfold before the first turn</strong>. It is deliberately designed to fit Heath’s current architecture, coding environment, and document style. The implementation should remain deterministic, race-group based, and C# native.</p>
+    <div class="callout callout-success">After M16, the clean next sequence is <strong>M17 ChaosInterference</strong>, then <strong>M19 OpponentStrength</strong>, then <strong>M18 FatigueRecovery</strong>.</div>
+  </div>
+</div>
+</body>
+</html>

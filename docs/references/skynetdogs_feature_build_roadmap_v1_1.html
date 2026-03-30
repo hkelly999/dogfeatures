@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkynetDogs Feature Build Roadmap</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #181b23; --surface2: #1e2230; --border: #2a2e3b;
+    --text: #e0e4ee; --text-dim: #8891a5; --accent-blue: #4a9eff; --accent-cyan: #22d3ee;
+    --accent-green: #34d399; --accent-amber: #fbbf24; --accent-rose: #fb7185;
+    --accent-violet: #a78bfa; --accent-orange: #fb923c; --accent-red: #ef4444; --accent-lime: #a3e635;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; line-height: 1.5; padding: 32px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 14px; }
+  h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .subtitle { color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
+  .page-tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 2px solid var(--border); }
+  .page-tab { padding: 10px 24px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; background: transparent; color: var(--text-dim); position: relative; bottom: -2px; }
+  .page-tab.active { color: var(--accent-blue); background: var(--surface); border-color: var(--border); border-bottom: 2px solid var(--surface); }
+  .page-content { display: none; }
+  .page-content.active { display: block; }
+  .stats-bar { display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; min-width: 140px; }
+  .stat-value { font-size: 24px; font-weight: 700; }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: .8px; color: var(--text-dim); margin-top: 3px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; margin-bottom: 18px; }
+  .callout { border-radius: 10px; padding: 14px 16px; font-size: 13px; margin-bottom: 14px; }
+  .info { background: rgba(74,158,255,0.08); border: 1px solid rgba(74,158,255,0.25); }
+  .success { background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.25); }
+  .warn { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.25); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; padding: 3px 9px; border-radius: 999px; }
+  .pill-blue { background: rgba(74,158,255,.15); color: var(--accent-blue); }
+  .pill-green { background: rgba(52,211,153,.15); color: var(--accent-green); }
+  .pill-amber { background: rgba(251,191,36,.15); color: var(--accent-amber); }
+  .pill-violet { background: rgba(167,139,250,.15); color: var(--accent-violet); }
+  .pill-rose { background: rgba(251,113,133,.15); color: var(--accent-rose); }
+  .pill-cyan { background: rgba(34,211,238,.15); color: var(--accent-cyan); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 8px 12px; color: var(--text-dim); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  code { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 11px; background: rgba(74,158,255,0.08); color: var(--accent-blue); padding: 1px 5px; border-radius: 4px; }
+  ul { padding-left: 18px; }
+  li { margin: 6px 0; }
+  .module { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  .module-h { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--surface2); }
+  .module-b { padding: 16px 18px 18px; background: var(--surface); }
+  .small { font-size: 12px; color: var(--text-dim); }
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
+  .feature-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 10px; }
+  .feature { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 12px; }
+  .tag { display:inline-block; font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; margin-left:6px; }
+  .public { background: rgba(52,211,153,.12); color: var(--accent-green); }
+  .hybrid { background: rgba(251,191,36,.12); color: var(--accent-amber); }
+  .plusev { background: rgba(251,113,133,.12); color: var(--accent-rose); }
+  .footer { margin-top: 26px; color: var(--text-dim); font-size: 11px; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } body { padding: 18px; } }
+</style>
+</head>
+<body>
+<h1>SkynetDogs Feature Build Roadmap</h1>
+<p class="subtitle">v1.1-consistent implementation manual · scripts + data sources + maths · styled to match the SkynetDogs docs set</p>
+
+<div class="page-tabs">
+  <div class="page-tab active" onclick="showTab('overview', event)">Overview</div>
+  <div class="page-tab" onclick="showTab('modules', event)">Next Modules</div>
+  <div class="page-tab" onclick="showTab('pipeline', event)">Pipelines & Scripts</div>
+  <div class="page-tab" onclick="showTab('sources', event)">Data Sources</div>
+</div>
+
+<div id="tab-overview" class="page-content active">
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-value" style="color:var(--accent-blue)">13</div><div class="stat-label">Locked Models</div></div>
+    <div class="stat"><div class="stat-value" style="color:var(--accent-lime)">112</div><div class="stat-label">Current Features</div></div>
+    <div class="stat"><div class="stat-value" style="color:var(--accent-amber)">8</div><div class="stat-label">Next Modules</div></div>
+    <div class="stat"><div class="stat-value" style="color:var(--accent-green)">100+</div><div class="stat-label">Potential New Features</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Implementation Guardrails</h2>
+    <div class="callout success"><strong>Keep fixed:</strong> v1.1 layered architecture, T1 base + T1 specialists, deterministic rank generation, T3 final aggregator.</div>
+    <div class="callout warn"><strong>Do not reintroduce:</strong> T2 metas, extra ensemble layers, duplicated signals that merely restate M1–M15.</div>
+    <div class="callout info"><strong>Extend only through:</strong> new feature modules, richer domain features, optional routing/context summaries at T3.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Build Priority</h2>
+      <table>
+        <thead><tr><th>Wave</th><th>Modules</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Wave 1</td><td>M16, M17, M19, M18</td><td>Fastest likely uplift inside existing Context / Uncertainty framework</td></tr>
+          <tr><td>Wave 2</td><td>M20, M21, M22</td><td>Adds style, execution and transferability context</td></tr>
+          <tr><td>Wave 3</td><td>M23 + Weather</td><td>More advanced latent/process modelling, then environment</td></tr>
+          <tr><td>Wave 4</td><td>First Starter + PlusEV</td><td>Separate public vs proprietary attribution cleanly</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Source Classification Rule</h2>
+      <ul>
+        <li><span class="tag public">PUBLIC</span> Derivable from Topaz/public form + sectionals + track metadata.</li>
+        <li><span class="tag hybrid">HYBRID</span> Public baseline plus optional richer proprietary enhancement.</li>
+        <li><span class="tag plusev">PLUSEV</span> Requires proprietary PlusEV-only fields and must be held back for attribution.</li>
+      </ul>
+      <p class="small" style="margin-top:8px">This rule should be applied feature-by-feature, not just module-by-module. Example: a First Starter module can contain both public and PlusEV-only features.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>First Starter Module — classification decision</h2>
+    <p class="small" style="margin-bottom:10px">Heath specifically asked that modules like First Starter be remembered and classified correctly.</p>
+    <table>
+      <thead><tr><th>Feature Family</th><th>Classification</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td>Trainer first-starter strike rates / debut prep history</td><td><span class="tag public">PUBLIC</span></td><td>Derivable from public historical runner and trainer records.</td></tr>
+        <tr><td>Sire / dam debut impact, litter debut priors</td><td><span class="tag public">PUBLIC</span></td><td>Can be built from public breeding + debut history if available in Topaz/public data.</td></tr>
+        <tr><td>Trial summary features from public trial results</td><td><span class="tag hybrid">HYBRID</span></td><td>Public if trials are accessible; stronger if proprietary trial timing detail exists.</td></tr>
+        <tr><td>Private kennel prep / jumpout telemetry / bespoke tracking</td><td><span class="tag plusev">PLUSEV</span></td><td>Requires proprietary or private pre-race information.</td></tr>
+        <tr><td>Fine-grained launch metrics unavailable publicly</td><td><span class="tag plusev">PLUSEV</span></td><td>Must be isolated for clean attribution.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="tab-modules" class="page-content">
+  <div class="module">
+    <div class="module-h"><h3>M16 — RaceShapeEngine <span class="pill pill-violet">Context</span></h3><span class="small">Primary destination: Context specialist</span></div>
+    <div class="module-b">
+      <div class="callout info">Purpose: explicitly estimate how the race unfolds to first turn and settling phase, beyond static M8 / M15 proxies.</div>
+      <p><strong>Core maths</strong></p>
+      <p class="small">Pairwise early-beat probability:</p>
+      <p><code>P(i&gt;j early) = sigmoid(a*(ES_i-ES_j) + b*(ECI_i-ECI_j) + c*(BoxClr_i-BoxClr_j))</code></p>
+      <p class="small">Lead probability is the product of pairwise wins, renormalized within race. Race entropy is <code>-Σ p log p</code>.</p>
+      <div class="feature-list">
+        <div class="feature">LeadProbability <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Top2EarlyProbability <span class="tag public">PUBLIC</span></div>
+        <div class="feature">FirstTurnCrowdingProb <span class="tag public">PUBLIC</span></div>
+        <div class="feature">CollisionRiskProb <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ClearRunProbability <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ExpectedSettlingRank <span class="tag public">PUBLIC</span></div>
+        <div class="feature">RaceShapeEntropy <span class="tag public">PUBLIC</span></div>
+        <div class="feature">LeaderVulnerability <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <div class="module-h"><h3>M17 — ChaosInterference <span class="pill pill-amber">Context / Uncertainty</span></h3><span class="small">Primary destination: Context specialist</span></div>
+    <div class="module-b">
+      <div class="callout info">Purpose: convert generic crowding into dog-specific clean-vs-chaos resilience.</div>
+      <p><strong>Core maths</strong></p>
+      <p><code>ChaosResilienceIndex = mean(Performance | chaos=1) - mean(Performance | chaos=0)</code></p>
+      <p><code>CrowdingCollapseRate = count(severity_z ≥ t in chaos races) / count(chaos races)</code></p>
+      <div class="feature-list">
+        <div class="feature">CleanRacePerformance <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ChaosRacePerformance <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ChaosResilienceIndex <span class="tag public">PUBLIC</span></div>
+        <div class="feature">InterferencePenaltySensitivity <span class="tag public">PUBLIC</span></div>
+        <div class="feature">TrafficToleranceScore <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ChaosVolatilityGap <span class="tag public">PUBLIC</span></div>
+        <div class="feature">CrowdingCollapseRate <span class="tag public">PUBLIC</span></div>
+        <div class="feature">PressureRobustness <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <div class="module-h"><h3>M18 — FatigueRecovery <span class="pill pill-amber">Context / Behaviour</span></h3><span class="small">Primary destination: Context specialist</span></div>
+    <div class="module-b">
+      <div class="callout info">Purpose: add physiology-like time dynamics beyond DaysBreakRating and StartsLast90Days.</div>
+      <p><strong>Core maths</strong></p>
+      <p><code>Workload = Σ exp(-λ * days_ago_k)</code></p>
+      <p><code>FatigueRiskIndex = sigmoid(a*Workload + b*PeakEffortCarryover + c*SevereFailureRateLast10 - d*days_since_last_run)</code></p>
+      <div class="feature-list">
+        <div class="feature">FatigueRiskIndex <span class="tag public">PUBLIC</span></div>
+        <div class="feature">RecoveryHalfLifeEstimate <span class="tag public">PUBLIC</span></div>
+        <div class="feature">OptimalRestWindowScore <span class="tag public">PUBLIC</span></div>
+        <div class="feature">PeakEffortCarryover <span class="tag public">PUBLIC</span></div>
+        <div class="feature">CompressedSchedulePenalty <span class="tag public">PUBLIC</span></div>
+        <div class="feature">FreshnessUpsideScore <span class="tag public">PUBLIC</span></div>
+        <div class="feature">RepeatPeakFailureFlag <span class="tag public">PUBLIC</span></div>
+        <div class="feature">RestMismatchPenalty <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <div class="module-h"><h3>M19 — OpponentStrength <span class="pill pill-rose">Ability / Uncertainty</span></h3><span class="small">Primary destination: Uncertainty specialist</span></div>
+    <div class="module-b">
+      <div class="callout info">Purpose: convert TrueSkill into explicit field composition and class-relief context.</div>
+      <p><code>FieldStrengthMean_i = mean(ts_mu_j for j != i)</code></p>
+      <p><code>RelativeAbilityGap = ts_mu_i - FieldStrengthMean_i</code></p>
+      <div class="feature-list">
+        <div class="feature">FieldStrengthMean <span class="tag public">PUBLIC</span></div>
+        <div class="feature">FieldStrengthStd <span class="tag public">PUBLIC</span></div>
+        <div class="feature">FieldTopHeaviness <span class="tag public">PUBLIC</span></div>
+        <div class="feature">OpponentMuMean <span class="tag public">PUBLIC</span></div>
+        <div class="feature">OpponentMuMax <span class="tag public">PUBLIC</span></div>
+        <div class="feature">RelativeAbilityGap <span class="tag public">PUBLIC</span></div>
+        <div class="feature">StrengthOfSchedule <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ClassReliefScore <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <div class="module-h"><h3>M20 — RoleArchetypes <span class="pill pill-amber">Behaviour</span></h3><span class="small">Primary destination: Behaviour specialist</span></div>
+    <div class="module-b">
+      <p class="small">Rule-based identities built from M1, M2, M15, M4, M5 and M8.</p>
+      <div class="feature-list">
+        <div class="feature">Archetype_EarlyLeader <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Archetype_PressureLeader <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Archetype_BreakAndFade <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Archetype_MidfieldStalker <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Archetype_LateCloser <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Archetype_WideProjector <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Archetype_RailSensitive <span class="tag public">PUBLIC</span></div>
+        <div class="feature">RunStyleEntropy <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <div class="module-h"><h3>M21 — ExecutionDelta <span class="pill pill-violet">Context</span></h3><span class="small">Primary destination: Context specialist</span></div>
+    <div class="module-b">
+      <p><code>ExecutionDeltaEarly = ActualEarlyRankProxy - ExpectedEarlyRank</code></p>
+      <div class="feature-list">
+        <div class="feature">ExpectedEarlyRank <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ActualEarlyRankProxy <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ExecutionDeltaEarly <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ExecutionDeltaLate <span class="tag public">PUBLIC</span></div>
+        <div class="feature">PressureCostEstimate <span class="tag public">PUBLIC</span></div>
+        <div class="feature">InterferenceCostEstimate <span class="tag public">PUBLIC</span></div>
+        <div class="feature">PathEfficiencyScore <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <div class="module-h"><h3>M22 — TrackTransferability <span class="pill pill-violet">Context</span></h3><span class="small">Primary destination: Context specialist</span></div>
+    <div class="module-b">
+      <p><code>Similarity(T,h) = weighted distance over [RunToFirstTurn, RunupRatio, TurnSeverity, IsStraightTrack]</code></p>
+      <div class="feature-list">
+        <div class="feature">TrackSimilarityScore <span class="tag public">PUBLIC</span></div>
+        <div class="feature">GeometryCompatibilityScore <span class="tag public">PUBLIC</span></div>
+        <div class="feature">TrackAdaptabilityIndex <span class="tag public">PUBLIC</span></div>
+        <div class="feature">StateTransferScore <span class="tag public">PUBLIC</span></div>
+        <div class="feature">TrackNoveltyPenalty <span class="tag public">PUBLIC</span></div>
+        <div class="feature">GeometryWinRateDelta <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="module">
+    <div class="module-h"><h3>M23 — PaceStateLatent <span class="pill pill-cyan">Speed / Context</span></h3><span class="small">Primary destination: LateSpeed + Context specialists</span></div>
+    <div class="module-b">
+      <p><code>S_early = z(EarlySpeedEMA3) + z(EarlyControlIndex)</code></p>
+      <p><code>S_close = z(LateSpeedEMA3) - z(EarlySpeedEMA3)</code></p>
+      <p class="small">Convert state scores to probabilities using softmax, then replace later with full HSMM if warranted.</p>
+      <div class="feature-list">
+        <div class="feature">Prob_EarlyBurst <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Prob_Cruise <span class="tag public">PUBLIC</span></div>
+        <div class="feature">Prob_Close <span class="tag public">PUBLIC</span></div>
+        <div class="feature">PaceStateEntropy <span class="tag public">PUBLIC</span></div>
+        <div class="feature">ExpectedStateDuration <span class="tag public">PUBLIC</span></div>
+        <div class="feature">TransitionInstability <span class="tag public">PUBLIC</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-pipeline" class="page-content">
+  <div class="card">
+    <h2>Canonical Build Order</h2>
+    <p class="small">Keep current v1.1 order intact, then append new modules.</p>
+    <p class="mono">Heath → M1 → M2 → M3 → M10(mu) → M13 → M14 → M4 → M5 → M6 → M7 → M8 → M9 → M10(sigma) → M15 → M16 → M17 → M18 → M19 → M20 → M21 → M22 → M23 → Routing → Rank layer → T3</p>
+  </div>
+
+  <div class="card">
+    <h2>Suggested Script Set</h2>
+    <table>
+      <thead><tr><th>Module</th><th>Build Script</th><th>Validation Script</th><th>Expected Output</th></tr></thead>
+      <tbody>
+        <tr><td>M16</td><td><code>build_feature_store_M16_race_shape_engine.py</code></td><td><code>validate_M16_race_shape_engine.py</code></td><td>Runner-level parquet</td></tr>
+        <tr><td>M17</td><td><code>build_feature_store_M17_chaos_interference.py</code></td><td><code>validate_M17_chaos_interference.py</code></td><td>Runner-level parquet</td></tr>
+        <tr><td>M18</td><td><code>build_feature_store_M18_fatigue_recovery.py</code></td><td><code>validate_M18_fatigue_recovery.py</code></td><td>Runner-level parquet</td></tr>
+        <tr><td>M19</td><td><code>build_feature_store_M19_opponent_strength.py</code></td><td><code>validate_M19_opponent_strength.py</code></td><td>Runner-level parquet</td></tr>
+        <tr><td>M20</td><td><code>build_feature_store_M20_role_archetypes.py</code></td><td><code>validate_M20_role_archetypes.py</code></td><td>Runner-level parquet</td></tr>
+        <tr><td>M21</td><td><code>build_feature_store_M21_execution_delta.py</code></td><td><code>validate_M21_execution_delta.py</code></td><td>Runner-level parquet</td></tr>
+        <tr><td>M22</td><td><code>build_feature_store_M22_track_transferability.py</code></td><td><code>validate_M22_track_transferability.py</code></td><td>Runner-level parquet</td></tr>
+        <tr><td>M23</td><td><code>build_feature_store_M23_pace_state_latent.py</code></td><td><code>validate_M23_pace_state_latent.py</code></td><td>Runner-level parquet</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Training Protocol</h2>
+      <ul>
+        <li>Add each module to its intended specialist first.</li>
+        <li>Measure isolated uplift before wider exposure.</li>
+        <li>Inspect SHAP / gain / split coverage.</li>
+        <li>Only then surface race-level summaries to T3 if justified.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Critical Diagnostics</h2>
+      <ul>
+        <li>Performance by field size</li>
+        <li>Performance by geometry bin</li>
+        <li>Performance by race entropy / chaos bucket</li>
+        <li>Favourite calibration by rank-clarity bucket</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="tab-sources" class="page-content">
+  <div class="card">
+    <h2>Data Source Registry</h2>
+    <table>
+      <thead><tr><th>Source</th><th>Purpose</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Topaz/public runner history</td><td>Core baseline for M1–M23</td><td><span class="tag public">PUBLIC</span></td></tr>
+        <tr><td>Public sectional timing</td><td>Speed, pace-state, race-shape</td><td><span class="tag public">PUBLIC</span></td></tr>
+        <tr><td>Track geometry registry</td><td>M13–M16, M22</td><td><span class="tag public">PUBLIC</span></td></tr>
+        <tr><td>Race grouping / fields / boxes</td><td>M8, M16, M19</td><td><span class="tag public">PUBLIC</span></td></tr>
+        <tr><td>Public trial results</td><td>First Starter enhancement if available</td><td><span class="tag hybrid">HYBRID</span></td></tr>
+        <tr><td>Private trial / telemetry / launch detail</td><td>First Starter premium signals</td><td><span class="tag plusev">PLUSEV</span></td></tr>
+        <tr><td>PlusEV proprietary timing/capture</td><td>Later attribution phase only</td><td><span class="tag plusev">PLUSEV</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Topaz Inputs</h2>
+      <ul>
+        <li>race date, track, distance, box</li>
+        <li>finish position, beaten margin</li>
+        <li>first split / sectional timing</li>
+        <li>trainer, breeding, activity history</li>
+        <li>historical field composition</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>PlusEV Inputs</h2>
+      <ul>
+        <li>Use later as additive proprietary layer only.</li>
+        <li>Keep separate feature namespace.</li>
+        <li>Mark every feature row public / hybrid / PlusEV.</li>
+        <li>Do not pollute public baseline measurement.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Integration Checklist Template</h2>
+    <p class="mono">module_id | feature_name | source_class | source_fields | build_script | validation_script | destination_model | normalization | ready_for_train | notes</p>
+  </div>
+</div>
+
+<div class="footer">Prepared to align visually with SkynetDogs v1.1 architecture and feature reference docs. Intended location: docs directory alongside Heath’s HTML docs.</div>
+
+<script>
+function showTab(name, evt) {
+  document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  evt.currentTarget.classList.add('active');
+}
+</script>
+</body>
+</html>

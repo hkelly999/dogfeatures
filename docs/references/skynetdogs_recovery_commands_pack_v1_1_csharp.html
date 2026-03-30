@@ -1,0 +1,81 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SkynetDogs Recovery Commands Pack v1.1</title><style>
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #232733;
+  --border: #2d3348; --text: #e2e4ed; --text2: #9ca0b0;
+  --accent: #6c8aff; --accent2: #4ecdc4; --warn: #ff6b6b;
+  --green: #4ecdc4; --orange: #ffb347; --purple: #b39ddb;
+  --pink: #f48fb1; --lime:#a3e635;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+.container { max-width: 1440px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+h2 { font-size: 20px; font-weight: 700; margin: 28px 0 12px; }
+h3 { font-size: 15px; margin-bottom: 8px; }
+.subtitle { color: var(--text2); font-size: 14px; margin-bottom: 24px; }
+.panel, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+.section-desc { font-size: 13px; color: var(--text2); margin-bottom: 16px; max-width: 1000px; }
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:24px; }
+.stat-card { background: var(--surface); border:1px solid var(--border); border-radius:8px; padding:18px; }
+.stat-card .value { font-size:28px; font-weight:700; color:var(--accent); }
+.stat-card .label { font-size:12px; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-top:4px; }
+.table { width:100%; border-collapse:collapse; font-size:13px; }
+.table th { text-align:left; padding:10px 12px; color:var(--text2); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); background:var(--surface2); }
+.table td { padding:10px 12px; border-bottom:1px solid rgba(45,51,72,0.5); vertical-align:top; }
+.table tr:hover td { background: rgba(108,138,255,0.04); }
+.badge { font-size:11px; padding:3px 10px; border-radius:12px; font-weight:600; display:inline-block; }
+.b-blue { background: rgba(108,138,255,0.15); color: var(--accent); }
+.b-green { background: rgba(78,205,196,0.15); color: var(--green); }
+.b-orange { background: rgba(255,179,71,0.15); color: var(--orange); }
+.b-purple { background: rgba(179,157,219,0.15); color: var(--purple); }
+.b-pink { background: rgba(244,143,177,0.15); color: var(--pink); }
+.b-red { background: rgba(255,107,107,0.15); color: var(--warn); }
+.b-lime { background: rgba(163,230,53,0.15); color: var(--lime); }
+.code { font-family: 'Cascadia Code','Fira Code',monospace; font-size:12px; color:var(--accent); }
+pre { background: var(--surface2); border:1px solid var(--border); border-radius:8px; padding:14px; overflow:auto; font-size:12px; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+@media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns:1fr; } }
+ul { margin-left: 20px; }
+li { margin: 4px 0; }
+.tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:24px; overflow-x:auto; }
+.tab { padding:10px 20px; cursor:pointer; color:var(--text2); border-bottom:2px solid transparent; font-size:13px; font-weight:500; white-space:nowrap; transition:all 0.2s; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.paneltab { display:none; }
+.paneltab.active { display:block; }
+.small { font-size:12px; color:var(--text2); }
+.kicker { color:var(--text2); font-size:12px; text-transform:uppercase; letter-spacing:0.7px; margin-bottom:6px; }
+</style></head><body><div class="container"><h1>SkynetDogs Recovery Commands Pack v1.1</h1><p class="subtitle">PowerShell tasks, documentation steps, and operational setup for the recovery phase</p>
+<div class="card"><h2>Recovery + Reconciliation Pack</h2><p class="section-desc">These are the three immediate docs to keep the project controlled after M16–M24 delivery.</p>
+<table class="table"><thead><tr><th>Document</th><th>Purpose</th><th>Output</th></tr></thead><tbody>
+<tr><td>Master Feature Recovery Register</td><td>Single source of truth row-by-row inventory</td><td>HTML + future CSV/Parquet</td></tr>
+<tr><td>Family Gap Audit</td><td>Shows what exists in v1.1, what M16–M24 adds, and what is still missing</td><td>HTML</td></tr>
+<tr><td>Integration Sequence for Heath</td><td>Practical build order and public-vs-PlusEV discipline</td><td>HTML</td></tr>
+</tbody></table></div>
+<div class="grid-2">
+  <div class="card"><h2>Suggested Command List</h2><pre># PowerShell / repo task list (adapt paths as needed)
+# 1. Create recovery register docs folder
+New-Item -ItemType Directory -Force "S:\Modelling\Docs\Mick\Recovery"
+
+# 2. Save HTML control docs there
+# 3. Create tracking csv template
+@'
+module_family,feature_name,source_label,uplift_priority,present_in_v4_win_gold,present_in_v5_goldilocks,already_delivered_to_heath,integrated_in_1_1,integrated_post_1_1,tested,production_ready,blocker,script_spec_source,destination_model,normalization,public_or_plusev,status_bucket,expected_incremental_value,notes
+'@ | Set-Content -Encoding UTF8 "S:\Modelling\Docs\Mick\Recovery\master_feature_recovery_register_template.csv"
+
+# 4. Create next family docs folders
+New-Item -ItemType Directory -Force "S:\Modelling\Docs\Mick\CompositePace"
+New-Item -ItemType Directory -Force "S:\Modelling\Docs\Mick\BoxPriors"
+New-Item -ItemType Directory -Force "S:\Modelling\Docs\Mick\StructuralState"
+New-Item -ItemType Directory -Force "S:\Modelling\Docs\Mick\DogProfile"
+</pre></div>
+  <div class="card"><h2>Next Documentation Tasks</h2><ul>
+    <li>Create <strong>Composite Pace Structure Pack</strong> in C# / HTML format.</li>
+    <li>Create <strong>Box Priors + Conditionality Pack</strong> in C# / HTML format.</li>
+    <li>Create <strong>Transition / Structural State Pack</strong> in C# / HTML format.</li>
+    <li>Create <strong>Dog Profile / Hidden State Pack</strong> in C# / HTML format.</li>
+    <li>Then move to Meta Confidence, Market, Weather, and finally PlusEV.</li>
+  </ul></div>
+</div>
+</div></body></html>

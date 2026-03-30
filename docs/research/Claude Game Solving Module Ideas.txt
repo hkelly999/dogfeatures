@@ -1,0 +1,925 @@
+# SkynetDogs — Game-Solving & Cross-Domain Feature Innovation Modules
+
+## Preamble: Why AI Game-Solving Matters for Racing
+
+The breakthroughs in AI game-solving (AlphaZero for chess/Go, Pluribus for poker, OpenAI Five for Dota 2) didn't come from better heuristics. They came from **fundamentally reframing how the problem is represented**. The key lessons that transfer to racing:
+
+1. **AlphaZero's insight**: Stop hand-crafting evaluation functions. Let the system learn what matters from the raw state representation. AlphaZero searched 80,000 positions/second vs Stockfish's 70 million — but it searched *smarter* by learning which branches matter.
+
+2. **Pluribus/poker's insight**: In imperfect information games (which racing IS — you don't know competitors' true fitness), the winning strategy involves *counterfactual reasoning* — asking "what would have happened if X were different?" and using *strategy randomisation* to remain unpredictable.
+
+3. **Voulgaris's insight**: The edge isn't in the model — it's in modelling what the *market-makers* are getting wrong. He didn't predict NBA games better than everyone. He identified specific structural flaws in how bookmakers set lines (splitting totals evenly across halves when second halves systematically score higher).
+
+4. **Benter/Woods's insight**: The public's probability estimate is the single most powerful predictor. Your model's job isn't to replace it — it's to find the residual error in it. Benter's two-stage model (fundamental model → combine with public odds) is still the architecture that works.
+
+5. **Taleb's insight**: Fat tails, antifragility, and convexity. Most bettors optimise for expected value. The real money is in optimising for *asymmetric payoff distributions* — situations where your downside is capped but your upside is convex.
+
+The modules below translate these principles into concrete greyhound racing features.
+
+---
+
+## PRIORITY RANKING SUMMARY
+
+| Rank | Module | Source Discipline | Expected Uplift | Build Complexity |
+|------|--------|-------------------|-----------------|------------------|
+| 1 | Counterfactual Race Reconstruction | Poker AI (CFR) | Very High | Medium |
+| 2 | Nash Equilibrium Market Deviation | Game Theory | Very High | Medium |
+| 3 | Information Asymmetry Exploitation | Poker / Finance | High | Low-Medium |
+| 4 | Convexity & Tail Risk Staking | Taleb / Finance | High | Medium |
+| 5 | Monte Carlo Race Simulation Engine | AlphaZero (MCTS) | Very High | High |
+| 6 | Head-to-Head Pairwise Dominance Matrix | Chess / Game Theory | High | Medium |
+| 7 | Regret-Weighted Strategy Evolution | Poker AI (CFR) | Medium-High | Medium |
+| 8 | Opponent Modelling (Bookmaker Profiling) | Poker / Voulgaris | High | Medium |
+| 9 | State-Space Compression & Feature Abstraction | AlphaZero / Go | Medium-High | High |
+| 10 | Temporal Difference Learning on Race Sequences | RL / Video Games | Medium | High |
+| 11 | Positional Squeeze Detection (Spatial Game Theory) | Chess / Physics | High | Medium |
+| 12 | Coaching Tendency Analogue (Trainer Decision Trees) | Voulgaris / NBA | Medium-High | Medium |
+| 13 | Drafting & Slipstream Physics | Motorsport / F1 | Medium | Medium |
+| 14 | Elo Rating System for Greyhounds | Chess | Medium | Low |
+
+---
+
+## Module 1: Counterfactual Race Reconstruction (from Poker AI / CFR)
+
+### Source Concept
+Pluribus beat elite poker players using Counterfactual Regret Minimisation — at every decision point, it asks "what would my regret be if I had played differently?" and adjusts strategy toward minimising cumulative regret. The core idea: **don't just learn from what happened — learn from what WOULD have happened under different conditions.**
+
+### Racing Translation
+For every completed race, reconstruct what *would* have happened if key variables were different. This generates synthetic training signal that's invisible in raw results.
+
+### Feature Construction
+
+**Counterfactual 1: Box Swap Analysis**
+For each completed race with PlusEV sectional data:
+```
+For each pair of dogs (A, B) in the race:
+    - Swap their box draws
+    - Re-run the Module 2 pace simulation with swapped positions
+    - Calculate: how would A's predicted first-bend position change in B's box?
+    - Calculate: how would B's predicted first-bend position change in A's box?
+    
+    counterfactual_position_gain[A] = predicted_position(A, box_B) - actual_position(A, box_A)
+```
+
+The feature for today's race: for each dog, what is its *average counterfactual position gain* when hypothetically placed in each box? Dogs with large positive counterfactual gains in boxes they don't currently occupy are "box-constrained" — their true ability is masked by draw luck. The market prices them on observed results, not counterfactual ability.
+
+**Counterfactual 2: Field Strength Adjustment**
+```
+For each past race a dog has competed in:
+    - Remove the dog from the field
+    - Re-estimate what the other dogs' finishing order would have been
+    - Calculate: did this dog's presence CAUSE another dog to run worse (by blocking, pressuring, etc)?
+    - Calculate: did this dog benefit from another dog's presence (drafting, pace setup)?
+    
+    counterfactual_impact[A] = sum of position changes caused by A's presence across recent races
+    counterfactual_dependency[A] = sum of position changes A experienced due to specific opponents
+```
+
+Dogs with high `counterfactual_impact` are "field disruptors" — they change the race dynamics for everyone else. Dogs with high `counterfactual_dependency` are results-fragile — their form is more a product of who they raced against than their own ability.
+
+**Counterfactual 3: Pace Scenario Sensitivity**
+```
+For each of the dog's recent races:
+    - What was the actual pace scenario (fast early, slow early, even)?
+    - Simulate: if the pace had been 10% faster/slower in the first split, 
+      how would this dog's finishing position change?
+    
+    pace_sensitivity = std(finishing_position across simulated pace scenarios)
+```
+
+Low pace sensitivity = robust dog whose results are stable regardless of race dynamics. High pace sensitivity = brittle dog whose results are heavily scenario-dependent. **This is the single most underpriced characteristic in greyhound racing** — the market treats all results equally regardless of how scenario-dependent they were.
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `cf_box_constraint_score` | float | How much the dog's recent results have been suppressed/inflated by box draws |
+| `cf_field_disruptor_score` | float | How much this dog changes race outcomes for others |
+| `cf_field_dependency_score` | float | How much this dog's results depend on specific opponents |
+| `cf_pace_sensitivity` | float | Standard deviation of simulated finishing positions across pace scenarios |
+| `cf_true_ability_residual` | float | Estimated gap between observed form and counterfactual-adjusted ability |
+
+---
+
+## Module 2: Nash Equilibrium Market Deviation (from Game Theory)
+
+### Source Concept
+In game theory, a Nash Equilibrium is a state where no player can improve their outcome by unilaterally changing strategy. In a perfectly efficient betting market, odds would represent the Nash Equilibrium — no bettor could find consistent edge. **The features in this module identify specific, measurable deviations from equilibrium.**
+
+### Racing Translation
+The betting market is a multi-player game between you, the bookmakers, other syndicates, and the public. Each participant has different information, different models, and different objectives. Equilibrium breaks down when participants have systematically different information or systematically biased decision-making.
+
+### Feature Construction
+
+**NE1: Favourite-Longshot Bias Exploitation**
+The favourite-longshot bias is one of the oldest known market inefficiencies — favourites are systematically underbet and longshots are systematically overbet. But the bias isn't constant. It varies by:
+```
+flb_intensity = f(
+    field_size,          # Larger fields → stronger bias (more longshots to attract casual money)
+    meeting_type,        # Saturday night metro → more casual money → stronger bias
+    race_number,         # Later races → more drunk/desperate punters → stronger bias
+    pool_size,           # Larger pools → more informed money → weaker bias
+    time_of_day,         # Day meetings → fewer casuals → weaker bias
+    day_of_week          # Weekday → less public action → weaker bias
+)
+
+# For each runner: estimated probability adjustment based on current FLB intensity
+flb_adjustment[runner] = flb_intensity × f(runner's market position)
+# Positive for short-priced runners (market undervalues them)
+# Negative for long-priced runners (market overvalues them)
+```
+
+This isn't a fixed adjustment — it's a **contextual bias estimate** that changes race by race.
+
+**NE2: Market Maker Objective Function Mismatch**
+Bookmakers don't set odds to reflect true probabilities. They set odds to:
+- Balance their book (minimise risk)
+- Maximise margin
+- React to sharp money
+- Stay competitive with other bookmakers
+
+These objectives create systematic distortions:
+```
+# When a bookmaker is heavily exposed to one outcome, 
+# they shade odds on that outcome regardless of true probability
+book_exposure_signal = detected_price_shade on specific runners
+# (Identifiable when one book's price diverges from market consensus 
+# in a direction consistent with risk management, not information)
+
+# When bookmakers are following each other rather than pricing independently
+herding_signal = cross_book_price_correlation_spike
+# High correlation = bookmakers copying each other = less information in the market
+# Low correlation = independent pricing = more efficient market
+```
+
+**NE3: Informed vs Uninformed Money Detection**
+```
+# Track price movements at different time horizons before race
+early_money = price_change from MBL_open to MBL_open + 30min
+mid_money = price_change from MBL_open + 30min to 15min_pre_race  
+late_money = price_change in final 15min
+
+# Informed money characteristics:
+# - Moves prices efficiently (large moves on single runner, others adjust proportionally)
+# - Comes in specific windows (often early, to exploit MBL limits)
+# - Consistent direction (doesn't reverse)
+
+# Uninformed money characteristics:
+# - Moves prices noisily (multiple runners move without logical relationship)
+# - Comes at predictable times (close to race time, after TVG tips, etc)
+# - Often reverses or overreacts
+
+informed_money_ratio = estimated_proportion of price movement driven by informed sources
+# High ratio = market is efficient, less edge available
+# Low ratio = market is noise-driven, more edge available
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `ne_flb_adjustment` | float | Contextual favourite-longshot bias adjustment per runner |
+| `ne_book_exposure_signal` | float | Detected bookmaker risk-management shade per runner |
+| `ne_herding_signal` | float | Cross-book independence measure for this race |
+| `ne_informed_money_ratio` | float | Proportion of price movement from informed sources |
+| `ne_equilibrium_distance` | float | Composite: how far is this market from theoretical equilibrium |
+
+---
+
+## Module 3: Information Asymmetry Exploitation (from Poker / Finance)
+
+### Source Concept
+In poker, the winning strategy against weak opponents is exploitation (bet big when you have an edge). Against strong opponents, the winning strategy is GTO (game-theory optimal — make yourself unexploitable). **The key is knowing WHICH strategy to use WHEN.**
+
+In finance, information asymmetry drives markets: someone always knows more. The profit comes from identifying situations where YOU are the informed party vs situations where someone else is.
+
+### Racing Translation
+For each race, estimate whether your model is in an "information advantage" state or "information disadvantage" state. Bet aggressively in advantage states, conservatively in disadvantage states.
+
+### Feature Construction
+
+**IA1: Model Confidence vs Market Confidence Divergence**
+```
+model_confidence = entropy of your model's probability distribution
+# Low entropy = your model is confident about the outcome
+# High entropy = your model sees many possible outcomes
+
+market_confidence = entropy of the bookmaker's probability distribution
+# (Derived from normalised odds)
+
+information_state = model_confidence - market_confidence
+# Negative = your model is MORE confident than the market → potential advantage
+# Positive = market is MORE confident than your model → market may know something you don't
+```
+
+**IA2: Private Information Proxy**
+Some of your features capture information that isn't available to the market. Estimate *how much* of your edge comes from private vs public information:
+```
+For each race in your historical dataset:
+    model_prob = your model's probability estimate
+    market_prob = implied probability from odds
+    
+    # Decompose your model's probability into:
+    public_component = predicted probability using ONLY features available to the public
+                       (basic form, box draw, class, track)
+    private_component = model_prob - public_component
+                        (the additional information from PlusEV sectionals, 
+                         your engineered features, etc)
+    
+    # When private_component is large and points in a different direction 
+    # than the market, you have genuine information asymmetry
+    information_asymmetry_score = private_component × sign(model_prob - market_prob)
+```
+
+High `information_asymmetry_score` = your private data is telling you something the market doesn't know. These are your highest-conviction bets.
+
+**IA3: Stale Information Detection**
+```
+# The market often prices based on a dog's most recent 2-3 starts
+# But YOUR model has deeper profile data (MCI, CPD, SRC from Profile Module)
+
+# Calculate: how much would the market CHANGE its price if it could see 
+# your profile module outputs?
+stale_info_gap = abs(
+    profile_adjusted_probability - market_implied_probability
+)
+
+# Specifically flag when the market is anchored on results that your 
+# counterfactual analysis (Module 1) shows were scenario-dependent
+stale_anchor = True if (
+    dog's last 2 starts were heavily pace-scenario-dependent (cf_pace_sensitivity > threshold)
+    AND market price reflects those results at face value
+)
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `ia_information_state` | float | Model confidence vs market confidence (negative = advantage) |
+| `ia_asymmetry_score` | float | Strength of private information signal for this runner |
+| `ia_stale_info_gap` | float | Estimated gap between market's stale pricing and current reality |
+| `ia_stale_anchor_flag` | binary | Market is anchored on scenario-dependent recent results |
+| `ia_edge_source` | categorical | Primary source of estimated edge: "private_data" / "profile_insight" / "counterfactual" / "market_noise" |
+
+---
+
+## Module 4: Convexity & Tail Risk Staking (from Taleb / Finance)
+
+### Source Concept
+Nassim Taleb's core insight: in a world of fat tails, the expected value framework massively underestimates the value of asymmetric bets. A "barbell strategy" — combining very safe positions with small highly-convex bets — outperforms optimising for average expected value.
+
+Applied to racing: instead of just maximising E(profit), optimise for the **shape of your profit distribution**.
+
+### Racing Translation
+This isn't a prediction feature — it's a **staking and bet selection framework** that sits on top of your model. But it does produce features that should inform the model's training objective.
+
+### Feature Construction
+
+**CR1: Payoff Convexity Score**
+```
+For each runner at current odds:
+    # Calculate the profit curve as a function of true probability
+    # If your model estimates p_true and the market offers odds implying p_market:
+    
+    edge = p_true - p_market
+    kelly_fraction = edge / (odds - 1)
+    expected_profit = edge × stake
+    
+    # But also calculate the SECOND DERIVATIVE — how does profit change 
+    # if your model is slightly wrong?
+    
+    # If p_true is actually p_true + 0.05:
+    upside_profit = (p_true + 0.05 - p_market) × stake
+    # If p_true is actually p_true - 0.05:
+    downside_profit = (p_true - 0.05 - p_market) × stake
+    
+    convexity = upside_profit - 2 × expected_profit + downside_profit
+    # Positive convexity = you make disproportionately MORE from being 
+    # slightly right than you lose from being slightly wrong
+    # This happens at specific odds ranges and probability estimates
+```
+
+**CR2: Tail Event Exposure**
+```
+# Identify races where the probability distribution has fat tails
+# (i.e., unlikely outcomes that are MORE likely than the market thinks)
+
+# Use your pace simulation (Module 2) to estimate:
+# What's the probability of a "chaos" outcome — where the top 3 favourites 
+# all encounter trouble?
+
+p_chaos = P(all top 3 market fancies get checked or wide from pace simulation)
+
+# In chaos scenarios, longshots win at much higher rates than their 
+# unconditional probability suggests
+
+# For each longshot runner:
+chaos_adjusted_probability = p_normal_scenario × P(wins | normal) 
+                           + p_chaos × P(wins | chaos)
+
+# Dogs that are position-independent (SDI module) and stress-resilient 
+# (SRC module) have MUCH higher P(wins|chaos) than their overall odds suggest
+tail_event_value = chaos_adjusted_probability / market_implied_probability
+```
+
+**CR3: Barbell Identifier**
+```
+# Flag races that are ideal for barbell staking:
+# - One or two high-confidence plays (tight edge, high probability, low payoff)
+# - Plus one or two tail-event plays (low probability, high payoff, positive convexity)
+
+barbell_opportunity = True if (
+    race contains at least 1 runner with edge > threshold AND odds < 3.0
+    AND race contains at least 1 runner with tail_event_value > 1.5 AND odds > 10.0
+)
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `cr_convexity_score` | float | Payoff convexity at current odds — positive = asymmetric upside |
+| `cr_chaos_probability` | float | Probability of chaos scenario from pace simulation |
+| `cr_tail_event_value` | float | Chaos-adjusted probability vs market price ratio |
+| `cr_barbell_flag` | binary | Race suitable for barbell staking strategy |
+| `cr_optimal_stake_fraction` | float | Kelly-adjusted stake incorporating convexity |
+
+---
+
+## Module 5: Monte Carlo Race Simulation Engine (from AlphaZero / MCTS)
+
+### Source Concept
+AlphaZero doesn't evaluate positions with a hand-crafted function. It *simulates* thousands of possible futures from the current position and learns which features of the current state predict good outcomes. Monte Carlo Tree Search (MCTS) is the mechanism: simulate, evaluate, backpropagate.
+
+### Racing Translation
+Build a full race simulator that takes the current field composition and produces a distribution of outcomes through thousands of simulated races. **The simulator output IS the feature.**
+
+This extends Module 2 (Pace Simulation) from first-bend-only to the ENTIRE race.
+
+### Feature Construction
+
+**MCTS1: Full Race Simulation**
+```
+For each race, run N=5000 simulations:
+
+    For each simulation:
+        1. Sample each dog's first-split time from its PlusEV distribution
+        2. Resolve first-bend positions using Module 2 lane-occupation rules
+        3. For each subsequent race segment:
+            - Each dog's segment speed = f(
+                intrinsic_closing_speed,
+                current_position (inside/outside/mid),
+                dogs_ahead (drafting/blocking effects),
+                track_geometry (Module 3),
+                fatigue_state (cumulative effort so far),
+                stress_response (SRC module — has this dog been disrupted?),
+                random_noise (race-to-race variance)
+            )
+        4. Record finishing order and margins
+
+    # Aggregate across N simulations:
+    For each runner:
+        sim_win_probability = count(wins) / N
+        sim_place_probability = count(top_3) / N
+        sim_expected_margin = mean(margins)
+        sim_position_variance = var(finishing_positions)
+        sim_win_mode = most common finishing position when winning
+```
+
+**MCTS2: Scenario-Conditional Probabilities**
+```
+# Don't just output unconditional probabilities — output CONDITIONAL probabilities
+# This is where the real edge lives
+
+For each runner:
+    p_win_given_leads = count(wins where dog led at first bend) / count(led at first bend)
+    p_win_given_stalks = count(wins where dog 2nd-3rd at first bend) / count(2nd-3rd)
+    p_win_given_back = count(wins where dog 4th+ at first bend) / count(4th+)
+    
+    # Combined with Module 2 first-bend prediction:
+    weighted_win_prob = P(leads) × p_win_given_leads 
+                      + P(stalks) × p_win_given_stalks 
+                      + P(back) × p_win_given_back
+```
+
+**MCTS3: Value Network Training Signal**
+In the AlphaZero framework, the simulation results train a *value network* that evaluates positions. For racing:
+```
+# Train a secondary model that predicts simulation outcomes 
+# from the pre-race state vector alone
+# This "value network" learns to compress the full simulation 
+# into a quick evaluation
+
+value_network_input = [all existing model features for this race]
+value_network_target = [simulation win probabilities for all runners]
+
+# The trained value network's residual 
+# (difference between its quick prediction and full simulation output)
+# identifies races where the "obvious" features are misleading
+simulation_surprise = abs(value_network_prediction - full_simulation_output)
+# High surprise = the full simulation reveals dynamics that simple features miss
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `mcts_sim_win_prob` | float | Simulated win probability from full-race MC simulation |
+| `mcts_sim_place_prob` | float | Simulated place probability |
+| `mcts_position_variance` | float | How variable this dog's outcome is across simulations |
+| `mcts_conditional_win_leads` | float | Win rate conditional on leading at first bend |
+| `mcts_conditional_win_back` | float | Win rate conditional on being at the back |
+| `mcts_weighted_win_prob` | float | Probability-weighted across predicted running positions |
+| `mcts_simulation_surprise` | float | Divergence between quick evaluation and full simulation |
+
+---
+
+## Module 6: Head-to-Head Pairwise Dominance Matrix (from Chess / Game Theory)
+
+### Your Question Answered: Yes, H2H Has Validity — But Not as Raw Win Counts
+
+A simple "Dog A has beaten Dog B 3 times" stat is noisy and mostly useless. But a **structured pairwise comparison** that decomposes WHY one dog beats another is extremely valuable.
+
+### Source Concept
+In chess, evaluation isn't just about material advantage. It's about *piece interaction* — which pieces support each other, which pieces block each other. A rook is worth less if it's blocked by its own pawns. A bishop pair is worth more on an open board.
+
+### Racing Translation
+Each dog's chance isn't independent of the OTHER dogs in the field. Specific matchups create specific dynamics. Dog A might dominate Dog B not because A is faster, but because A's racing pattern specifically disrupts B's preferred running style.
+
+### Feature Construction
+
+**H2H1: Pairwise Speed Dominance**
+```
+For each pair of dogs (i, j) that have raced together:
+    # Using PlusEV first-split data:
+    early_speed_dominance[i,j] = fraction of shared races where i had faster first split
+    
+    # Using closing sectionals:
+    closing_speed_dominance[i,j] = fraction of shared races where i had faster closing split
+    
+    # Composite: does i outfinish j when they race head to head?
+    finishing_dominance[i,j] = fraction of shared races where i finished ahead of j
+```
+
+**H2H2: Style Matchup Matrix**
+```
+# Classify each dog's racing style: Leader, Stalker, Closer
+# (derived from PlusEV sectional patterns)
+
+# Build a matchup table:
+# Leader vs Leader from adjacent boxes → both dogs compromised (check risk)
+# Leader vs Closer in same race → Leader benefits if it gets clear, 
+#                                   Closer benefits if Leader is pressured
+
+style_matchup_advantage[dog] = sum of pairwise style advantages 
+                                against each other dog in today's field
+```
+
+**H2H3: Historical Disruption Network**
+```
+# From counterfactual analysis (Module 1):
+# Which dogs have historically CAUSED which other dogs to underperform?
+
+disruption_matrix[i,j] = average performance drop by dog j 
+                          in races where dog i was present vs absent
+
+# For today's race:
+net_disruption_exposure[dog] = sum of disruption effects from all other runners in the field
+# Positive = this dog's field contains dogs that historically disrupt its performance
+# Negative = this dog benefits from the specific composition of today's field
+```
+
+**H2H4: Field Composition Uniqueness Score**
+```
+# How common is this specific combination of runners?
+# Rare field compositions = less market information = potentially more edge
+
+field_familiarity = fraction of runner pairs that have raced against each other before
+
+# Low familiarity = the market is pricing based on individual form, 
+# not field interaction data → your simulation/H2H features have an information edge
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `h2h_early_speed_dominance` | float | Pairwise first-split superiority vs today's field |
+| `h2h_closing_dominance` | float | Pairwise closing speed superiority vs today's field |
+| `h2h_style_matchup_advantage` | float | Composite style advantage against specific opponents |
+| `h2h_disruption_exposure` | float | Expected performance impact from specific field composition |
+| `h2h_field_familiarity` | float | How much H2H data exists for this field |
+
+---
+
+## Module 7: Regret-Weighted Strategy Evolution (from Poker AI / CFR)
+
+### Source Concept
+CFR doesn't just learn what's good — it tracks *regret* for every action it didn't take and proportionally increases the probability of actions it regrets not taking. Over iterations, this converges to the optimal strategy.
+
+### Racing Translation
+Track the *regret* of your betting decisions over time. Not just "did we win or lose?" but "what would have happened if we'd bet differently?" Use this to systematically adjust your strategy.
+
+### Feature Construction
+
+This is a **meta-feature module** that operates on your betting history rather than race data:
+
+```
+For each historical bet:
+    actual_action = bet/skip and stake size
+    actual_outcome = profit/loss
+    
+    # Calculate counterfactual outcomes for alternative actions:
+    cf_skip_outcome = 0 (what if we hadn't bet?)
+    cf_double_outcome = outcome × 2 (what if we'd bet twice as much?)
+    cf_half_outcome = outcome × 0.5 (what if we'd bet half?)
+    
+    # Regret for each feature context:
+    # When the model showed X characteristics, what was our average regret 
+    # for betting vs not betting?
+    
+    regret_by_context[feature_bucket] += (cf_best_action_outcome - actual_outcome)
+
+# Features for today's race:
+regret_signal = regret_by_context[today's feature profile]
+# Positive regret = we've been too conservative in similar situations
+# Negative regret = we've been too aggressive in similar situations
+```
+
+**Key implementation**: partition your bet history by the compound flags from the Profile Module (Primed to Peak, False Favourite, etc) and track regret separately for each. This tells you which flags you should be staking harder on and which you should be staking lighter on.
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `rw_historical_regret_signal` | float | Regret from historical betting in similar contexts |
+| `rw_optimal_aggression_level` | float | Suggested stake multiplier based on regret history |
+| `rw_strategy_stability` | float | How stable the optimal strategy has been over time (low = edge is decaying) |
+
+---
+
+## Module 8: Opponent Modelling — Bookmaker Profiling (from Poker / Voulgaris)
+
+### Source Concept
+Voulgaris's approach was instructive: he didn't just model games — he modelled the **bookmakers' decision-making process**. He found that bookmakers split NBA totals evenly across halves, a systematic error he exploited for years. The lesson: model your opponent's mistakes, not just the underlying event.
+
+Benter and Woods used a similar philosophy: Benter's two-stage model specifically incorporated the public's probability estimate because the public's errors are systematic and exploitable. Woods described his strategy as fundamentally contrarian to the public.
+
+### Racing Translation
+Each bookmaker has a different pricing model, different risk tolerances, and different systematic biases. Profile each bookmaker's behaviour and exploit their specific weaknesses.
+
+### Feature Construction
+
+**OP1: Bookmaker Pricing Model Signatures**
+```
+For each bookmaker, over historical data:
+    # How does this book typically price relative to the field?
+    book_favourite_bias = average(book_implied_prob[fav] - BFSP_implied_prob[fav])
+    book_longshot_bias = average(book_implied_prob[longshot] - BFSP_implied_prob[longshot])
+    
+    # Does this book react to sectional data? Track conditions? Trainer patterns?
+    # Correlate their price movements with your features:
+    book_sectional_awareness = correlation(book_price_change, PlusEV_sectional_improvement)
+    book_weather_awareness = correlation(book_price_change, weather_impact_score)
+    
+    # Low awareness scores = this bookmaker's pricing model doesn't incorporate 
+    # these factors → your features have more edge against this specific book
+```
+
+**OP2: Bookmaker Reaction Latency**
+```
+# How quickly does each bookmaker adjust to new information?
+reaction_speed[book] = average time between sharp price movement on Betfair 
+                       and corresponding adjustment by this bookmaker
+
+# Slow-reacting books = windows of opportunity to bet before they adjust
+# Fast-reacting books = less edge but more likely to offer accurate opening prices
+```
+
+**OP3: Margin Structure Exploitation**
+```
+# Each bookmaker distributes their margin differently:
+# Some pad margins evenly across the field
+# Some pad more on favourites (because favourite bettors are less price-sensitive)
+# Some pad more on longshots (because longshot bettors want the dream)
+
+margin_distribution[book] = how the overround is allocated across runners
+# Runner-level: is this specific runner carrying more or less margin at this book?
+runner_margin_load[book, runner] = (book_implied_prob - true_prob_estimate) / total_overround
+```
+
+**OP4: The "Voulgaris Test" — Structural Error Detection**
+```
+# For each bookmaker, systematically test for structural errors in their 
+# pricing methodology:
+# - Do they correctly adjust prices for day vs night meetings?
+# - Do they correctly adjust for MBL timing (prices pre-MBL vs post-MBL)?
+# - Do they correctly adjust place odds relative to win odds for different field sizes?
+# - Do they correctly adjust for track/distance switches?
+
+# Each structural error you identify becomes a permanent feature:
+structural_error[book, error_type, runner] = estimated mispricing from this specific error
+
+# THE ALAN WOODS / BENTER PRINCIPLE:
+# The single most important thing is finding situations where the public 
+# (reflected in the market price) is systematically wrong
+# and you have data that allows you to quantify HOW wrong they are
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `op_best_book_for_runner` | categorical | Which bookmaker offers the most edge for this specific runner |
+| `op_sectional_awareness_gap` | float | Estimated edge from sectional data at the most exploitable book |
+| `op_reaction_window` | float | Estimated time window before slowest book adjusts |
+| `op_margin_load_advantage` | float | Runner is carrying less margin than fair share at best book |
+| `op_structural_error_edge` | float | Estimated mispricing from identified structural errors |
+
+---
+
+## Module 9: State-Space Compression (from AlphaZero / Go)
+
+### Source Concept
+Go has 10^170 possible board positions. AlphaZero doesn't evaluate each one — it learns compressed representations that capture the essential structure of a position. The neural network learns to see "patterns" (influence, territory, connection) rather than individual stones.
+
+### Racing Translation
+Your model has ~100+ features. Many are correlated. The model is doing implicit feature interaction but may miss higher-order patterns. A **learned embedding** that compresses the race state into a dense representation could capture field-level dynamics that individual features miss.
+
+### Feature Construction
+
+```
+# Train an autoencoder on your full feature set:
+# Input: [all features for all 8 runners in a race] = 8 × ~120 features = ~960 dimensional vector
+# Bottleneck: compress to 16-32 dimensional "race state embedding"
+# Output: reconstruct original features
+
+# The bottleneck embedding captures the ESSENTIAL structure of the race state
+# — which dogs are in competition with each other, what the overall pace 
+#   dynamics will be, how balanced the field is
+
+race_state_embedding = autoencoder.encode(all_runner_features)
+
+# Use this embedding as additional features for your main model
+# The embedding captures field-level interactions that individual 
+# runner-level features can't express
+```
+
+**Why this matters**: Your current model evaluates each runner somewhat independently (even with field-relative features). A race-state embedding forces the model to see the **entire field as a single object** — more like how an experienced analyst would look at a race and say "this race has a messy look to it" or "this is a one-horse race with no pressure."
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `ss_race_embedding_0..31` | float[32] | Compressed race state vector |
+| `ss_field_balance_score` | float | Derived from embedding: how balanced is this field |
+| `ss_pace_scenario_type` | categorical | Derived: "contested lead" / "lone speed" / "no speed" / "speed everywhere" |
+
+---
+
+## Module 10: Temporal Difference Learning on Race Sequences (from RL / Video Games)
+
+### Source Concept
+In video game AI (Atari, Dota 2), agents learn from SEQUENCES of states, not individual snapshots. They assign credit to earlier actions that led to later outcomes. The Temporal Difference (TD) learning algorithm updates estimates of value based on the difference between successive predictions.
+
+### Racing Translation
+A dog's career isn't a series of independent races — it's a **trajectory**. The outcome of race N is partially determined by what happened in races N-1, N-2, N-3... and what happens in race N affects races N+1, N+2...
+
+### Feature Construction
+
+```
+# Instead of treating each race independently, model the SEQUENCE:
+# [race_N-5_features, race_N-4_features, ..., race_N_features] → outcome_N
+
+# Use an LSTM or Transformer to process the sequence of a dog's 
+# recent racing history (not just aggregate stats, but the ORDERED sequence)
+
+# The sequence model can learn patterns like:
+# - "improving first split → improving first split → same → BREAKTHROUGH PERFORMANCE"
+# - "checked → checked → checked → dog stops trying at the first bend"
+# - "class rise → moderate result → class rise → moderate result → 
+#    class rise → wins = the dog needed exactly 3 class-rise attempts to adapt"
+
+# TD Update:
+# After each race, update the value estimate for the pre-race state
+# based on the difference between predicted and actual outcome
+td_error = actual_outcome - predicted_outcome
+# Track td_error over the dog's sequence — 
+# consistently positive td_error = model is systematically undervaluing this dog
+# (possibly because the sequential pattern it's on isn't captured by static features)
+
+sequence_model_prediction = LSTM(last_8_race_feature_vectors)
+td_signal = rolling_mean(td_errors, last_5_races)
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `td_sequence_prediction` | float | Sequential model's win probability estimate |
+| `td_momentum_signal` | float | Rolling TD error — positive = dog systematically outperforming |
+| `td_pattern_type` | categorical | Detected sequential pattern: "breakthrough_imminent" / "confidence_declining" / "plateauing" / "volatile" |
+
+---
+
+## Module 11: Positional Squeeze Detection (from Chess / Physics)
+
+### Source Concept
+In chess, a "squeeze" is when a piece has no good squares to move to — every option leads to a worse position. In fluid dynamics, a "squeeze" occurs when flow is compressed through a narrow channel, creating turbulence.
+
+### Racing Translation
+Identify dogs that are positionally "squeezed" — boxed in by the racing pattern with no good option. This directly extends your pace simulation but focuses on mid-race dynamics rather than just the first bend.
+
+### Feature Construction
+
+```
+# From Module 2 pace simulation, extend to mid-race:
+# At the first bend and through the back straight, some dogs end up in 
+# positions where they CAN'T improve without a specific event occurring
+
+# A "squeeze" exists when:
+# - The dog is behind slower dogs
+# - The inside rail is blocked (a dog on the fence ahead of them)
+# - Going wide costs more than the dog can make up on the run home
+# (based on Module 3 track geometry — short home straight = can't recover from going wide)
+
+squeeze_probability = P(
+    dog_is_behind 
+    AND dog_ahead_is_slower_but_blocking 
+    AND go_wide_cost > dog's_closing_advantage
+)
+
+# Dogs with high squeeze probability are being systematically overpriced 
+# because their FORM shows they have the speed to win, 
+# but the FIELD DYNAMICS today predict they'll be trapped
+
+# The reverse: "clear passage" — dog has an unobstructed path to the lead
+clear_passage_probability = P(no dog between this dog and the rail/lead position)
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `ps_squeeze_probability` | float | Probability of being trapped in traffic |
+| `ps_clear_passage_probability` | float | Probability of unobstructed run |
+| `ps_positional_optionality` | float | Number of viable running positions available (more = better) |
+
+---
+
+## Module 12: Trainer Decision Tree Profiling (from Voulgaris / NBA Coaching)
+
+### Source Concept
+Voulgaris mapped NBA coaching tendencies exhaustively — which coaches called timeouts at predictable moments, which stuck to rotations mechanically, which adjusted to matchups. He found coaches were far more predictable than the market assumed.
+
+### Racing Translation
+Trainers make a predictable sequence of decisions: spelling patterns, class placement, track selection, distance selection, race spacing. These patterns reveal intent and predict when a trainer is "going for a win" vs "managing a preparation."
+
+### Feature Construction
+
+This extends the TIS (Trainer Intent Signal) from the Profile Module with deeper pattern recognition:
+
+```
+# Build a decision tree for each trainer:
+# Given the dog's current state (recent form, class, fitness), 
+# what does this trainer typically do next?
+
+trainer_decision_model[trainer] = DecisionTree(
+    inputs: [dog_age, recent_form, current_class, days_since_last_start, 
+             last_track, last_distance, career_starts],
+    outputs: [next_track, next_distance, next_class, spacing_days, 
+              outcome_category (win/place/miss)]
+)
+
+# If the trainer's actual decision (today's race entry) matches 
+# the "going for a win" branch of their decision tree:
+trainer_intent_tree_match = similarity(actual_entry, tree_predicted_win_path)
+
+# Voulgaris principle: the market doesn't model individual decision-maker patterns
+# If a trainer ALWAYS runs their dogs at Wentworth Park before stepping them 
+# to Sandown for a big race, and the dog is at Wentworth Park today... 
+# this is a prep run, not a peak effort
+trainer_preparation_sequence_detected = True/False
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `td_tree_intent_match` | float | How well today's placement matches trainer's "winning" pattern |
+| `td_preparation_sequence` | binary | Detected as part of a multi-race preparation sequence |
+| `td_trainer_predictability` | float | How predictable this trainer's decisions are (high = more signal) |
+
+---
+
+## Module 13: Drafting & Slipstream Physics (from Motorsport / F1)
+
+### Source Concept
+In F1 and cycling, trailing closely behind another competitor reduces aerodynamic drag by ~30-40%. This "drafting" or "slipstream" effect means that following positions can be energetically cheaper than leading, creating a tactical trade-off between leading (control) and following (energy conservation).
+
+### Racing Translation
+Greyhounds running closely behind another dog experience reduced air resistance. At greyhound race speeds (60+ km/h), aerodynamic drag is a measurable factor. A dog sitting 1-2 lengths behind the leader is expending less energy than the leader, all else being equal. This partially explains why stalking runners can produce strong closing sectionals — they've conserved energy.
+
+### Feature Construction
+
+```
+# Estimate drafting benefit from running position and separation:
+# Dogs within ~1.5 body lengths of the dog ahead receive measurable drag reduction
+
+# From simulation/historical sectional data:
+drafting_exposure[dog] = estimated fraction of race distance spent within 
+                          slipstream range of another dog
+
+# Dogs that typically stalk (sit 2nd-3rd, 1-2 lengths off leader) 
+# get consistent drafting benefit
+# Leaders get zero benefit and bear full aerodynamic cost
+# Dogs at the back get benefit but also have traffic to navigate
+
+# The feature:
+energy_conservation_estimate = f(
+    predicted_running_position (from pace simulation),
+    predicted_separation_from_dog_ahead,
+    race_distance (longer = more cumulative benefit),
+    wind_speed_and_direction (M30 Weather Module)
+)
+
+# Cross with closing speed: a dog with high energy_conservation 
+# AND strong intrinsic closing speed has a genuine physical advantage 
+# in the final third of the race
+drafting_closing_synergy = energy_conservation_estimate × intrinsic_closing_velocity
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `dr_drafting_exposure` | float | Estimated fraction of race in slipstream |
+| `dr_energy_conservation` | float | Estimated energy savings from running position |
+| `dr_drafting_closing_synergy` | float | Compound: energy savings × closing ability |
+
+---
+
+## Module 14: Elo Rating System for Greyhounds (from Chess)
+
+### Source Concept
+Chess uses the Elo system to rate players relative to each other based on head-to-head results. Your rating goes up more for beating a strong opponent than a weak one, and down more for losing to a weak opponent.
+
+### Racing Translation
+Implement a proper Elo system for greyhounds that rates each dog relative to every other dog it's competed against, with margins incorporated.
+
+### Feature Construction
+
+```
+# Standard Elo with margin adjustment:
+For each completed race:
+    For each pair of dogs (winner, loser):
+        expected_score = 1 / (1 + 10^((rating[loser] - rating[winner]) / 400))
+        actual_score = margin_adjusted_result  # 1.0 for close wins, 0.0 for distant losses
+        
+        K = 32 for dogs with < 20 starts, 16 for dogs with 20+ starts
+        rating[winner] += K × (actual_score - expected_score)
+        rating[loser] -= K × (actual_score - expected_score)
+
+# Additional: track Elo velocity (rate of rating change)
+elo_velocity = slope of rating over last 8 starts
+# Rising Elo = improving relative to competition
+# Falling Elo = declining relative to competition
+
+# Elo vs market comparison:
+elo_market_divergence = elo_implied_probability - market_implied_probability
+```
+
+### Output Features
+| Feature | Type | Description |
+|---------|------|-------------|
+| `elo_rating` | float | Current Elo rating |
+| `elo_velocity` | float | Rate of Elo change (positive = improving vs field) |
+| `elo_field_strength` | float | Average Elo of today's field |
+| `elo_market_divergence` | float | Elo-implied probability vs market probability |
+
+---
+
+## Implementation Roadmap
+
+### Phase 1 (Immediate — next 2-4 weeks)
+Build Modules 1 (Counterfactual), 6 (H2H Matrix), and 14 (Elo). These require only your existing data and are computationally straightforward. The counterfactual features in particular should provide immediate uplift because they directly address the "scenario-dependent form" problem.
+
+### Phase 2 (Month 2-3)
+Build Modules 2 (Nash Equilibrium), 3 (Information Asymmetry), and 8 (Bookmaker Profiling). These require historical odds data and careful statistical analysis but produce immediately actionable features.
+
+### Phase 3 (Month 3-4)
+Build Module 5 (Full Race Simulation) and 11 (Positional Squeeze). These are the most computationally intensive but highest-ceiling features. The simulation engine becomes the backbone for several other modules.
+
+### Phase 4 (Month 4-6)
+Build Modules 4 (Convexity/Staking), 7 (Regret-Weighted Evolution), and 12 (Trainer Decision Trees). These are meta-features and strategy-layer improvements that build on everything else.
+
+### Phase 5 (Ongoing Research)
+Modules 9 (State-Space Compression), 10 (Temporal Difference), and 13 (Drafting Physics). These are speculative/research-grade features that should be validated carefully before production deployment.
+
+---
+
+## The Big Picture: What Makes This Different
+
+The Benter/Woods generation used ~130 variables in a logistic regression. They won by having better data and more variables than anyone else.
+
+Your generation needs a fundamentally different approach because:
+1. Everyone has access to decent data now
+2. Machine learning models can fit far more complex relationships than logistic regression
+3. The market is more efficient (more sharp syndicates, faster odds adjustment)
+
+**The edge now comes from:**
+- **Counterfactual reasoning** (Module 1): not just what happened, but what WOULD have happened
+- **Multi-agent simulation** (Module 5): modelling the race as an interacting system, not 8 independent predictions
+- **Meta-cognition** (Modules 7, 8): your model knowing WHERE it has edge and where it doesn't
+- **Asymmetric payoff construction** (Module 4): optimising the shape of your profit distribution, not just the expected value
+- **Sequential pattern recognition** (Module 10): seeing dogs as trajectories, not snapshots
+
+This is the shift from "better features in a better model" to "a fundamentally different way of understanding what a greyhound race IS."

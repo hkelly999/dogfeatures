@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SkynetDogs - xG Synergy</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050510;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var T="#4ecdc4",R="#ff6b6b",B="#6eb5ff",Y="#ffd93d",P="#c084fc",G="#8892b0";
+var bgs=["linear-gradient(135deg,#0a0a2e,#1a1a4e 40%,#0d3b66)","linear-gradient(135deg,#0a0a2e,#1a1a4e)","linear-gradient(135deg,#0a0a2e,#0d3b66)","linear-gradient(135deg,#0a0a2e,#1a1a4e)","linear-gradient(135deg,#0a0a2e,#0d3b66)"];
+var cur=0;
+
+function badge(color,n){return '<div style="min-width:28px;height:28px;border-radius:50%;background:'+color+'15;border:2px solid '+color+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:'+color+'">'+n+'</div>';}
+function tag(color,text){return '<div style="font-size:9px;letter-spacing:4px;color:'+color+';font-weight:700;text-transform:uppercase;margin-bottom:6px">'+text+'</div>';}
+function title(text){return '<div style="font-size:20px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:14px">'+text+'</div>';}
+function body(text){return '<div style="font-size:10px;color:'+G+';line-height:1.65;margin-bottom:12px">'+text+'</div>';}
+
+var slides=[];
+
+slides[0]=function(){
+return tag(T,"CROSS-DOMAIN INSIGHT")
++'<div style="font-size:20px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:4px">Expected Goals Changed Soccer Forever.</div>'
++'<div style="font-size:20px;font-weight:800;color:'+T+';line-height:1.3;margin-bottom:12px">This Is xG for Racing.</div>'
++body('In 2012, soccer analytics was transformed by one idea: <span style="color:#fff;font-weight:600">stop judging teams by goals scored and start judging them by the quality of chances created.</span> A team that scores 1 from 3 xG is unlucky, not bad. Scores 3 from 0.8 xG is lucky, not good.')
++'<div style="display:flex;gap:10px;margin-bottom:10px">'
++'<div style="flex:1;background:rgba(110,181,255,0.08);border:1px solid rgba(110,181,255,0.25);border-radius:8px;padding:10px">'
++'<div style="font-size:10px;font-weight:700;color:'+B+';margin-bottom:5px">Soccer Before xG</div>'
++'<div style="font-size:9px;color:'+G+';line-height:1.6">Team A beat Team B 3-1. Everyone says A is better. But B hit the post twice, had a goal disallowed, created 2x more chances. <span style="color:'+B+';font-weight:600">The scoreline hid the truth.</span></div>'
++'</div>'
++'<div style="flex:1;background:rgba(78,205,196,0.08);border:1px solid rgba(78,205,196,0.25);border-radius:8px;padding:10px">'
++'<div style="font-size:10px;font-weight:700;color:'+T+';margin-bottom:5px">Racing Before Counterfactuals</div>'
++'<div style="font-size:9px;color:'+G+';line-height:1.6">Dog A beat Dog B by 3 lengths. Everyone says A is faster. But B was checked, had the worst draw, pace suited A. <span style="color:'+T+';font-weight:600">The finishing order hid the truth.</span></div>'
++'</div></div>'
++'<div style="background:linear-gradient(90deg,rgba(255,107,107,0.12),rgba(78,205,196,0.12));border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,0.08)">'
++'<div style="font-size:10px;font-weight:700;color:#fff;margin-bottom:3px">The identical revolution, different sport</div>'
++'<div style="font-size:9px;color:'+G+'">xG separates process from outcome in soccer. Counterfactual modelling separates process from outcome in racing.</div></div>';
+};
+
+slides[1]=function(){
+var rows=[
+{n:"1",c:T,sl:"Soccer: Measure the PROCESS",sd:"Record shot location, angle, defenders. The physics of the chance, not whether the ball went in.",rl:"Racing: Measure sectionals",rd:"Record split times, first-bend dynamics. The physics of the run, not where the dog finished."},
+{n:"2",c:B,sl:"Soccer: Assign probabilities",sd:"Shot from 6 yards = 0.76 xG. From 30 yards = 0.03 xG. Quality quantified.",rl:"Racing: Assign scenario probs",rd:"Box 1 + slow pace = 45% win. Box 8 + fast pace = 8%. Setup quality quantified."},
+{n:"3",c:R,sl:"Soccer: Expected vs actual",sd:"Scored 2 from 4.2 xG = underperforming. Scored 5 from 1.8 xG = overperforming.",rl:"Racing: CF ability vs form",rd:"Won 3/5 but true ability = 4th = overperforming. Lost 4/5 but true ability = 2nd = underperforming."},
+{n:"4",c:Y,sl:"Soccer: Bet on regression",sd:"Back high-xG low-goals teams. Market prices results. Smart money prices process.",rl:"Racing: Bet on correction",rd:"Back strong true ability with poor form. Market prices results. We price reality."}
+];
+var h=tag(R,"THE EXACT PARALLEL")+title("How xG Works vs Counterfactual Racing")+'<div style="display:flex;flex-direction:column;gap:8px">';
+for(var i=0;i<rows.length;i++){
+var r=rows[i];
+h+='<div style="display:flex;gap:8px">'
++'<div style="min-width:24px;display:flex;align-items:center;justify-content:center">'+badge(r.c,r.n)+'</div>'
++'<div style="flex:1;background:rgba(110,181,255,0.06);border-radius:6px;padding:8px 10px;border:1px solid rgba(110,181,255,0.15)">'
++'<div style="font-size:9px;font-weight:700;color:'+B+';margin-bottom:2px">'+r.sl+'</div>'
++'<div style="font-size:8px;color:'+G+';line-height:1.4">'+r.sd+'</div></div>'
++'<div style="flex:1;background:rgba(78,205,196,0.06);border-radius:6px;padding:8px 10px;border:1px solid rgba(78,205,196,0.15)">'
++'<div style="font-size:9px;font-weight:700;color:'+T+';margin-bottom:2px">'+r.rl+'</div>'
++'<div style="font-size:8px;color:'+G+';line-height:1.4">'+r.rd+'</div></div></div>';
+}
+h+='</div>';
+return h;
+};
+
+slides[2]=function(){
+var cards=[
+{name:"Starlizard (Tony Bloom)",desc:"Most profitable soccer syndicate. Built on process-based xG models. Turnover exceeds 1B GBP/year.",c:T},
+{name:"Smartodds / Benham",desc:"Used xG-style metrics to buy and promote Brentford FC and FC Midtjylland via data decisions.",c:B},
+{name:"Liverpool FC Analytics",desc:"Hired xG creators. Identified undervalued players. Won Premier League and Champions League.",c:R},
+{name:"The Window",desc:"Early xG adopters had 5-7 years of outsized returns. That window is NOW OPEN for racing.",c:Y}
+];
+var h=tag(T,"COMMERCIAL VALIDATION")+title("xG Proved This Works. Billions Were Made.")+body("Soccer betting was transformed by process-over-outcome thinking. Early adopters built enormous edges. Racing has not had its xG moment yet.")+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">';
+for(var i=0;i<cards.length;i++){
+var cd=cards[i];
+h+='<div style="background:rgba(255,255,255,0.03);border-radius:8px;padding:10px;border:1px solid '+cd.c+'33">'
++'<div style="font-size:10px;font-weight:700;color:'+cd.c+';margin-bottom:5px">'+cd.name+'</div>'
++'<div style="font-size:8px;color:'+G+';line-height:1.6">'+cd.desc+'</div></div>';
+}
+h+='</div><div style="background:linear-gradient(90deg,rgba(78,205,196,0.15),rgba(255,107,107,0.15));border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,0.08)">'
++'<div style="font-size:11px;font-weight:700;color:#fff">Racing is where soccer was in 2012.</div>'
++'<div style="font-size:9px;color:'+T+';margin-top:3px">Process-based thinking exists in theory. Nobody has industrialised it.</div></div>';
+return h;
+};
+
+slides[3]=function(){
+var items=[
+{n:"1",c:T,t:"xG estimates one counterfactual. We estimate dozens.",d:"xG asks one question: goal probability given this shot. We ask: What if different box? Different pace? Different field? Different weather? Each race produces 15-20 scenarios, not one binary estimate."},
+{n:"2",c:R,t:"xG cannot generate training data. We can.",d:"xG is a feature that goes INTO a model. Our system produces features AND generates synthetic training examples that multiply the dataset 15-20x. A structural advantage xG never had."},
+{n:"3",c:Y,t:"Racing has cleaner counterfactuals than soccer.",d:"In soccer, you cannot cleanly simulate different defender positions. In racing, box draws are genuinely random and pace is stochastic. Our counterfactuals are physically valid parallel realities."}
+];
+var h=tag(R,"WHY WE GO FURTHER")+title("xG Was the Beginning. We Have Three Advantages.");
+for(var i=0;i<items.length;i++){
+var it=items[i];
+h+='<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">'
++badge(it.c,it.n)
++'<div><div style="font-size:10px;font-weight:700;color:#fff;margin-bottom:3px">'+it.t+'</div>'
++'<div style="font-size:9px;color:'+G+';line-height:1.6">'+it.d+'</div></div></div>';
+}
+h+='<div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,0.08);margin-top:4px">'
++'<div style="font-size:10px;color:#fff;font-weight:600">xG proved process beats outcome in sports prediction.</div>'
++'<div style="font-size:9px;color:'+R+';margin-top:3px">We have supercharged it with Pluribus-style counterfactual multiplication.</div></div>';
+return h;
+};
+
+slides[4]=function(){
+var rows=[
+{s:"xG (Expected Goals)",r:"cf_true_ability",w:"Denoised ability, no luck",c:T},
+{s:"xG Overperformance",r:"cf_false_form",w:"Winning above process",c:R},
+{s:"xG Underperformance",r:"cf_hidden_improver",w:"Losing above process",c:Y},
+{s:"xT (Expected Threat)",r:"Race-State Value",w:"Position value engine",c:B},
+{s:"PPDA (Pressing)",r:"cf_disruption_density",w:"Predicts chaos races",c:P},
+{s:"Post-Shot xG",r:"cf_recovery_rate",w:"Execution under pressure",c:T},
+{s:"Fixture Difficulty",r:"cf_quality_adj_form",w:"Adjusted for opposition",c:R},
+{s:"xPoints",r:"cf_composite_winprob",w:"All scenarios weighted",c:Y}
+];
+var h=tag(T,"CONCEPT TRANSLATION")+title("The Soccer-to-Racing Dictionary")+body("Every breakthrough from soccer analytics has a direct racing equivalent.")
++'<div style="background:rgba(0,0,0,0.25);border-radius:8px;overflow:hidden;margin-bottom:8px">'
++'<div style="display:flex;border-bottom:1px solid rgba(255,255,255,0.1);padding:7px 10px">'
++'<div style="flex:1;font-size:8px;font-weight:700;color:'+G+';letter-spacing:1px">SOCCER</div>'
++'<div style="flex:1;font-size:8px;font-weight:700;color:'+G+';letter-spacing:1px">RACING</div>'
++'<div style="flex:1;font-size:8px;font-weight:700;color:'+G+';letter-spacing:1px">WHY</div></div>';
+for(var i=0;i<rows.length;i++){
+var rw=rows[i];
+var bg=i%2===0?"rgba(255,255,255,0.02)":"transparent";
+h+='<div style="display:flex;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,0.04);background:'+bg+'">'
++'<div style="flex:1;font-size:9px;color:#fff;font-weight:600">'+rw.s+'</div>'
++'<div style="flex:1;font-size:8px;color:'+rw.c+';font-family:monospace;font-weight:600">'+rw.r+'</div>'
++'<div style="flex:1;font-size:8px;color:'+G+'">'+rw.w+'</div></div>';
+}
+h+='</div><div style="text-align:center"><div style="font-size:9px;color:'+T+';font-weight:600">Every concept that made billions in soccer has a racing equivalent. We are building all of them.</div></div>';
+return h;
+};
+
+function render(){
+var app=document.getElementById("app");
+app.innerHTML="";
+app.style.width="100%";
+app.style.maxWidth="720px";
+app.style.margin="20px auto";
+
+var sl=document.createElement("div");
+sl.style.cssText="border-radius:14px;min-height:460px;box-shadow:0 16px 50px rgba(0,0,0,0.5);padding:24px 32px;background:"+bgs[cur];
+sl.innerHTML=slides[cur]();
+app.appendChild(sl);
+
+var nav=document.createElement("div");
+nav.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-top:14px";
+
+var pb=document.createElement("button");
+pb.innerHTML="&#8592; Back";
+pb.disabled=cur===0;
+pb.style.cssText="padding:7px 18px;border-radius:7px;border:1px solid #333;background:"+(cur===0?"#111":"#1a1a3e")+";color:"+(cur===0?"#444":"#fff")+";cursor:"+(cur===0?"default":"pointer")+";font-size:11px;font-weight:600;font-family:system-ui,sans-serif";
+pb.onclick=function(){if(cur>0){cur--;render();}};
+
+var nb=document.createElement("button");
+nb.innerHTML="Next &#8594;";
+var last=cur===slides.length-1;
+nb.disabled=last;
+nb.style.cssText="padding:7px 18px;border-radius:7px;border:1px solid #333;background:"+(last?"#111":"#1a1a3e")+";color:"+(last?"#444":"#fff")+";cursor:"+(last?"default":"pointer")+";font-size:11px;font-weight:600;font-family:system-ui,sans-serif";
+nb.onclick=function(){if(cur<slides.length-1){cur++;render();}};
+
+var dots=document.createElement("div");
+dots.style.cssText="display:flex;gap:5px";
+for(var i=0;i<slides.length;i++){
+var d=document.createElement("div");
+d.style.cssText="height:6px;border-radius:3px;cursor:pointer;transition:all 0.2s;width:"+(i===cur?"18px":"6px")+";background:"+(i===cur?T:"#333");
+d.onclick=(function(x){return function(){cur=x;render();};})(i);
+dots.appendChild(d);
+}
+
+nav.appendChild(pb);
+nav.appendChild(dots);
+nav.appendChild(nb);
+app.appendChild(nav);
+}
+
+render();
+</script>
+</body>
+</html>

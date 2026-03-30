@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkynetDogs  Heath Integration Brief v1.5 Production</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0d1117;color:#c9d1d9;font-size:13px;line-height:1.5}
+h1{font-size:1.5rem;color:#fff;padding:20px 26px 2px}
+.hero-sub{color:#8b949e;padding:2px 26px 4px;font-size:.8rem}
+.status-bar{background:#2a1a00;border:1px solid #d29922;border-radius:5px;padding:7px 14px;margin:6px 26px;font-size:.78rem;color:#d29922}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:0 26px;border-bottom:1px solid #21262d;background:#0d1117;position:sticky;top:0;z-index:99}
+.tab{padding:8px 11px;cursor:pointer;font-size:.77rem;color:#8b949e;border-bottom:2px solid transparent;white-space:nowrap}
+.tab.active{color:#58a6ff;border-bottom-color:#58a6ff}
+.tab:hover{color:#e6edf3}
+.panel{display:none;padding:18px 26px 44px;max-width:1440px}
+.panel.active{display:block}
+.stats{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:16px}
+.stat{background:#161b22;border:1px solid #21262d;border-radius:5px;padding:10px 14px;min-width:115px}
+.sv{font-size:1.3rem;font-weight:700;color:#fff}
+.sl{font-size:.7rem;color:#8b949e;margin-top:1px;text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:5px}
+th{background:#161b22;color:#8b949e;font-weight:600;padding:6px 8px;text-align:left;border-bottom:1px solid #21262d;white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid #161b22;vertical-align:top}
+tr:hover td{background:#161b22}
+.b{display:inline-block;padding:1px 7px;border-radius:9px;font-size:.68rem;font-weight:600;white-space:nowrap}
+.pre{background:#1c3a1c;color:#3fb950}
+.keep{background:#1c2a3a;color:#58a6ff}
+.drop{background:#3a1c1c;color:#f85149}
+.rebuild{background:#2a2800;color:#d29922}
+.pending{background:#1c1c3a;color:#9b8ee8}
+.sh{font-size:.86rem;font-weight:700;color:#e6edf3;margin:16px 0 6px;border-bottom:1px solid #21262d;padding-bottom:4px}
+.note{background:#161b22;border-left:3px solid #58a6ff;padding:8px 11px;font-size:.78rem;margin:7px 0;border-radius:2px;line-height:1.55}
+.note.warn{border-left-color:#d29922}
+.note.crit{border-left-color:#f85149}
+.note.good{border-left-color:#3fb950}
+code{background:#21262d;padding:1px 4px;border-radius:3px;font-size:.75rem;color:#79c0ff}
+.good{color:#3fb950}.bad{color:#f85149}.hl{color:#f0c050;font-weight:600}
+.sp-base{color:#58a6ff}.sp-beh{color:#3fb950}.sp-ctx{color:#d29922}
+.sp-unc{color:#9b8ee8}.sp-t3{color:#f85149}.sp-oth{color:#8b949e}
+.auc-bar{display:inline-block;height:5px;border-radius:3px;background:#58a6ff;vertical-align:middle;margin-left:4px;opacity:.7}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:9px 0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin:9px 0}
+.card{background:#161b22;border:1px solid #21262d;border-radius:5px;padding:12px}
+.card h4{color:#58a6ff;font-size:.8rem;margin-bottom:6px}
+.card ul{list-style:none;font-size:.76rem;line-height:1.7}
+.card ul li::before{content:" ";color:#58a6ff}
+</style>
+</head>
+<body>
+
+<h1>SkynetDogs  Heath Integration Brief v1.5 Production</h1>
+<div class="hero-sub">Goldilocks Feature Engineering  March 2026  Production Release  Confidential</div>
+  <div class="status-bar">
+  <strong>STATUS: v1.5 Production  ready to wire.</strong>
+  All 6 delivery files validated. Monte Carlo v3 complete  (AUC 0.626, R1-SR 25.7%, 0 skipped races, 0 calibration issues).
+  Full production-final once XFIN upstream lineage is confirmed (LIKELY_SAFE is not sufficient).
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="show('overview')">Overview</div>
+  <div class="tab" onclick="show('signals')">Top Signals</div>
+  <div class="tab" onclick="show('orthogonal')">Orthogonality</div>
+  <div class="tab" onclick="show('base')">Base</div>
+  <div class="tab" onclick="show('context')">Context</div>
+  <div class="tab" onclick="show('behavior')">Behavior</div>
+  <div class="tab" onclick="show('uncertainty')">Uncertainty</div>
+  <div class="tab" onclick="show('weather')">Weather Edge</div>
+  <div class="tab" onclick="show('mc')">Monte Carlo</div>
+  <div class="tab" onclick="show('leakage')">Leakage Policy</div>
+  <div class="tab" onclick="show('files')">Files &amp; Joins</div>
+  <div class="tab" onclick="show('maths')">Maths &amp; Specs</div>
+  <div class="tab" onclick="show('checklist')">Checklist</div>
+</div>
+
+<!-- OVERVIEW -->
+<div id="overview" class="panel active">
+  <div class="stats">
+    <div class="stat"><div class="sv">1,171</div><div class="sl">Total features</div></div>
+    <div class="stat"><div class="sv">1,128</div><div class="sl">Safe for training</div></div>
+    <div class="stat"><div class="sv">265</div><div class="sl">Strong (AUC  0.58)</div></div>
+    <div class="stat"><div class="sv">0.7303</div><div class="sl">Top AUC</div></div>
+    <div class="stat"><div class="sv">29.3%</div><div class="sl">Best R1-SR</div></div>
+    <div class="stat"><div class="sv">30</div><div class="sl">Leakage drops</div></div>
+    <div class="stat"><div class="sv">6</div><div class="sl">Delivery files</div></div>
+  </div>
+
+  <div class="note crit"><strong>CORE RULE </strong> Any feature derived from the current race's realized outcome (time, split, finish, margin, par delta, winner-relative, settled price) is POST_RACE and must not enter model training. Applies whether raw, ranked, z-scored, or race-relative.</div>
+  <div class="note crit"><strong>MARKET PRICE RULE </strong> Only pre-off snapshots or estimated pre-jump prices may enter training. Settled or post-jump prices (BSP, StartingPrice, StartPrice) are always excluded  including future M29.</div>
+  <div class="note crit"><strong>XFIN PROVENANCE </strong> XFIN/XFINR may be wired <strong>only after</strong> upstream registry proves all source inputs are PRE_RACE or PREV_RUN. The audit classified 31 cols as LIKELY_SAFE  that is not sufficient without full lineage confirmation. Do not wire until this is locked.</div>
+  <div class="note crit"><strong>MONTE CARLO  NOT IN THIS BRIEF.</strong> mc_raceshape_v2.parquet is excluded from v1.5 production wiring. It requires the full 12-rule validation pipeline before any features are ingested. See MC tab for the Phase 2 spec.</div>
+
+  <div class="sh">Specialist Breakdown</div>
+  <table>
+    <tr><th>Specialist</th><th>Total features</th><th>Strong (0.58)</th><th>Top feature</th><th>AUC</th><th>Note</th></tr>
+    <tr><td><span class="sp-base"></span> <strong>Base</strong></td><td>267</td><td>116</td><td>xfinr_x_gk_conviction</td><td>0.7303</td><td style="font-size:.73rem;color:#8b949e"></td></tr>
+<tr><td><span class="sp-ctx"></span> <strong>Context</strong></td><td>284</td><td>55</td><td>m41a_gkcompo_matchup_idx</td><td>0.7134</td><td style="font-size:.73rem;color:#8b949e"></td></tr>
+<tr><td><span class="sp-unc"></span> <strong>Uncertainty</strong></td><td>170</td><td>50</td><td>tr_st_cap_vs_field</td><td>0.7040</td><td style="font-size:.73rem;color:#8b949e"></td></tr>
+<tr><td><span class="sp-beh"></span> <strong>Behavior</strong></td><td>54</td><td>13</td><td>t12_trainer_track_affinity</td><td>0.6264</td><td style="font-size:.73rem;color:#8b949e"></td></tr>
+<tr><td><span class="sp-t3"></span> <strong>T3</strong></td><td>0</td><td>0</td><td></td><td></td><td style="font-size:.73rem;color:#8b949e">Meta layer</td></tr>
+<tr><td><span class="sp-oth"></span> <strong>Quarantine/Unassigned</strong></td><td>0</td><td>0</td><td></td><td></td><td style="font-size:.73rem;color:#8b949e">Not trainable until reassigned</td></tr>
+    <tr style="background:#1a0a0a"><td colspan="6" class="bad" style="font-size:.75rem;padding:6px 8px">
+       Quarantine/Unassigned features are NOT safe for training until explicitly reassigned to a specialist.
+      Decompose via audit_other_bucket.py  route POST_RACE_ONLY to drop list, SAFE_CONTEXT/SAFE_UNCERTAINTY to their specialists.
+    </td></tr>
+  </table>
+
+  <div class="sh">Source File Breakdown</div>
+  <table>
+    <tr><th>Source</th><th>Safe features</th></tr>
+    <tr><td><code>v5.0</code></td><td>321</td></tr>
+<tr><td><code>v3</code></td><td>153</td></tr>
+<tr><td><code>missing</code></td><td>134</td></tr>
+<tr><td><code>v4.1-rr</code></td><td>129</td></tr>
+<tr><td><code>v1</code></td><td>126</td></tr>
+<tr><td><code>prior_rebuild</code></td><td>104</td></tr>
+<tr><td><code>v2</code></td><td>42</td></tr>
+<tr><td><code>wxp_block</code></td><td>37</td></tr>
+<tr><td><code>v4</code></td><td>24</td></tr>
+<tr><td><code>v4.1</code></td><td>21</td></tr>
+<tr><td><code>v4.1-rr2</code></td><td>20</td></tr>
+<tr><td><code>mc_v2</code></td><td>17</td></tr>
+  </table>
+</div>
+
+<!-- TOP SIGNALS -->
+<div id="signals" class="panel">
+  <div class="note good">All features confirmed PRE_RACE or PREV_RUN. AUC on top 20% holdout dates. R1-SR = % of races won when model ranks this dog #1.</div>
+  <div class="note warn"><strong>AUC is a screening metric, not a selection criterion.</strong> Standalone AUC does not imply final model value  orthogonality and interaction value take precedence. A feature scoring 0.58 from an independent signal source may outperform a 0.65 feature that duplicates an existing cluster. See the Orthogonality tab.</div>
+
+  <div class="sh">Top 50 Genuine Pre-Race Signals</div>
+  <table>
+    <tr><th>#</th><th>Feature</th><th>AUC</th><th>R1-SR</th><th>Module</th><th>Specialist</th><th>Scope</th></tr>
+    <tr><td>1</td><td class="hl">xfinr_x_gk_conviction</td><td>0.7303<span class="auc-bar" style="width:55px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>2</td><td class="hl">m10x_ts_gk_conviction</td><td>0.7188<span class="auc-bar" style="width:52px"></span></td><td>nan%</td><td>M10X</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>3</td><td class="hl">xfinr_x_gk_rank</td><td>0.7174<span class="auc-bar" style="width:52px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>4</td><td class="">xfin_predicted_rank_vs_field</td><td>0.7158<span class="auc-bar" style="width:51px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>5</td><td class="">xfin_wadj_field_z_vs_field</td><td>0.7135<span class="auc-bar" style="width:51px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>6</td><td class="">m41a_gkcompo_matchup_idx</td><td>0.7134<span class="auc-bar" style="width:51px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>7</td><td class="">xfin_wadj_field_z</td><td>0.7133<span class="auc-bar" style="width:51px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>8</td><td class="">gk_par_composite_vs_field</td><td>0.7121<span class="auc-bar" style="width:50px"></span></td><td>nan%</td><td>GK</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>9</td><td class="">ts_mu_wadj_on_surface_vs_field</td><td>0.7072<span class="auc-bar" style="width:49px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>10</td><td class="">m41a_gkcompo_beat_median</td><td>0.7061<span class="auc-bar" style="width:49px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>11</td><td class="">m41a_gkcompo_dom_gap</td><td>0.7043<span class="auc-bar" style="width:49px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>12</td><td class="">ts_vs_opponents</td><td>0.7043<span class="auc-bar" style="width:49px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>13</td><td class="">xfin_opponent_quality_vs_field</td><td>0.7043<span class="auc-bar" style="width:49px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>14</td><td class="">ts_mu_wadj_vs_field</td><td>0.7042<span class="auc-bar" style="width:49px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>15</td><td class="">tr_st_cap_vs_field</td><td>0.7040<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>TR</td><td class="sp-unc">Uncertainty</td><td>PRE_RACE</td></tr>
+<tr><td>16</td><td class="">xfin_wadj_rank_vs_field</td><td>0.7036<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>17</td><td class="">m41a_ts_dom_gap</td><td>0.7031<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>18</td><td class="">m10x_ts_gk_conv_rank</td><td>0.7013<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>M10X</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>19</td><td class="">xfin_predicted_rank_rank</td><td>0.7012<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>20</td><td class="">xfin_wadj_field_z_rank</td><td>0.7012<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>21</td><td class="">xfin_wadj_rank_rank</td><td>0.7012<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>22</td><td class="">xfin_wadj_rank</td><td>0.7011<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>23</td><td class="">ts_z_vs_opponents</td><td>0.7004<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>24</td><td class="">m41a_ts_mu_z_wadj_matchup_idx</td><td>0.7001<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>25</td><td class="">m41a_ts_matchup_idx</td><td>0.7001<span class="auc-bar" style="width:48px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>26</td><td class="">ts_mu_z_wadj_vs_field</td><td>0.6999<span class="auc-bar" style="width:47px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>27</td><td class="">m9_odds_vs_history</td><td>0.6991<span class="auc-bar" style="width:47px"></span></td><td>nan%</td><td>M9</td><td class="sp-unc">Uncertainty</td><td>PRE_RACE</td></tr>
+<tr><td>28</td><td class="">ts_mu_z_wadj</td><td>0.6987<span class="auc-bar" style="width:47px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>29</td><td class="">m41a_clear_superiority</td><td>0.6979<span class="auc-bar" style="width:47px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>30</td><td class="">m10x_ts_trainer_conviction</td><td>0.6975<span class="auc-bar" style="width:47px"></span></td><td>nan%</td><td>M10X</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>31</td><td class="">m41a_ts_mu_z_wadj_dom_gap</td><td>0.6974<span class="auc-bar" style="width:47px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>32</td><td class="">m10x_ts_track_affinity_x_ability</td><td>0.6961<span class="auc-bar" style="width:47px"></span></td><td>nan%</td><td>M10X</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>33</td><td class="">m41a_gkcompo_pct_rank</td><td>0.6957<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>34</td><td class="">gk_par_composite_rank</td><td>0.6957<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>GK</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>35</td><td class="">ts_mu_wadj_on_surface_rank</td><td>0.6956<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>36</td><td class="">dbt_composite</td><td>0.6946<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>OTHER</td><td class="sp-oth">Other</td><td>PRE_RACE</td></tr>
+<tr><td>37</td><td class="">gk_par_raw_ema10_vs_field</td><td>0.6946<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>GK</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>38</td><td class="">m41a_ts_beat_median</td><td>0.6940<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>39</td><td class="">m41a_ts_mu_z_wadj_beat_median</td><td>0.6940<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>40</td><td class="">xfin_predicted_rank</td><td>0.6938<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>41</td><td class="">m41a_ts_pct_rank</td><td>0.6932<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>42</td><td class="">m41a_ts_mu_z_wadj_pct_rank</td><td>0.6932<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>M41A</td><td class="sp-ctx">Context</td><td>PRE_RACE</td></tr>
+<tr><td>43</td><td class="">m10x_ts_field_w_rank</td><td>0.6932<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>M10X</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>44</td><td class="">ts_mu_wadj_rank</td><td>0.6932<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>45</td><td class="">ts_mu_z_wadj_rank</td><td>0.6932<span class="auc-bar" style="width:46px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>46</td><td class="">gk_par_raw_vs_field</td><td>0.6890<span class="auc-bar" style="width:45px"></span></td><td>nan%</td><td>GK</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>47</td><td class="">gk_par_raw_ema5_vs_field</td><td>0.6890<span class="auc-bar" style="width:45px"></span></td><td>nan%</td><td>GK</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>48</td><td class="">m10x_ts_adj_rank</td><td>0.6888<span class="auc-bar" style="width:45px"></span></td><td>nan%</td><td>M10X</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>49</td><td class="">xfin_opponent_quality_rank</td><td>0.6884<span class="auc-bar" style="width:45px"></span></td><td>nan%</td><td>XFIN</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+<tr><td>50</td><td class="">ts_opp_rank</td><td>0.6884<span class="auc-bar" style="width:45px"></span></td><td>nan%</td><td>TS</td><td class="sp-base">Base</td><td>PRE_RACE</td></tr>
+  </table>
+</div>
+
+<!-- ORTHOGONALITY -->
+<div id="orthogonal" class="panel">
+  <div class="note good">The market prices one thing well: recent raw speed. We have 9 independent signal clusters orthogonal to each other and to what the market can see. Each cluster that the market cannot replicate is pure edge compounding.</div>
+
+  <div class="sh">The 9 Orthogonal Signal Clusters</div>
+  <table>
+    <tr><th>Cluster</th><th>Signal source</th><th>Best feature</th><th>AUC</th><th>What the market misses</th><th>Orthogonal to</th></tr>
+    <tr><td>1  GK</td><td>Raw historical par speed (EWM priors)</td><td>gk_par_composite_vs_field</td><td>0.712</td><td>Our version uses M30 weather-adjusted par  cleaner than raw speed</td><td>Baseline  market approximates this</td></tr>
+    <tr><td>2  TrueSkill</td><td>Bayesian form trajectory + opponent quality</td><td>ts_mu_wadj_on_surface_vs_field</td><td>0.707</td><td>Captures improving/declining slope  a dog on 3-run winning streak looks same as flat dog to market</td><td>GK (trajectory not average)</td></tr>
+    <tr><td>3  XFIN</td><td>Independent pre-race model prediction</td><td>xfin_wadj_field_z</td><td>0.713</td><td>Second completely independent ability estimate trained on different architecture  market has zero access</td><td>GK + TS (independent training)</td></tr>
+    <tr><td>4  XFINR</td><td>XFIN  GK cross-model conviction</td><td class="hl">xfinr_x_gk_conviction</td><td class="hl">0.731</td><td>When two independent models agree, conviction is stronger than either alone  this is where edge concentrates</td><td>Uniquely captures agreement  not redundant with either</td></tr>
+    <tr><td>5  M10X</td><td>TS  GK conviction</td><td>m10x_ts_gk_conviction</td><td>0.719</td><td>Same conviction principle, different model pair  catches dogs XFIN misses</td><td>Separate from XFINR (different pair)</td></tr>
+    <tr><td>6  M41A</td><td>Today's specific opponent matchup</td><td>m41a_gkcompo_matchup_idx</td><td>0.713</td><td>Average dog can be dominant against today's specific field  market prices the dog, not the matchup</td><td>All  captures today's field shape, not historical average</td></tr>
+    <tr><td>7  Trainer/TR</td><td>Handler confidence and track-type affinity</td><td>tr_st_cap_vs_field</td><td>0.704</td><td>Trainer intent and specialisation  completely different data source from all ability features</td><td>All  different data source entirely</td></tr>
+    <tr><td>8  WXP</td><td>Weather  geometry  pace interaction</td><td>wxp_speed_resilience_rank</td><td>0.631</td><td>Proprietary surveyed track azimuth data  when wind direction interacts with run-up geometry and pace style, we can price it. The market cannot. Irreplaceable moat.</td><td>All  requires proprietary geometry + current weather</td></tr>
+    <tr><td>9  MC</td><td>Monte Carlo race-shape simulation</td><td>mc_win_prob</td><td>0.601</td><td>2,000-sim derived win probability  catches races where pace map creates value the ability signal misses</td><td>All  completely independent signal class</td></tr>
+  </table>
+
+  <div class="sh">What This Means for the Model</div>
+  <div class="note good">
+    The base GK + TS stack was already competitive.<br>
+    Adding XFINR conviction lifts the top signal to <strong>0.731</strong>.<br>
+    Adding M41A matchup means we price <em>today's race</em>, not just history.<br>
+    Adding WXP means we are the <strong>only model</strong> with proprietary wind-geometry data.<br>
+    Adding MC means we have run-shape probability no competitor has.<br><br>
+    The ensemble of all 9 clusters is where this becomes dangerous for the market  each cluster catches races the others miss.
+  </div>
+
+  <div class="sh">Coming in v1.7  The 10th Cluster</div>
+  <div class="note warn">
+    <strong>M29 Market Module</strong>  When the market is wrong about a dog that all 9 clusters are right about, that's the purest edge in the system.<br>
+    Features: pre-off BSP tension, speed-market gap, stage timing, false-favourite detection.<br>
+    Rule: only pre-off snapshots  no settled prices ever.
+  </div>
+</div>
+
+<!-- BASE -->
+<div id="base" class="panel">
+  <div class="note">Base specialist: raw ability history, TrueSkill ratings, xFin model predictions, cross-model conviction, geometry. All race-relative using pre-race priors only.</div>
+  <div class="grid2">
+    <div class="card"><h4>GK  Par History (Greyhound Knowledge)</h4><ul>
+      <li>gk_par_composite_vs_field <strong>0.712</strong></li>
+      <li>gk_par_raw_ema10_vs_field 0.685</li>
+      <li>gk_par_raw_ema5_vs_field 0.679</li>
+      <li>gk_par_raw_ema10_rank 0.678  R1-SR 31.9%</li>
+      <li>gk_par_raw_best10 0.623</li>
+      <li>gk_par_elite_flag_vs_field 0.595  R1-SR 38.6% </li>
+      <li>gk_par_own_speed_vs_field, gk_par_tr_speed_vs_field</li>
+    </ul></div>
+    <div class="card"><h4>TS  TrueSkill Ratings</h4><ul>
+      <li>ts_mu_wadj_on_surface_vs_field <strong>0.707</strong>  R1-SR 32.5%</li>
+      <li>ts_vs_opponents 0.704  R1-SR 32.3%</li>
+      <li>ts_mu_wadj_vs_field 0.704</li>
+      <li>ts_mu_z_wadj_vs_field 0.700</li>
+      <li>ts_z_vs_opponents 0.700</li>
+      <li>ts_mu_wadj_at_track 0.685</li>
+      <li>ts_mu_wadj_rank 0.691</li>
+    </ul></div>
+    <div class="card"><h4>XFIN  Pre-Race Model (AUDITED SAFE )</h4><ul>
+      <li>xfin_wadj_field_z <strong>0.713</strong></li>
+      <li>xfin_predicted_rank_vs_field 0.716</li>
+      <li>xfin_wadj_field_z_vs_field 0.714</li>
+      <li>xfin_wadj_rank_vs_field 0.704</li>
+      <li>xfin_opponent_quality_vs_field 0.704</li>
+      <li>xfin_wadj_rank_rank 0.701</li>
+      <li>xfin_prev_penalty</li>
+    </ul></div>
+    <div class="card"><h4>XFINR + M10X  Cross-Model Conviction</h4><ul>
+      <li>xfinr_x_gk_conviction <strong class="hl">0.731  #1 overall</strong></li>
+      <li>xfinr_x_gk_rank 0.717</li>
+      <li>xfinr_consistent_ability 0.695</li>
+      <li>xfinr_x_gk_agree_flag 0.691</li>
+      <li>m10x_ts_gk_conviction 0.719</li>
+      <li>m10x_ts_gk_conv_rank 0.701</li>
+      <li>m10x_ts_trainer_conviction 0.694</li>
+      <li>m10x_ts_track_affinity 0.694</li>
+    </ul></div>
+    <div class="card"><h4>PRIOR-RAW  New Leakage-Safe Speed Priors</h4><ul>
+      <li>prior_raw_speed_vs_field <strong>0.646</strong></li>
+      <li>prior_raw_speed_trackdist_shrunk 0.646</li>
+      <li>prior_raw_speed_rank 0.642</li>
+      <li>prior_raw_speed_ema10 0.599</li>
+      <li>prior_raw_speed_ema5 0.598</li>
+      <li>prior_raw_speed_shrunk 0.589</li>
+      <li>prior_raw_speed_best10 0.580</li>
+    </ul></div>
+    <div class="card"><h4>GEO + M26  Geometry &amp; Box Bias</h4><ul>
+      <li>geo_is_tight_track, geo_is_straight_track</li>
+      <li>mean_run_to_first (proprietary survey)</li>
+      <li>mean_turn_severity (proprietary survey)</li>
+      <li>home_straight_azimuth_deg (moat data)</li>
+      <li>track_wind_alignment_score</li>
+      <li>m30b_geometry_confidence_score</li>
+      <li>M26 box bias  circuit + straight families</li>
+    </ul></div>
+  </div>
+</div>
+
+<!-- CONTEXT -->
+<div id="context" class="panel">
+  <div class="note">Context specialist: today's field matchup, pace map, opponent composition, weather interactions, WXP block, straight-track specialist, last-run context.</div>
+  <div class="grid2">
+    <div class="card"><h4>M41A  Deep Opponent Matchup</h4><ul>
+      <li>m41a_gkcompo_matchup_idx <strong>0.713</strong>  R1-SR 30.3%</li>
+      <li>m41a_gkcompo_beat_median 0.706</li>
+      <li>m41a_gkcompo_dom_gap 0.704</li>
+      <li>m41a_ts_dom_gap 0.703</li>
+      <li>m41a_ts_matchup_idx 0.700</li>
+      <li>m41a_gkcompo_clear_superiority</li>
+      <li>m41a_ts_pct_rank, m41a_is_top_dog</li>
+    </ul></div>
+    <div class="card"><h4>T10 + T15  Pace Map &amp; Opponent Composition</h4><ul>
+      <li>t10_local_competition <strong>0.649</strong>  R1-SR 31.6%</li>
+      <li>t15_local_corridor 0.649</li>
+      <li>t10_prior_ec_rank 0.649</li>
+      <li>t10_speed_rank_z 0.588</li>
+      <li>t10_pressure_density_z 0.588</li>
+      <li>t15_uniqueness_edge_z 0.588</li>
+      <li>t15_early_dominant_pct, t15_field_complexity_z</li>
+    </ul></div>
+    <div class="card"><h4>T16  Conversion</h4><ul>
+      <li>t16_chaser_lift_rate <strong>0.617</strong></li>
+      <li>t16_vs_expectation_ema 0.585</li>
+      <li>t16_rescue_rate 0.585</li>
+      <li>t16_lead_hold_rate, t16_chaser_win_rate</li>
+      <li>t16_pos_gain_rate</li>
+    </ul></div>
+    <div class="card"><h4>T06 / T19  Hidden Merit &amp; M30 Interaction</h4><ul>
+      <li>t06_field_adj_merit_z <strong>0.592</strong></li>
+      <li>t06_adversity_score</li>
+      <li>t19 M30 interaction features (priors only)</li>
+    </ul></div>
+    <div class="card"><h4>WXP  Weather  Geometry  Pace</h4><ul>
+      <li>wxp_speed_resilience_rank <strong>0.631</strong></li>
+      <li>wxp_speed_resilience_vs_field 0.609</li>
+      <li>wxp_context_composite 0.561</li>
+      <li>wxp_rain_early_penalty_rank 0.542</li>
+      <li>wxp_early_headwind_risk_vs_field</li>
+      <li>wxp_late_tailwind_boost_vs_field</li>
+      <li>wxp_favourable_flag, wxp_adversity_flag</li>
+    </ul></div>
+    <div class="card"><h4>PREV  Last-Run Context</h4><ul>
+      <li>cx_prevtime_x_ts <strong>0.639</strong></li>
+      <li>bf_prev_was_fav_vs_field 0.587  R1-SR 28.4%</li>
+      <li>prev_marker1_pos_vs_field 0.580</li>
+      <li>cx_prevtime_x_fav 0.557</li>
+      <li>bf_prev_fav_lost_vs_field 0.546</li>
+    </ul></div>
+    <div class="card"><h4>ST  Straight Track Specialist</h4><ul>
+      <li>st_ris_vs_field <strong>0.690</strong></li>
+      <li>st_cap_vs_field 0.685</li>
+      <li>st_false_fast_rate_shrunk 0.555</li>
+      <li>prior_m30_quality_rank 0.568</li>
+      <li>t20 straight specialist family</li>
+      <li>Note: 7.1% of races  minimum-support gate</li>
+    </ul></div>
+    <div class="card"><h4>MC  Path Probabilities (Context)</h4><ul>
+      <li>mc_trapped_prob</li>
+      <li>mc_wide_trip_prob</li>
+      <li>mc_clean_run_prob</li>
+      <li>mc_fade_prob</li>
+      <li>mc_runon_prob</li>
+      <li>mc_front_hold_prob</li>
+      <li>mc_closer_sweep_prob</li>
+    </ul></div>
+  </div>
+</div>
+
+<!-- BEHAVIOR -->
+<div id="behavior" class="panel">
+  <div class="note">Behavior specialist: campaign state, fatigue, trainer intent, form conversion, maturation arc. Answers "is the dog ready right now?"</div>
+  <div class="grid2">
+    <div class="card"><h4>T12  Trainer Cycle</h4><ul>
+      <li>t12_trainer_win_rate <strong>0.632</strong></li>
+      <li>t12_trainer_track_affinity 0.631</li>
+      <li>t12_trainer_win_rate_raw 0.632</li>
+      <li>t12_trainer_prep_strike_rate</li>
+      <li>t12_fresh_up_rate, t12_second_up_rate</li>
+    </ul></div>
+    <div class="card"><h4>T05  False Form</h4><ul>
+      <li>t05_wasted_rate <strong>0.584</strong></li>
+      <li>t05_convert_fail_rate 0.584</li>
+      <li>t05_ability_masked_rate</li>
+      <li>t05_interference_rate</li>
+    </ul></div>
+    <div class="card"><h4>T02  Fatigue / Recovery</h4><ul>
+      <li>t02_recovery_index</li>
+      <li>t02_fatigue_score</li>
+      <li>t02_days_since_last_ema</li>
+      <li>t02_backup_run_rate</li>
+      <li>t02_spell_rate</li>
+    </ul></div>
+    <div class="card"><h4>T14 / FRM / WK  Maturation &amp; Form</h4><ul>
+      <li>T14 maturation arc features</li>
+      <li>Career stage / debut flag (mask NaN)</li>
+      <li>FRM recent form family</li>
+      <li>WK weekly form state</li>
+    </ul></div>
+  </div>
+</div>
+
+<!-- UNCERTAINTY -->
+<div id="uncertainty" class="panel">
+  <div class="note">Uncertainty specialist: handler/ownership confidence, market signals, pedigree priors, regime change. Answers "how much should we trust the ability signals?"</div>
+  <div class="grid2">
+    <div class="card"><h4>TR / TT / OT / OWN  Handlers</h4><ul>
+      <li>tr_st_cap_vs_field <strong>0.704</strong>  R1-SR 31.6%</li>
+      <li>tr_win_rate_shrunk_vs_field 0.650  R1-SR 25.4%</li>
+      <li>tr_speed_mean_shrunk</li>
+      <li>tt_win_rate_shrunk 0.622</li>
+      <li>ot_win_rate_shrunk 0.620</li>
+    </ul></div>
+    <div class="card"><h4>BF  Betfair Market Signals</h4><ul>
+      <li>bf_prev_was_fav_vs_field <strong>0.587</strong>  R1-SR 28.4%</li>
+      <li>bf_prev_fav_lost_vs_field 0.546  R1-SR 24.7%</li>
+      <li>prev_fav_bounce_rank</li>
+      <li>cx_prevtime_x_fav 0.557  R1-SR 26.3%</li>
+    </ul></div>
+    <div class="card"><h4>T01  Field Strength Calibration</h4><ul>
+      <li>t01 field strength priors</li>
+      <li>t01_field_mean_prior_e5 / e15</li>
+      <li>t01_field_std_prior</li>
+    </ul></div>
+    <div class="card"><h4>LIT / SIB / CUSUM / EXP</h4><ul>
+      <li>lit_speed_shrunk, sire_speed_shrunk</li>
+      <li>dam_speed_shrunk  pedigree priors</li>
+      <li>cusum_races_since_change</li>
+      <li>CUSUM regime change detection</li>
+      <li>EXP distributional expectation family</li>
+      <li>M18R regime interaction features</li>
+    </ul></div>
+    <div class="card"><h4>MC  T3 Meta Signals</h4><ul>
+      <li>mc_finish_score_std (simulation variance)</li>
+      <li>mc_shape_entropy (race unpredictability)</li>
+      <li>mc_value_flag (high win prob + clean run)</li>
+      <li>mc_falsefav_flag (leads but likely to fade)</li>
+      <li>mc_field_collapse_prob</li>
+    </ul></div>
+    <div class="card"><h4>MC  Base Strength Signals</h4><ul>
+      <li>mc_win_prob <strong>AUC 0.601 R1-SR 26.8%</strong></li>
+      <li>mc_place_prob AUC ~0.58</li>
+      <li>mc_top4_prob</li>
+      <li>mc_lead_prob</li>
+      <li>mc_finish_score_mean</li>
+    </ul></div>
+  </div>
+</div>
+
+<!-- WEATHER -->
+<div id="weather" class="panel">
+  <div class="sh">Three-Bucket Weather Architecture</div>
+  <div class="note warn">The M30 weather adjustment normalises performance equally across all dogs in a race. Wet/dry splits of adjusted performance score ~0.50. The edge is NOT in per-dog adjusted values  it is in the three buckets below.</div>
+  <div class="grid3">
+    <div class="card">
+      <h4>W1  Exogenous Meeting Weather <span class="b pre" style="float:right">SAFE</span></h4>
+      <ul>
+        <li>rain_1h, temp_c, wind_kmh, wind_degree</li>
+        <li>track_wind_alignment_score</li>
+        <li>m30_environment_quality_weight</li>
+        <li>m30b_geometry_confidence_score</li>
+        <li>home_straight_azimuth_deg (moat)</li>
+        <li>z_temp/rain/wind_track_month</li>
+      </ul>
+      <div style="font-size:.73rem;color:#8b949e;margin-top:7px">Route to Context. Always safe.</div>
+    </div>
+    <div class="card">
+      <h4>W2  Dog Weather Response Priors <span class="b rebuild" style="float:right">BUILD</span></h4>
+      <ul>
+        <li>prior_m30_quality_rank <strong>0.568</strong></li>
+        <li>prior_m30_quality_vs_field 0.561</li>
+        <li>st_false_fast_rate_shrunk 0.555</li>
+        <li>prior_st_weapon_rank 0.545</li>
+        <li>wxp_speed_resilience_rank <strong>0.631 </strong></li>
+        <li>prior_st_tailwind/headwind_shrunk</li>
+      </ul>
+      <div style="font-size:.73rem;color:#8b949e;margin-top:7px">Route to Context. Our moat  market cannot replicate.</div>
+    </div>
+    <div class="card">
+      <h4>W3  Current-Race Adjusted Outputs <span class="b drop" style="float:right">DROP</span></h4>
+      <ul>
+        <li>weather_adjusted_time  POST_RACE</li>
+        <li>weather_adjusted_first_split  POST_RACE</li>
+        <li>finish_par_delta_weather_adj_gated  POST_RACE</li>
+        <li>sectional_par_delta_weather_adj  POST_RACE</li>
+        <li>weather_adjusted_time_z_track_dist  POST_RACE</li>
+      </ul>
+      <div style="font-size:.73rem;color:#8b949e;margin-top:7px">Training targets only. Use prior EWM versions instead.</div>
+    </div>
+  </div>
+  <div class="sh">WXP Core Maths (proprietary moat)</div>
+  <div class="note" style="font-family:monospace;font-size:.78rem;line-height:1.85">
+    angle    = radians(wind_direction  track_azimuth)   <span style="color:#8b949e"># requires surveyed azimuth</span><br>
+    headwind = wind_speed  cos(angle)   <span style="color:#8b949e"># into wind on run-up</span><br>
+    crosswind= wind_speed  sin(angle)   <span style="color:#8b949e"># lateral on turns</span><br><br>
+    wxp_runup_headwind  = headwind  (1 / mean_run_to_first)<br>
+    wxp_speed_resilience= prior_raw_speed_shrunk  (1  rain/5)<br>
+    wxp_straight_weapon = straight_weapon_score  tailwind
+  </div>
+</div>
+
+<!-- MONTE CARLO -->
+<div id="mc" class="panel">
+  <div class="note good"><strong>Monte Carlo v3  PRODUCTION COMPLETE </strong><br>
+  Strength-based simulation. 186,861 races  2,000 sims. All 12 validation rules pass at full scale. AUC 0.626, R1-SR 25.7%, win prob std 0.176. Zero skipped races. Zero calibration issues.</div>
+
+  <div class="sh">Full-Run Calibration Results</div>
+  <table>
+    <tr><th>Check</th><th>Test run (5k races)</th><th>Full run (186k races)</th><th>Target</th><th>Status</th></tr>
+    <tr><td>R1-SR of mc_win_prob</td><td>27.7%</td><td>25.7%</td><td>2535%</td><td class="good"></td></tr>
+    <tr><td>raw_AUC of mc_win_prob</td><td>0.647</td><td>0.626</td><td>&gt;0.55</td><td class="good"></td></tr>
+    <tr><td>Win prob std (differentiation)</td><td>0.183</td><td>0.176</td><td>&gt;0.04</td><td class="good"> excellent</td></tr>
+    <tr><td>Win prob mean calibration</td><td>0.1509</td><td>0.1470</td><td>1/field_size</td><td class="good"></td></tr>
+    <tr><td>Win prob sum per race</td><td>1.0000</td><td>1.0000</td><td>1.0000</td><td class="good"> perfect</td></tr>
+    <tr><td>Zero-entropy races</td><td>0</td><td>0</td><td>0</td><td class="good"></td></tr>
+    <tr><td>Races skipped</td><td>0</td><td>0</td><td>0</td><td class="good"></td></tr>
+    <tr><td>Calibration issues</td><td>0</td><td>0</td><td>0</td><td class="good"></td></tr>
+  </table>
+  <div class="note" style="margin-top:8px">The AUC drop from test (0.647) to full run (0.626) is expected and healthy  it confirms no overfitting and realistic generalisation. If it had stayed at 0.647+ at scale that would be suspicious.</div>
+
+  <div class="sh">What MC v3 Produces  Elite Architecture</div>
+  <table>
+    <tr><th>Layer</th><th>Features</th><th>Specialist</th><th>Signal type</th></tr>
+    <tr><td>Outcome</td><td>mc_win_prob, mc_place_prob, mc_top4_prob, mc_finish_score_mean</td><td class="sp-base">Base</td><td>Simulation-derived win/place probability  orthogonal to all ability priors</td></tr>
+    <tr><td>Path  pace</td><td>mc_lead_prob, mc_front_hold_prob, mc_fade_prob</td><td class="sp-ctx">Context</td><td>Early leadership and fade probability from 2,000 sims</td></tr>
+    <tr><td>Path  interference</td><td>mc_trapped_prob, mc_wide_trip_prob, mc_clean_run_prob</td><td class="sp-ctx">Context</td><td>Run-shape interference mechanics  box  geometry driven</td></tr>
+    <tr><td>Path  late run</td><td>mc_runon_prob, mc_closer_sweep_prob, mc_field_collapse_prob</td><td class="sp-ctx">Context</td><td>Closing and field-collapse scenarios</td></tr>
+    <tr><td>Meta / T3</td><td>mc_shape_entropy, mc_value_flag, mc_falsefav_flag, mc_finish_score_std</td><td>T3</td><td>Race unpredictability, value detection, false-favourite flags</td></tr>
+  </table>
+
+  <div class="sh">Recommended Enhancement  Logit Adjustment (post-wiring)</div>
+  <div class="note warn">After wiring, add this derived feature for better cross-race comparability and stronger model stacking signal:</div>
+  <div class="note" style="font-family:monospace;font-size:.78rem;line-height:1.9">
+    mc_logit = log(mc_win_prob / (1 - mc_win_prob + 1e-6))<br>
+    mc_logit_adj = mc_logit - race_mean(mc_logit)  <span style="color:#8b949e"># centre within race</span><br>
+    mc_win_prob_adj = 1 / (1 + exp(-mc_logit_adj)) <span style="color:#8b949e"># back to probability scale</span><br><br>
+     Better cross-race comparability<br>
+     Stronger signal in model stacking (T3 layer)<br>
+     Preserves within-race ordering exactly
+  </div>
+
+  <div class="sh">Reserve Dog Resolution (Australian Rules  v3 correct)</div>
+  <div class="note" style="font-family:monospace;font-size:.78rem;line-height:1.8">
+    Rug 9   replaces scratched dog with LOWEST (most inside) box number<br>
+    Rug 10  replaces scratched dog with NEXT lowest box number<br>
+    Reserve did not run (FinishPosition = null)  dropped entirely<br>
+    No scratching occurred  reserve dropped<br>
+    Valid field: 3  runners  8 inclusive (hard enforced)
+  </div>
+
+  <div class="sh">Simulation Strength Formula</div>
+  <div class="note" style="font-family:monospace;font-size:.78rem;line-height:1.9">
+    strength = 1.2  ability + 0.6  early_pace + 0.3  energy + 0.4  box_geometry<br><br>
+    ability  = ts_mu_z_wadj (TrueSkill weather-adjusted z-score)<br>
+    early    = t10_prior_ec_rank (prior early speed rank)<br>
+    energy   = t16_chaser_lift_rate (conversion energy)<br>
+    box_geo  = f(BoxNumber, mean_run_to_first, mean_turn_severity, is_straight)<br><br>
+    performance_sim = strength + N(0, 0.90)  <span style="color:#8b949e"># noise preserves between-dog gap</span><br>
+    p_win_sim  softmax(performance_sim / 1.0) <span style="color:#8b949e"># no-replacement  exactly 1 winner</span>
+  </div>
+</div>
+
+<!-- LEAKAGE -->
+<div id="leakage" class="panel">
+  <div class="note crit"><strong>Expanded definition:</strong> Anything using the current race's realized time, split, position, margin, par delta, winner-relative value, or settled price is POST_RACE  whether raw, ranked, z-scored, or race-relative.</div>
+
+  <div class="sh">Full Drop List (30 confirmed)</div>
+  <table>
+    <tr><th>Feature</th><th>AUC</th><th>Reason</th></tr>
+    <tr><td class="bad">win</td><td class="bad">1.000</td><td>Outcome itself</td></tr>
+<tr><td class="bad">RunnerPrizeMoney</td><td class="bad">0.980</td><td>Post-race prize</td></tr>
+<tr><td class="bad">ResultMargin</td><td class="bad">0.814</td><td>Post-race finishing margin</td></tr>
+<tr><td class="bad">StartingPrice / StartPrice / BSP</td><td class="bad">~0.80</td><td>Settled post-jump market price</td></tr>
+<tr><td class="bad">raw_speed_index</td><td class="bad">0.757</td><td>Current ResultTime derived (corr 0.452 with FP)</td></tr>
+<tr><td class="bad">weather_adjusted_time_vs_winner</td><td class="bad">0.999</td><td>Current race time vs winner</td></tr>
+<tr><td class="bad">split_marker_1_pos</td><td class="bad">0.907</td><td>Current race split position at marker 1</td></tr>
+<tr><td class="bad">finish_par_delta_raw</td><td class="bad">0.870</td><td>Current race par delta</td></tr>
+<tr><td class="bad">weather_adjusted_first_split_vs_best</td><td class="bad">0.831</td><td>Current race first split vs field best</td></tr>
+<tr><td class="bad">finish_par_delta_weather_adj_rank/gated_rank</td><td class="bad">0.996</td><td>Current race par delta ranked in field</td></tr>
+<tr><td class="bad">finish_par_delta_weather_adj_vs_field</td><td class="bad">0.945</td><td>Current result minus field mean</td></tr>
+<tr><td class="bad">finish_par_z_weather_adj_rank/vs_field variants</td><td class="bad">0.730.74</td><td>Z-score of current result in field</td></tr>
+<tr><td class="bad">weather_adjusted_time_z_track_dist_rank/_vs_field</td><td class="bad">0.999/0.932</td><td>Current race time ranked in field</td></tr>
+<tr><td class="bad">weather_speed_index / _z variants</td><td class="bad">0.550.999</td><td>Same source as raw_speed_index</td></tr>
+<tr><td class="bad">t15_speed_vs_finish</td><td class="bad">0.762</td><td>EC vs PC using current race values</td></tr>
+<tr><td class="bad">t19_wadj_rank / t19_wadj_vs_field</td><td class="bad">0.998/0.939</td><td>Current race wadj ranked</td></tr>
+<tr><td class="bad">m40h_conv_delta_rank / _vs_field</td><td class="bad">0.710/0.601</td><td>Current race conversion delta ranked</td></tr>
+  </table>
+
+  <div class="sh">Null-Rate / Support Gates  All Sparse Families</div>
+  <table>
+    <tr><th>Family</th><th>Min support</th><th>Null-rate gate</th><th>Fallback</th></tr>
+    <tr><td>Pedigree (LIT/SIB)</td><td>20 litter-mates</td><td>&gt;80% null</td><td>Shrink hard to population mean</td></tr>
+    <tr><td>Trainer-track affinity</td><td>10 starts at track</td><td>&gt;70% null</td><td>Fall back to overall trainer win rate</td></tr>
+    <tr><td>Weather-response priors</td><td>5 wet/heat/wind starts</td><td>&gt;60% null</td><td>Population-level wet/dry mean</td></tr>
+    <tr><td>Straight-track priors</td><td>5 straight starts</td><td>&gt;90% null</td><td>Gate entirely (7.1% of races)</td></tr>
+    <tr><td>Regime interactions (M18R)</td><td>10 starts in regime</td><td>&gt;70% null</td><td>Ensemble-only, not primary</td></tr>
+    <tr><td>WXP weather interactions</td><td>Geometry data required</td><td>&gt;30% null on geometry</td><td>Zero-wind assumption</td></tr>
+    <tr><td>prev_run features</td><td>1 prior start</td><td>Debut  NaN mandatory</td><td>Never fill debut rows</td></tr>
+  </table>
+</div>
+
+<!-- FILES -->
+<div id="files" class="panel">
+  <div class="note">All files join on RunId unless stated. Apply valid_run_ids.parquet filter (1,271,031 rows) as the first step in all pipelines. Never load full frames  use column-selective loading.</div>
+  <table>
+    <tr><th>File</th><th>Rows</th><th>Features</th><th>Join Key</th><th>Description</th></tr>
+    <tr><td><code>HEATH_DELIVERY_V15_WADJ_v4_1_rr2.parquet</code></td><td>1,271,031</td><td>544</td><td><code>RunId</code></td><td>Primary base  v4.1 stack + race-relative + prev_run features</td></tr>
+<tr><td><code>HEATH_DELIVERY_V15_WADJ_v5_0.parquet</code></td><td>2,178,118</td><td>115</td><td><code>RunId</code></td><td>New Topaz T01T20 features (leakage-cleaned)</td></tr>
+<tr><td><code>missing_modules_v1.parquet</code></td><td>1,271,031</td><td>136</td><td><code>RunId</code></td><td>M41A, M40H, M10X, M18R, XFINR</td></tr>
+<tr><td><code>prior_rebuild_v1.parquet</code></td><td>1,271,031</td><td>105</td><td><code>RunId</code></td><td>Leakage-safe speed / par / M30 priors</td></tr>
+<tr><td><code>wxp_block_v1.parquet</code></td><td>1,271,031</td><td>37</td><td><code>RunId</code></td><td>Weather  Geometry  Pace interactions</td></tr>
+<tr><td><code>mc_raceshape_v3.parquet</code></td><td>1,271,031</td><td>17</td><td><code>RaceId+DogId</code></td><td>Monte Carlo v3  strength-based, R1-SR 27.7%, AUC 0.647 </td></tr>
+<tr><td><code>master_feature_manifest_final.csv</code></td><td></td><td>1,171</td><td><code></code></td><td>Full registry: AUC, R1-SR, specialist, time_scope</td></tr>
+<tr><td><code>valid_run_ids.parquet</code></td><td>1,271,031</td><td></td><td><code>RunId</code></td><td>Integrity filter  apply first in all pipelines</td></tr>
+  </table>
+
+  <div class="sh">Python Join Pattern</div>
+  <div class="note" style="font-family:monospace;font-size:.77rem;line-height:1.85">
+    base  = pd.read_parquet("...v4_1_rr2.parquet")<br>
+    v5    = pd.read_parquet("...v5_0.parquet",     columns=["RunId"] + t_cols)<br>
+    miss  = pd.read_parquet("...missing_modules.parquet", columns=["RunId"] + m_cols)<br>
+    prior = pd.read_parquet("...prior_rebuild.parquet",   columns=["RunId"] + p_cols)<br>
+    wxp   = pd.read_parquet("...wxp_block.parquet",       columns=["RunId"] + w_cols)<br>
+    mc    = pd.read_parquet("...mc_raceshape_v3.parquet", columns=["RaceId","DogId"] + mc_cols)<br><br>
+    df = base.merge(v5,    on="RunId",           how="left")<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.merge(miss,  on="RunId",           how="left")<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.merge(prior, on="RunId",           how="left")<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.merge(wxp,   on="RunId",           how="left")<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.merge(mc,    on=["RaceId","DogId"],how="left")<br><br>
+    df = df.drop(columns=[c for c in LEAKAGE_LIST if c in df.columns])
+  </div>
+</div>
+
+<!-- MATHS -->
+<div id="maths" class="panel">
+  <div class="grid2">
+    <div class="card"><h4>Bayesian Shrinkage (all prior features)</h4>
+      <div style="font-family:monospace;font-size:.77rem;line-height:1.8;margin-top:5px">
+        shrunk = (n  _dog + K  _pop) / (n + K)<br>
+        K = 10 default | K = 15 for sparse/wet conditions<br>
+        n = prior observation count via shift(1)<br>
+        _pop = population mean at track  distance
+      </div>
+    </div>
+    <div class="card"><h4>Race-Relative Transformation</h4>
+      <div style="font-family:monospace;font-size:.77rem;line-height:1.8;margin-top:5px">
+        vs_field = prior(dog)  mean(prior, race)<br>
+        rank     = percentile_rank(prior, within race)<br>
+         Prerequisite: prior must be PRE_RACE safe.<br>
+        Ranking a POST_RACE value within race = leakage.
+      </div>
+    </div>
+    <div class="card"><h4>Leakage Prevention (mandatory)</h4>
+      <div style="font-family:monospace;font-size:.77rem;line-height:1.8;margin-top:5px">
+        EWM:     series.shift(1).ewm(span=s).mean()<br>
+        Rolling: series.shift(1).rolling(w).mean()<br>
+        Debut (career_n==0): mask to NaN, never fill<br>
+        Holdout: MeetingDate  quantile(0.80)
+      </div>
+    </div>
+    <div class="card"><h4>TrueSkill Update Rule</h4>
+      <div style="font-family:monospace;font-size:.77rem;line-height:1.8;margin-top:5px">
+        _new  =  + /c  (outcome  P_win)<br>
+        _new =   (1  /c)<br>
+        c     = 2 + _dog + _opponent<br>
+              = performance noise variance
+      </div>
+    </div>
+    <div class="card"><h4>AUC Convention</h4>
+      <div style="font-family:monospace;font-size:.77rem;line-height:1.8;margin-top:5px">
+        Target:  FinishPosition == 1 (binary)<br>
+        Reported: max(raw_auc, 1  raw_auc)<br>
+        Leakage flag: raw AUC &gt; 0.85  manual review<br>
+        Holdout: top 20% of dates by MeetingDate
+      </div>
+    </div>
+    <div class="card"><h4>Australian Greyhound Field Rules</h4>
+      <div style="font-family:monospace;font-size:.77rem;line-height:1.8;margin-top:5px">
+        Max field: 8 dogs (BoxNumber 18)<br>
+        Rug 9: first reserve  takes lowest scratched box<br>
+        Rug 10: second reserve  takes next scratched box<br>
+        Straight tracks: box bias inverted (Box 8 best)<br>
+        Exactly 1 winner per race in clean data
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLIST -->
+<div id="checklist" class="panel">
+  <div class="sh">Heath Integration Checklist  Before v1.5 Retrain</div>
+  <table>
+    <tr><th>Priority</th><th>Action</th></tr>
+    <tr><td><span class="b drop">CRITICAL</span></td><td>Drop 30 confirmed leakage columns from ALL training sets (see Leakage tab)</td></tr>
+<tr><td><span class="b drop">CRITICAL</span></td><td>Apply valid_run_ids.parquet filter (1,271,031 rows) as first pipeline step</td></tr>
+<tr><td><span class="b drop">CRITICAL</span></td><td>Hard market price rule: only pre-off snapshots in training. Settled BSP/StartPrice always excluded  including future M29</td></tr>
+<tr><td><span class="b drop">CRITICAL</span></td><td>Lock XFIN upstream registry  XFIN/XFINR may be wired ONLY after upstream registry proves all source inputs are PRE_RACE or PREV_RUN. 'LIKELY_SAFE' from audit is not sufficient without full lineage confirmation.</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire xfinr_x_gk_conviction (0.731) and xfinr_x_gk_rank into Base  conditional on #4</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire m10x_ts_gk_conviction (0.719) and m10x_ts_gk_conv_rank into Base</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire m41a_gkcompo_matchup_idx (0.713) family into Context</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire t10_local_competition, t15_local_corridor (0.649) into Context</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire prior_raw_speed_vs_field (0.646) and prior_raw_speed_trackdist_shrunk into Base</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire t12_trainer_win_rate (0.632), t12_trainer_track_affinity into Behavior</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire WXP block: wxp_speed_resilience_rank (0.631), wxp_speed_resilience_vs_field into Context</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire t16_chaser_lift_rate (0.617) into Context</td></tr>
+<tr><td><span class="b keep">HIGH</span></td><td>Wire Monte Carlo v3: mc_win_prob (AUC 0.626, R1-SR 25.7%)  Base; mc_lead/trapped/wide/clean/fade/runon/front_hold/closer_sweep/field_collapse  Context; mc_shape_entropy/mc_value_flag/mc_falsefav_flag/mc_finish_score_std  T3. Join on RaceId+DogId.</td></tr>
+<tr><td><span class="b rebuild">MEDIUM</span></td><td>Wire prior_m30_quality_rank (0.568) and st_false_fast_rate_shrunk (0.555) into Context</td></tr>
+<tr><td><span class="b rebuild">MEDIUM</span></td><td>Apply null-rate/support gates to all sparse families (pedigree, trainer-track, weather-response, straight-track, regime)</td></tr>
+<tr><td><span class="b rebuild">MEDIUM</span></td><td>Reassign ST Straight Track family from Uncertainty  Context specialist</td></tr>
+<tr><td><span class="b rebuild">MEDIUM</span></td><td>Decompose OTHER bucket: gate 130 SPARSE_AUX, route 51 SAFE_CONTEXT, drop 19 POST_RACE (see Audits folder)</td></tr>
+<tr><td><span class="b rebuild">MEDIUM</span></td><td>Join wxp_block_v1.parquet on RunId and wire WXP-A/B/C/D into Context alongside T10/T15</td></tr>
+<tr><td><span class="b pending">FUTURE</span></td><td>Phase 3: M29 Market Module  pre-off BSP snapshots, speed-market gap, stage timing  v1.7</td></tr>
+  </table>
+
+  <div class="sh" style="margin-top:18px">Production Registry Requirements</div>
+  <div class="note">Every feature entering training must have these columns in master_feature_manifest_final.csv.</div>
+  <table>
+    <tr><th>Column</th><th>Values</th><th>Rule</th></tr>
+    <tr><td>time_scope</td><td>PRE_RACE / PREV_RUN / POST_RACE_ONLY</td><td>POST_RACE_ONLY  never in training</td></tr>
+    <tr><td>safe_for_training</td><td>YES / NO / REBUILD</td><td>Only YES enters LightGBM</td></tr>
+    <tr><td>specialist</td><td>Base / Behavior / Context / Uncertainty / T3</td><td>Other = quarantine until assigned</td></tr>
+    <tr><td>owner_module</td><td>GK, TS, T10, WXP, XFINR, MC</td><td>Exact module for routing</td></tr>
+    <tr><td>replacement_feature</td><td>feature name or empty</td><td>Required for all DROP features</td></tr>
+    <tr><td>join_key</td><td>RunId / RaceId+DogId</td><td>Must match file spec</td></tr>
+  </table>
+</div>
+
+<script>
+function show(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

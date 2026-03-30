@@ -1,0 +1,115 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SkynetDogs Master Feature Recovery Register v1.1</title><style>
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #232733;
+  --border: #2d3348; --text: #e2e4ed; --text2: #9ca0b0;
+  --accent: #6c8aff; --accent2: #4ecdc4; --warn: #ff6b6b;
+  --green: #4ecdc4; --orange: #ffb347; --purple: #b39ddb;
+  --pink: #f48fb1; --lime:#a3e635;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+.container { max-width: 1440px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+h2 { font-size: 20px; font-weight: 700; margin: 28px 0 12px; }
+h3 { font-size: 15px; margin-bottom: 8px; }
+.subtitle { color: var(--text2); font-size: 14px; margin-bottom: 24px; }
+.panel, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+.section-desc { font-size: 13px; color: var(--text2); margin-bottom: 16px; max-width: 1000px; }
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:24px; }
+.stat-card { background: var(--surface); border:1px solid var(--border); border-radius:8px; padding:18px; }
+.stat-card .value { font-size:28px; font-weight:700; color:var(--accent); }
+.stat-card .label { font-size:12px; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-top:4px; }
+.table { width:100%; border-collapse:collapse; font-size:13px; }
+.table th { text-align:left; padding:10px 12px; color:var(--text2); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); background:var(--surface2); }
+.table td { padding:10px 12px; border-bottom:1px solid rgba(45,51,72,0.5); vertical-align:top; }
+.table tr:hover td { background: rgba(108,138,255,0.04); }
+.badge { font-size:11px; padding:3px 10px; border-radius:12px; font-weight:600; display:inline-block; }
+.b-blue { background: rgba(108,138,255,0.15); color: var(--accent); }
+.b-green { background: rgba(78,205,196,0.15); color: var(--green); }
+.b-orange { background: rgba(255,179,71,0.15); color: var(--orange); }
+.b-purple { background: rgba(179,157,219,0.15); color: var(--purple); }
+.b-pink { background: rgba(244,143,177,0.15); color: var(--pink); }
+.b-red { background: rgba(255,107,107,0.15); color: var(--warn); }
+.b-lime { background: rgba(163,230,53,0.15); color: var(--lime); }
+.code { font-family: 'Cascadia Code','Fira Code',monospace; font-size:12px; color:var(--accent); }
+pre { background: var(--surface2); border:1px solid var(--border); border-radius:8px; padding:14px; overflow:auto; font-size:12px; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+@media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns:1fr; } }
+ul { margin-left: 20px; }
+li { margin: 4px 0; }
+.tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:24px; overflow-x:auto; }
+.tab { padding:10px 20px; cursor:pointer; color:var(--text2); border-bottom:2px solid transparent; font-size:13px; font-weight:500; white-space:nowrap; transition:all 0.2s; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.paneltab { display:none; }
+.paneltab.active { display:block; }
+.small { font-size:12px; color:var(--text2); }
+.kicker { color:var(--text2); font-size:12px; text-transform:uppercase; letter-spacing:0.7px; margin-bottom:6px; }
+</style></head><body><div class="container"><h1>SkynetDogs Master Feature Recovery Register v1.1</h1><p class="subtitle">C#-oriented control document for feature recovery, reconciliation, and public-vs-PlusEV discipline</p>
+<div class="stat-grid">
+  <div class="stat-card"><div class="value">6</div><div class="label">Recovery Streams</div></div>
+  <div class="stat-card"><div class="value">3</div><div class="label">Core Deliverables</div></div>
+  <div class="stat-card"><div class="value">4</div><div class="label">Priority Gates</div></div>
+  <div class="stat-card"><div class="value">5</div><div class="label">Source Labels</div></div>
+</div>
+<div class="card">
+  <div class="kicker">Purpose</div>
+  <p class="section-desc">This register is the control document for feature recovery, reconciliation, and post-M16–M24 expansion. It is designed to prevent IP loss, separate public baseline from PlusEV phase work, and give Heath a fixed implementation queue.</p>
+  <table class="table">
+    <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td class="code">module_family</td><td>Feature family or module bucket</td></tr>
+      <tr><td class="code">feature_name</td><td>Individual feature or compact grouped feature name</td></tr>
+      <tr><td class="code">source_label</td><td>TOPAZ_ONLY / NON_PLUSEV_OTHER / HYBRID_NON_PLUSEV / PLUSEV_ONLY / HYBRID_PLUSEV</td></tr>
+      <tr><td class="code">uplift_priority</td><td>Critical / High / Medium / Low</td></tr>
+      <tr><td class="code">present_in_v4_win_gold</td><td>Whether feature family existed in legacy winning stack</td></tr>
+      <tr><td class="code">present_in_v5_goldilocks</td><td>Whether feature family was built/spec’d in Goldilocks era</td></tr>
+      <tr><td class="code">already_delivered_to_heath</td><td>Delivered as spec/module doc</td></tr>
+      <tr><td class="code">integrated_in_1.1</td><td>Already live in current model</td></tr>
+      <tr><td class="code">integrated_post_1.1</td><td>Integrated after current v1.1 baseline</td></tr>
+      <tr><td class="code">tested</td><td>Any holdout or ablation evidence exists</td></tr>
+      <tr><td class="code">production_ready</td><td>Ready to train/live without further data dependencies</td></tr>
+      <tr><td class="code">blocker</td><td>Missing data, implementation pattern, market feed, weather, PlusEV, etc.</td></tr>
+      <tr><td class="code">script/spec/source</td><td>Features.cs region, HTML spec, script path, or reference note</td></tr>
+      <tr><td class="code">destination_model</td><td>Base / Early / Late / Behavior / Context / Uncertainty / T3</td></tr>
+      <tr><td class="code">normalization</td><td>race-rel / raw / mixed</td></tr>
+      <tr><td class="code">public_or_plusev</td><td>Baseline public vs reserved proprietary phase</td></tr>
+      <tr><td class="code">status_bucket</td><td>live / delivered_not_integrated / specified_not_built / built_not_tested / blocked_on_data / plusev_phase_only / retired</td></tr>
+      <tr><td class="code">expected_incremental_value</td><td>Short note on likely impact</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="grid-2">
+  <div class="card"><div class="kicker">Working Rule</div><ul>
+    <li>Every new feature idea must be checked against prior work first.</li>
+    <li>Every row must carry a public vs PlusEV tag.</li>
+    <li>Every feature must map to a destination model.</li>
+    <li>Every feature must be classified as structural uplift or duplicate noise.</li>
+  </ul></div>
+  <div class="card"><div class="kicker">Status Buckets</div><ul>
+    <li><span class="badge b-green">live</span></li>
+    <li><span class="badge b-blue">delivered_not_integrated</span></li>
+    <li><span class="badge b-purple">specified_not_built</span></li>
+    <li><span class="badge b-orange">built_not_tested</span></li>
+    <li><span class="badge b-red">blocked_on_data</span></li>
+    <li><span class="badge b-pink">plusev_phase_only</span></li>
+  </ul></div>
+</div>
+<div class="card">
+  <div class="kicker">Seed Rows to Start Recovery</div>
+  <table class="table">
+    <thead><tr><th>module_family</th><th>feature_name</th><th>source_label</th><th>destination_model</th><th>status_bucket</th><th>expected_incremental_value</th></tr></thead>
+    <tbody>
+      <tr><td>Composite Pace</td><td>EarlyLateBalanceScore</td><td>TOPAZ_ONLY</td><td>Context</td><td>specified_not_built</td><td>Captures pace composure beyond isolated early/late metrics</td></tr>
+      <tr><td>Box Priors</td><td>TrackDistanceBoxWinPrior</td><td>TOPAZ_ONLY</td><td>Base / Context</td><td>specified_not_built</td><td>Stabilises structural draw effects</td></tr>
+      <tr><td>Structural State</td><td>BounceRisk</td><td>TOPAZ_ONLY</td><td>Context</td><td>specified_not_built</td><td>High for fresh off-peak performances</td></tr>
+      <tr><td>Dog Profile</td><td>TacticalIdentityScore</td><td>TOPAZ_ONLY</td><td>Behavior / Context</td><td>specified_not_built</td><td>Unifies run-style identity across starts</td></tr>
+      <tr><td>Meta Confidence</td><td>FeatureCompletenessScore</td><td>HYBRID_NON_PLUSEV</td><td>T3 / Uncertainty</td><td>specified_not_built</td><td>Important for bet filtering and calibration control</td></tr>
+      <tr><td>Market Profile</td><td>ChronicUnderbetScore</td><td>NON_PLUSEV_OTHER</td><td>Context / T3</td><td>blocked_on_data</td><td>High betting value once prices are stable</td></tr>
+      <tr><td>Weather Geometry</td><td>HeadwindRunupPenalty</td><td>NON_PLUSEV_OTHER</td><td>Context</td><td>blocked_on_data</td><td>Likely high at selected tracks once ingest is ready</td></tr>
+      <tr><td>First Starter Public</td><td>TrainerDebutStrikeRate</td><td>TOPAZ_ONLY</td><td>Context</td><td>delivered_not_integrated</td><td>Immediate public first-starter signal</td></tr>
+    </tbody>
+  </table>
+</div>
+</div></body></html>

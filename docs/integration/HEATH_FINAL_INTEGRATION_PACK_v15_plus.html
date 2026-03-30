@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkynetDogs — Heath Final Integration Pack v1.5+</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0f1117;color:#e5e7eb;margin:0;padding:24px;line-height:1.55}
+h1,h2,h3{color:#fff}
+h1{font-size:30px;margin-bottom:6px}
+h2{font-size:22px;border-bottom:1px solid #2d3348;padding-bottom:8px;margin-top:30px}
+h3{font-size:16px;color:#8ab4ff;margin-top:18px}
+.card{background:#181b23;border:1px solid #2d3348;border-radius:12px;padding:16px;margin:14px 0}
+.hero{background:linear-gradient(135deg,#151923,#20283a)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{border-bottom:1px solid #2d3348;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#121722}
+code,pre{font-family:Consolas,monospace}
+pre{background:#11151d;border:1px solid #2d3348;border-radius:8px;padding:12px;white-space:pre-wrap}
+.good{color:#7ee787}.warn{color:#f2cc60}.bad{color:#ff7b72}.blue{color:#8ab4ff}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.kpi{background:#11151d;border:1px solid #2d3348;border-radius:10px;padding:12px}
+.kpi .n{font-size:24px;font-weight:700;color:#fff}
+.kpi .l{font-size:11px;color:#a8b3c7;text-transform:uppercase;letter-spacing:.7px}
+.note{background:#11151d;border-left:4px solid #58a6ff;padding:10px 12px;border-radius:6px;margin:10px 0}
+.warnbox{border-left-color:#f2cc60}
+.badbox{border-left-color:#ff7b72}
+.small{font-size:12px;color:#a8b3c7}
+</style>
+</head>
+<body>
+
+<div class="card hero">
+  <h1>SkynetDogs — Heath Final Integration Pack v1.5+</h1>
+  <div class="small">Final integration architecture after leakage audit, weather separation review, XFIN review rules, and Topaz prior-rebuild plan.</div>
+  <div class="kpis">
+    <div class="kpi"><div class="n">4</div><div class="l">Mandatory upgrades</div></div>
+    <div class="kpi"><div class="n">3</div><div class="l">Audit scripts included</div></div>
+    <div class="kpi"><div class="n">1</div><div class="l">Flagship uplift family</div></div>
+    <div class="kpi"><div class="n">v1.5+</div><div class="l">Target stack</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Executive Summary</h2>
+  <div class="note badbox"><b>Non-negotiable rule:</b> any feature using current-race realized time, split, position, margin, par delta, winner-relative outcome, or settled market information is <b>POST_RACE_ONLY</b> and must not enter pre-race training directly.</div>
+  <p>The integration brief is structurally strong. To maximise value from Michael's work, Heath should do four things before the next full retrain:</p>
+  <ol>
+    <li><b>Validate XFIN inputs</b> to ensure it is genuinely pre-race.</li>
+    <li><b>Clean the OTHER bucket completely</b> into explicit subgroups.</li>
+    <li><b>Enforce weather separation strictly</b> into W1 exogenous, W2 historical priors, W3 post-race only.</li>
+    <li><b>Build weather × geometry × pace interactions</b> as the next major uplift family.</li>
+  </ol>
+  <p><span class="good">Expected impact:</span> stronger generalisation, less hidden leakage, better market separation, and materially higher contextual edge in tricky race conditions.</p>
+</div>
+
+<div class="card">
+  <h2>1. Final Safe Integration Rules</h2>
+  <table>
+    <tr><th>Rule</th><th>Decision</th><th>Action</th></tr>
+    <tr><td>Current-race raw speed / adjusted time / par delta</td><td class="bad">Unsafe</td><td>Rebuild as lagged priors only</td></tr>
+    <tr><td>Current-race split rank / split position / winner-relative values</td><td class="bad">Unsafe</td><td>Rebuild as previous-run and historical rate priors</td></tr>
+    <tr><td>Historical priors built with shift(1)</td><td class="good">Safe</td><td>Use in Base / Context / Behavior</td></tr>
+    <tr><td>Exogenous weather, geometry, market-open context</td><td class="good">Safe</td><td>Use directly as Context</td></tr>
+    <tr><td>Monte Carlo from unvalidated sim</td><td class="warn">Pending</td><td>Exclude until rebuild and calibration pass</td></tr>
+    <tr><td>OTHER bucket</td><td class="warn">Unknown</td><td>Quarantine until decomposed</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>2. Heath Routing Map</h2>
+  <table>
+    <tr><th>Family</th><th>Specialist</th><th>Notes</th></tr>
+    <tr><td>GK / TS / XFINR / GEO / M26 / prior raw speed / prior wadj speed</td><td>Base</td><td>Core strength, ranking, and structural ability priors</td></tr>
+    <tr><td>T02 / T05 / T12 / T14 / FRM / WK / trainer cycle</td><td>Behavior</td><td>Campaign state, fatigue, conversion failure, trainer intent</td></tr>
+    <tr><td>T06 / T10 / T13 / T15 / T16 / T19 / M41A / weather priors / straight-track priors</td><td>Context</td><td>Matchup, pace map, weather response, shape, and run-style context</td></tr>
+    <tr><td>T01 / BF / TR / TT / OWN / LIT / SIB / CUSUM / EXP</td><td>Uncertainty</td><td>Support, confidence, reliability, support depth, pedigree uncertainty</td></tr>
+    <tr><td>T11 / T17 / MC entropy &amp; flags later</td><td>T3</td><td>Meta-confidence, disagreement, suppression, betting filters</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>3. XFIN Audit — What Heath Must Prove</h2>
+  <div class="note warnbox"><b>Important:</b> XFIN is extremely strong. That is good if it is genuinely pre-race. It is dangerous if any current-race adjusted-time or finish-based information leaks into the build.</div>
+  <h3>Audit criteria</h3>
+  <table>
+    <tr><th>Question</th><th>Pass condition</th></tr>
+    <tr><td>Are all XFIN inputs known pre-race?</td><td>Yes</td></tr>
+    <tr><td>Do any inputs use current-race finish_par_delta / weather_adjusted_time / split outcome?</td><td>No</td></tr>
+    <tr><td>Are all historical inputs built with shift(1)?</td><td>Yes</td></tr>
+    <tr><td>Are race-relative transforms based on safe prior values only?</td><td>Yes</td></tr>
+    <tr><td>Can XFIN be rebuilt from a pure PRE_RACE registry and still retain strength?</td><td>Preferred</td></tr>
+  </table>
+  <h3>Decision tree</h3>
+  <pre>If XFIN uses only pre-race priors:
+    KEEP in Base
+Else if XFIN uses mixed safe + unsafe inputs:
+    rebuild as XFIN_SAFE and deprecate old version
+Else:
+    quarantine from training until rebuilt</pre>
+</div>
+
+<div class="card">
+  <h2>4. OTHER Bucket Cleanup — Required Before Retrain</h2>
+  <p>The OTHER bucket should never be wired wholesale. It must be split into explicit classes:</p>
+  <table>
+    <tr><th>Sub-bucket</th><th>Meaning</th><th>Action</th></tr>
+    <tr><td>POST_RACE_ONLY</td><td>Current-race realized outcome fields</td><td class="bad">Drop</td></tr>
+    <tr><td>SPARSE_AUX</td><td>Very low-support, narrow-context, or unstable features</td><td class="warn">Gate or defer</td></tr>
+    <tr><td>SAFE_CONTEXT</td><td>Pre-race contextual fields not yet routed</td><td class="good">Reassign to Context</td></tr>
+    <tr><td>SAFE_UNCERTAINTY</td><td>Support/reliability/confidence fields not yet routed</td><td class="good">Reassign to Uncertainty</td></tr>
+  </table>
+  <p>Heath should require these registry columns for every feature entering training:</p>
+  <pre>feature_name
+time_scope
+safe_for_training
+owner_module
+specialist
+replacement_feature
+join_key
+support_n
+null_rate</pre>
+</div>
+
+<div class="card">
+  <h2>5. Weather Separation — Strict Policy</h2>
+  <table>
+    <tr><th>Layer</th><th>Description</th><th>Safe?</th><th>Usage</th></tr>
+    <tr><td>W1</td><td>Exogenous meeting weather, wind, humidity, rain, geometry alignment, station quality</td><td class="good">Yes</td><td>Direct Context features</td></tr>
+    <tr><td>W2</td><td>Historical dog-weather response priors, straight-track false-fast priors, forgive/sack priors</td><td class="good">Yes</td><td>Context + Behavior</td></tr>
+    <tr><td>W3</td><td>Current-race weather-adjusted times, adjusted splits, current par deltas</td><td class="bad">No</td><td>Training targets only, rebuild as priors</td></tr>
+  </table>
+  <div class="note"><b>Why this matters:</b> M30-adjusted current-race values are fantastic <i>training targets</i>, but the real market edge comes from turning them into historical priors and combining them with geometry and pace. That is how weather becomes a moat instead of just a backtest artifact.</div>
+</div>
+
+<div class="card">
+  <h2>6. Weather × Geometry × Pace Block — Flagship New Module</h2>
+  <h3>Purpose</h3>
+  <p>Estimate whether today's weather helps or hurts this dog's style specifically at this track geometry and under this field shape.</p>
+
+  <h3>Core feature families</h3>
+  <table>
+    <tr><th>Family</th><th>Examples</th></tr>
+    <tr><td>Weather × Run-up</td><td><code>wxp_runup_headwind = headwind_component × runup_demand</code></td></tr>
+    <tr><td>Weather × Turn Severity</td><td><code>wxp_turn_crosswind = crosswind_component × turn_severity</code></td></tr>
+    <tr><td>Weather × Early Pace</td><td><code>wxp_early_headwind = headwind_component × early_speed_ema</code></td></tr>
+    <tr><td>Weather × Closer Shape</td><td><code>wxp_closer_tailwind = tailwind_component × late_speed_ema</code></td></tr>
+    <tr><td>Weather × Field Pressure</td><td><code>wxp_rain_pressure = rain_1h × field_pressure_density</code></td></tr>
+    <tr><td>Weather × Straight Specialist</td><td><code>wxp_straight_tail = is_straight × tailwind × straight_edge_prior</code></td></tr>
+    <tr><td>Weather × Robustness</td><td><code>wxp_adversity = weather_stress × robustness_index</code></td></tr>
+  </table>
+
+  <h3>Core maths</h3>
+  <pre>headwind_component = WindSpeed × cos(WindDirection - TrackAzimuth)
+crosswind_component = WindSpeed × sin(WindDirection - TrackAzimuth)
+
+runup_demand = 1 / mean_run_to_first
+turn_stress = mean_turn_severity
+field_pressure = density(front-runners in race)
+
+wxp_runup_headwind = headwind_component × runup_demand
+wxp_turn_crosswind = crosswind_component × turn_stress
+wxp_early_headwind = headwind_component × prior_early_speed_ema
+wxp_rain_pressure = rain_1h × field_pressure
+wxp_heat_fatigue = hot_flag × prior_fatigue_load
+wxp_conditions_fit = weather_response_prior × geometry_fit_prior × pace_fit_prior</pre>
+
+  <h3>Routing</h3>
+  <table>
+    <tr><th>Output family</th><th>Specialist</th></tr>
+    <tr><td>weather × geometry × pace continuous scores</td><td>Context</td></tr>
+    <tr><td>weather-stress robustness modifiers</td><td>Behavior / Context</td></tr>
+    <tr><td>weather quality / coverage / confidence</td><td>Uncertainty</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>7. Phase Plan</h2>
+  <table>
+    <tr><th>Phase</th><th>Objective</th><th>Action</th></tr>
+    <tr><td>Phase 1</td><td>Safe v1.5 retrain</td><td>Use only PRE_RACE and PREV_RUN historical priors; exclude MC and quarantined OTHER</td></tr>
+    <tr><td>Phase 2</td><td>Rebuild XFIN / clean OTHER / validate registry</td><td>Run audit scripts and lock safe registry</td></tr>
+    <tr><td>Phase 3</td><td>Weather × geometry × pace expansion</td><td>Add flagship Context weather block</td></tr>
+    <tr><td>Phase 4</td><td>Market module tie-in</td><td>Use market-vs-model overlays, stage timing, disagreement, false-favourite detection</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>8. Practical Checklist for Heath</h2>
+  <ol>
+    <li>Audit XFIN and confirm pure pre-race inputs only.</li>
+    <li>Split OTHER into four explicit buckets before any retrain.</li>
+    <li>Keep W1 and W2 weather; exclude W3 same-race adjusted outputs.</li>
+    <li>Run the prior-rebuild pack and replace all current-race leaky families.</li>
+    <li>Build the Weather × Geometry × Pace block and route to Context.</li>
+    <li>Leave Monte Carlo out until reserve-dog filtering and calibration are complete.</li>
+  </ol>
+</div>
+
+</body>
+</html>

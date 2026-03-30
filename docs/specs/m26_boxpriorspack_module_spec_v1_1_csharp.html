@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>M26 — Box Priors Pack</title>
+<style>body{font-family:Arial,sans-serif;background:#0f1117;color:#e5e7eb;margin:0;padding:24px}h1,h2{color:#fff}.card{background:#181b23;border:1px solid #2d3348;border-radius:12px;padding:18px;margin-bottom:18px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #2d3348;padding:8px 10px;text-align:left;font-size:13px;vertical-align:top}th{color:#9ca0b0;font-size:11px;text-transform:uppercase}pre{background:#111827;border:1px solid #2d3348;padding:14px;border-radius:10px;overflow-x:auto;color:#d1fae5;white-space:pre-wrap}</style></head><body>
+<h1>M26 — Box Priors Pack</h1>
+<div class="card"><h2>Purpose</h2><p>Capture structural box advantage using public-data priors by track, distance, grade, podium history, break consistency, and crowding vulnerability.</p></div>
+<div class="card"><h2>Feature Pack Structure</h2><table><tr><th>#</th><th>Feature</th><th>Block</th><th>Interpretation</th></tr><tr><td>1</td><td>TrackBoxPrior</td><td>Priors</td><td>Weighted track-level box prior.</td></tr><tr><td>2</td><td>DistanceBoxPrior</td><td>Priors</td><td>Distance conditional box strength.</td></tr><tr><td>3</td><td>GradeBoxPrior</td><td>Priors</td><td>Grade conditional box strength.</td></tr><tr><td>4</td><td>BoxHeatIndex</td><td>Composite</td><td>How hot or advantaged the box is today.</td></tr><tr><td>5</td><td>BoxPodiumRate</td><td>Priors</td><td>Podium rate for the box in this context.</td></tr><tr><td>6</td><td>BoxBreakConsistency</td><td>Execution</td><td>How consistently the box launches well.</td></tr><tr><td>7</td><td>BoxCrowdingVulnerability</td><td>Risk</td><td>Structural vulnerability to pressure.</td></tr><tr><td>8</td><td>TrackBoxWinPrior</td><td>Priors</td><td>Track × box win prior.</td></tr><tr><td>9</td><td>TrackBoxPlacePrior</td><td>Priors</td><td>Track × box place prior.</td></tr><tr><td>10</td><td>DistanceBoxClearancePrior</td><td>Execution</td><td>Distance × box clearance prior.</td></tr><tr><td>11</td><td>M26_BoxPriorEdgeScore</td><td>Composite</td><td>One-number summary for downstream routing.</td></tr></table></div>
+<div class="card"><h2>Pipeline Placement</h2><pre>M13 / M14 / historical box prior tables → M26 Box Priors Pack → Base / Context / later T3 if validated</pre></div>
+<div class="card"><h2>Drop-in C# Module File</h2><pre>using System;
+using System.Collections.Generic;
+
+namespace SkynetDogs.Features
+{
+    public static class Features_M26_BoxPriorsPack
+    {
+        public static void ComputeM26BoxPriorsPack(List<Runner> runners)
+        {
+            if (runners == null || runners.Count == 0) return;
+            foreach (var r in runners)
+            {
+                if (r == null) continue;
+                double trackBoxWinPrior = Nz(r.TrackBoxWinPrior);
+                double trackBoxPlacePrior = Nz(r.TrackBoxPlacePrior);
+                double distanceBoxPrior = Nz(r.DistanceBoxPrior);
+                double gradeBoxPrior = Nz(r.GradeBoxPrior);
+                double breakConsistency = Nz(r.BoxBreakConsistencyRaw);
+                double crowdRisk = Nz(r.BoxCrowdingVulnerabilityRaw);
+                double boxClearancePrior = Nz(r.DistanceBoxClearancePrior);
+
+                r.TrackBoxPrior = 0.60 * trackBoxWinPrior + 0.40 * trackBoxPlacePrior;
+                r.BoxHeatIndex = 0.40 * trackBoxWinPrior + 0.25 * distanceBoxPrior + 0.20 * gradeBoxPrior + 0.15 * boxClearancePrior;
+                r.BoxPodiumRate = trackBoxPlacePrior;
+                r.BoxBreakConsistency = breakConsistency;
+                r.BoxCrowdingVulnerability = crowdRisk;
+                r.M26_BoxPriorEdgeScore =
+                    0.30 * r.TrackBoxPrior +
+                    0.20 * r.DistanceBoxPrior +
+                    0.15 * r.GradeBoxPrior +
+                    0.15 * r.BoxHeatIndex +
+                    0.10 * r.BoxBreakConsistency -
+                    0.10 * r.BoxCrowdingVulnerability;
+            }
+        }
+        private static double Nz(double value) => (double.IsNaN(value) || double.IsInfinity(value)) ? 0.0 : value;
+    }
+}
+</pre></div>
+</body></html>

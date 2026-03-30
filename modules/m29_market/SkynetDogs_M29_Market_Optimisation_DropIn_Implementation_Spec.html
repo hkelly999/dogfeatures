@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SkynetDogs - M29 Market Optimisation Drop-In Implementation Spec</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2b;--panel2:#0f1726;--line:#26314a;--text:#e5e7eb;--muted:#9ca3af;--gold:#f0c040;--green:#86efac;--blue:#93c5fd;--amber:#fbbf24;--purple:#c084fc;--red:#fca5a5}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#0a0f1c,#0b1020 20%,#0b1020);color:var(--text);line-height:1.45}
+.container{max-width:1500px;margin:0 auto}
+h1,h2,h3{margin:0 0 10px 0;color:#fff}
+h1{font-size:34px} h2{font-size:24px;margin-top:8px} h3{font-size:18px;color:var(--gold)}
+p{margin:8px 0 12px} .muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:0 0 18px 0;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.col-8{grid-column:span 8}.col-4{grid-column:span 4}
+@media (max-width:1000px){.col-8,.col-4{grid-column:span 12}}
+.tag{display:inline-block;padding:4px 9px;margin:0 6px 6px 0;border-radius:999px;font-size:11px;font-weight:bold;letter-spacing:.03em}
+.high{background:#153c28;color:var(--green)} .trade{background:#183320;color:#4ade80} .new{background:#2f1d4f;color:var(--purple)} .req{background:#4c1d1d;color:var(--red)}
+table{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;color:#d1fae5;white-space:pre-wrap;font-size:12px}
+.note,.idea,.warn,.ok{border-radius:12px;padding:12px 13px;margin-top:10px}
+.note{background:#152235;border:1px solid #24486d}.idea{background:#1f230f;border:1px solid #5c6420}.warn{background:#311313;border:1px solid #6a2a2a}.ok{background:#11271a;border:1px solid #256d43}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;height:100%}
+.kpi .v{font-size:20px;font-weight:bold;color:#fff}
+.toc a{color:var(--blue);text-decoration:none}.toc a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+  <h1>SkynetDogs — M29 Market Optimisation Drop-In Implementation Spec</h1>
+  <p><strong>Audience:</strong> Heath Kelly</p>
+  <p><strong>Purpose:</strong> concrete implementation plan mapping the M29 Market Optimisation Extension into <strong>drop-in C# pipeline jobs, table names, batch order, and handoff outputs</strong>.</p>
+  <div>
+    <span class="tag high">DROP-IN SPEC</span>
+    <span class="tag trade">TRADING</span>
+    <span class="tag new">PIPELINE JOB MAP</span>
+    <span class="tag req">TIMESTAMP-SENSITIVE</span>
+    <span class="tag req">LEAKAGE-SENSITIVE</span>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card col-8">
+    <h2>Implementation Intent</h2>
+    <p>This document tells Heath exactly how to wire the optimisation layer into the existing market stack without ambiguity. The goal is not to make Heath own every derived feature. The goal is to make his pipeline reliably emit:</p>
+    <ul>
+      <li>stage-aware market history</li>
+      <li>book/exchange/place path tables</li>
+      <li>edge and prediction logs</li>
+      <li>training/inference frames for Mick</li>
+      <li>stable parquet outputs and batch jobs</li>
+    </ul>
+    <div class="idea"><strong>Operating split:</strong> Heath builds the deterministic infrastructure and repeatable jobs. Mick engineers the higher-order modelling and feature logic off those outputs.</div>
+  </div>
+  <div class="card col-4">
+    <h2>Core Deliverables</h2>
+    <div class="kpi"><div class="v">1</div><div>Job-by-job pipeline map</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">2</div><div>Concrete output tables/files</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">3</div><div>Batch order and dependencies</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">4</div><div>C# module/file naming suggestions</div></div>
+  </div>
+</div>
+
+<div class="card toc">
+  <h2>Contents</h2>
+  <table>
+    <tr><td><a href="#layout">1. Project layout</a></td><td><a href="#jobs">2. Pipeline jobs</a></td></tr>
+    <tr><td><a href="#order">3. Batch order and dependencies</a></td><td><a href="#tables">4. Output tables and files</a></td></tr>
+    <tr><td><a href="#csharp">5. C# class/module map</a></td><td><a href="#contracts">6. Input/output contracts</a></td></tr>
+    <tr><td><a href="#mick">7. Files Heath sends Mick</a></td><td><a href="#runbook">8. Runbook</a></td></tr>
+  </table>
+</div>
+
+<div class="card" id="layout">
+  <h2>1. Suggested Project Layout</h2>
+  <pre>
+/MarketOptimisation
+  /Jobs
+    BuildMarketStagePathJob.cs
+    BuildExchangeStagePathJob.cs
+    BuildPlaceStagePathJob.cs
+    BuildMblStageMappingJob.cs
+    BuildPricePathSequenceExportJob.cs
+    BuildMarketEdgeLogJob.cs
+    BuildM29KTrainFrameJob.cs
+    BuildM29LTrainFrameJob.cs
+    BuildM29PTrainFrameJob.cs
+    BuildOptimisationQaReportJob.cs
+
+  /Domain
+    MarketStageRecord.cs
+    ExchangeStageRecord.cs
+    PlaceStageRecord.cs
+    MblStageRecord.cs
+    MarketEdgeRecord.cs
+    PricePathSequenceRecord.cs
+
+  /Services
+    StageBucketService.cs
+    MarketSnapshotNormalizer.cs
+    PathSequenceBuilder.cs
+    EdgeLogger.cs
+    QaSummaryBuilder.cs
+
+  /Config
+    market_stage_windows.json
+    market_output_paths.json
+    mbl_mapping_rules.json
+  </pre>
+</div>
+
+<div class="card" id="jobs">
+  <h2>2. Pipeline Jobs</h2>
+  <h3>Job 1 — BuildMarketStagePathJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Canonical stage-aware bookmaker history</td><td>normalized bookmaker snapshots, race metadata, schedule</td><td>market_stage_path.parquet</td><td>Must persist minutes_to_jump, phase_id, decision_window_bucket</td></tr></table>
+
+  <h3>Job 2 — BuildExchangeStagePathJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Stage-aware exchange history</td><td>exchange snapshots, race schedule</td><td>exchange_stage_path.parquet</td><td>Carry best prices, traded volume, optional queues</td></tr></table>
+
+  <h3>Job 3 — BuildPlaceStagePathJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Stage-aware place-market history</td><td>place price feed if available</td><td>place_market_stage_path.parquet</td><td>Needed for M29R / Yellow-tier optimisation</td></tr></table>
+
+  <h3>Job 4 — BuildMblStageMappingJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Map MBL timing/tiers onto races and books</td><td>MBL rules, race context</td><td>mbl_stage_mapping.parquet</td><td>Critical for post-MBL simultaneity features</td></tr></table>
+
+  <h3>Job 5 — BuildPricePathSequenceExportJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Create phase-by-phase vectors for archetypes</td><td>market_stage_path</td><td>price_path_sequence_export.parquet</td><td>No clustering required in Heath layer; just export the path vector cleanly</td></tr></table>
+
+  <h3>Job 6 — BuildMarketEdgeLogJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Persist timestamp-valid overlay/edge views</td><td>current model predictions, expected BFSP predictions, current market prices</td><td>market_edge_log.parquet</td><td>Must be written as-of prediction time, not later</td></tr></table>
+
+  <h3>Job 7 — BuildM29KTrainFrameJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Training/inference frame for price-collapse model</td><td>market_stage_path, exchange_stage_path, expected BFSP outputs, context</td><td>m29k_price_collapse_train_frame.parquet</td><td>Join-ready frame for Mick</td></tr></table>
+
+  <h3>Job 8 — BuildM29LTrainFrameJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Training/inference frame for stage timing model</td><td>stage paths, path sequences, MBL map, context</td><td>m29l_stage_timing_train_frame.parquet</td><td>Should preserve current_stage and next_stage target structure</td></tr></table>
+
+  <h3>Job 9 — BuildM29PTrainFrameJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Training/inference frame for edge decay and persistence</td><td>market_edge_log, later stage prices, quality/context</td><td>m29p_edge_decay_train_frame.parquet</td><td>Must include survival and time-to-half targets where derivable</td></tr></table>
+
+  <h3>Job 10 — BuildOptimisationQaReportJob</h3>
+  <table><tr><th>Purpose</th><th>Inputs</th><th>Outputs</th><th>Notes</th></tr>
+  <tr><td>Coverage, null-rate, and readiness checks</td><td>all produced parquet outputs</td><td>optimisation_qa_summary.csv / html</td><td>Send with every export pack</td></tr></table>
+</div>
+
+<div class="card" id="order">
+  <h2>3. Batch Order and Dependencies</h2>
+  <table>
+    <tr><th>Order</th><th>Job</th><th>Depends on</th></tr>
+    <tr><td>1</td><td>BuildMarketStagePathJob</td><td>bookmaker snapshots + schedule + race context</td></tr>
+    <tr><td>2</td><td>BuildExchangeStagePathJob</td><td>exchange snapshots + schedule</td></tr>
+    <tr><td>3</td><td>BuildPlaceStagePathJob</td><td>place feed if available</td></tr>
+    <tr><td>4</td><td>BuildMblStageMappingJob</td><td>MBL rules + race context</td></tr>
+    <tr><td>5</td><td>BuildPricePathSequenceExportJob</td><td>market_stage_path</td></tr>
+    <tr><td>6</td><td>BuildMarketEdgeLogJob</td><td>live/frozen model predictions + current stage path + expected BFSP outputs</td></tr>
+    <tr><td>7</td><td>BuildM29KTrainFrameJob</td><td>1,2,4 plus expected BFSP layer</td></tr>
+    <tr><td>8</td><td>BuildM29LTrainFrameJob</td><td>1,4,5 plus context outputs</td></tr>
+    <tr><td>9</td><td>BuildM29PTrainFrameJob</td><td>6 plus later-stage realised path states</td></tr>
+    <tr><td>10</td><td>BuildOptimisationQaReportJob</td><td>all outputs</td></tr>
+  </table>
+  <div class="warn"><strong>Leakage warning:</strong> BuildMarketEdgeLogJob must run from the actual as-of model state. Do not retro-build it using later information.</div>
+</div>
+
+<div class="card" id="tables">
+  <h2>4. Output Tables and Files</h2>
+  <table>
+    <tr><th>Output file</th><th>Producer job</th><th>Main consumer</th></tr>
+    <tr><td>market_stage_path.parquet</td><td>BuildMarketStagePathJob</td><td>Mick / M29K-L-P</td></tr>
+    <tr><td>exchange_stage_path.parquet</td><td>BuildExchangeStagePathJob</td><td>Mick / liquidity and close confidence logic</td></tr>
+    <tr><td>place_market_stage_path.parquet</td><td>BuildPlaceStagePathJob</td><td>Mick / M29R</td></tr>
+    <tr><td>mbl_stage_mapping.parquet</td><td>BuildMblStageMappingJob</td><td>Mick / MBL simultaneity layer</td></tr>
+    <tr><td>price_path_sequence_export.parquet</td><td>BuildPricePathSequenceExportJob</td><td>Mick / archetypes</td></tr>
+    <tr><td>market_edge_log.parquet</td><td>BuildMarketEdgeLogJob</td><td>Mick / half-life and trade-out logic</td></tr>
+    <tr><td>m29k_price_collapse_train_frame.parquet</td><td>BuildM29KTrainFrameJob</td><td>Mick / training + inference</td></tr>
+    <tr><td>m29l_stage_timing_train_frame.parquet</td><td>BuildM29LTrainFrameJob</td><td>Mick / training + inference</td></tr>
+    <tr><td>m29p_edge_decay_train_frame.parquet</td><td>BuildM29PTrainFrameJob</td><td>Mick / training + inference</td></tr>
+    <tr><td>optimisation_qa_summary.csv</td><td>BuildOptimisationQaReportJob</td><td>Heath + Mick</td></tr>
+  </table>
+</div>
+
+<div class="card" id="csharp">
+  <h2>5. C# Class / Module Map</h2>
+  <pre>
+namespace SkynetDogs.MarketOptimisation.Jobs
+{
+    public sealed class BuildMarketStagePathJob {}
+    public sealed class BuildExchangeStagePathJob {}
+    public sealed class BuildPlaceStagePathJob {}
+    public sealed class BuildMblStageMappingJob {}
+    public sealed class BuildPricePathSequenceExportJob {}
+    public sealed class BuildMarketEdgeLogJob {}
+    public sealed class BuildM29KTrainFrameJob {}
+    public sealed class BuildM29LTrainFrameJob {}
+    public sealed class BuildM29PTrainFrameJob {}
+    public sealed class BuildOptimisationQaReportJob {}
+}
+
+namespace SkynetDogs.MarketOptimisation.Domain
+{
+    public sealed record MarketStageRecord(...);
+    public sealed record ExchangeStageRecord(...);
+    public sealed record PlaceStageRecord(...);
+    public sealed record MblStageRecord(...);
+    public sealed record MarketEdgeRecord(...);
+    public sealed record PricePathSequenceRecord(...);
+}
+  </pre>
+</div>
+
+<div class="card" id="contracts">
+  <h2>6. Input / Output Contracts</h2>
+  <table>
+    <tr><th>Contract</th><th>Rule</th></tr>
+    <tr><td>Time validity</td><td>No output row may contain information later than its as-of timestamp</td></tr>
+    <tr><td>Stage validity</td><td>Every stage-aware row must include both raw minutes_to_jump and mapped stage bucket</td></tr>
+    <tr><td>Join stability</td><td>race_id and runner_id must remain stable across all market, exchange, place, and model files</td></tr>
+    <tr><td>Path integrity</td><td>Intermediate path states must not be dropped when simplifying exports</td></tr>
+    <tr><td>Prediction logging</td><td>Edge log must reflect what the model believed at the time, not an after-the-fact reconstruction</td></tr>
+  </table>
+</div>
+
+<div class="card" id="mick">
+  <h2>7. Files Heath Sends Mick</h2>
+  <pre>
+market_stage_path.parquet
+exchange_stage_path.parquet
+place_market_stage_path.parquet          -- if available
+mbl_stage_mapping.parquet
+price_path_sequence_export.parquet
+market_edge_log.parquet
+m29k_price_collapse_train_frame.parquet
+m29l_stage_timing_train_frame.parquet
+m29p_edge_decay_train_frame.parquet
+optimisation_qa_summary.csv
+field_dictionary_market_optimisation.csv
+  </pre>
+  <div class="ok"><strong>Send all of these together as one export pack</strong> so Mick can work immediately without another round of dependency chasing.</div>
+</div>
+
+<div class="card" id="runbook">
+  <h2>8. Runbook</h2>
+  <table>
+    <tr><th>Step</th><th>Action</th></tr>
+    <tr><td>1</td><td>Refresh bookmaker, exchange, place, and context inputs</td></tr>
+    <tr><td>2</td><td>Run BuildMarketStagePathJob and BuildExchangeStagePathJob</td></tr>
+    <tr><td>3</td><td>Run BuildPlaceStagePathJob if place feed exists</td></tr>
+    <tr><td>4</td><td>Run BuildMblStageMappingJob</td></tr>
+    <tr><td>5</td><td>Run BuildPricePathSequenceExportJob</td></tr>
+    <tr><td>6</td><td>Persist current model prices and run BuildMarketEdgeLogJob</td></tr>
+    <tr><td>7</td><td>Run BuildM29KTrainFrameJob, BuildM29LTrainFrameJob, BuildM29PTrainFrameJob</td></tr>
+    <tr><td>8</td><td>Run BuildOptimisationQaReportJob</td></tr>
+    <tr><td>9</td><td>Ship export pack to Mick</td></tr>
+  </table>
+  <div class="idea"><strong>Practical rule:</strong> Heath does not need to wait for the entire perfect system. The first usable version is the one that preserves stage-aware price paths and writes a trustworthy edge log.</div>
+</div>
+
+</div>
+</body>
+</html>

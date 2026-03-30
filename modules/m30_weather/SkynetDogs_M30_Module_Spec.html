@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>M30 Weather Module</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #181b23; --surface2: #1e2230;
+    --border: #2a2e3b; --border-bright: #3d4356;
+    --text: #e0e4ee; --text-dim: #8891a5;
+    --accent-blue: #4a9eff; --accent-cyan: #22d3ee;
+    --accent-green: #34d399; --accent-amber: #fbbf24;
+    --accent-rose: #fb7185; --accent-violet: #a78bfa;
+    --accent-orange: #fb923c; --accent-lime: #a3e635;
+    --accent-teal: #2dd4bf;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:var(--bg); color:var(--text);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+    line-height:1.5; padding:32px; min-height:100vh;
+  }
+  code,.mono { font-family:'JetBrains Mono','Fira Code',monospace; }
+  h1 { font-size:28px; font-weight:700; letter-spacing:-0.5px; margin-bottom:4px; }
+  h2 { font-size:18px; font-weight:700; margin-bottom:14px; }
+  h3 { font-size:14px; font-weight:600; margin-bottom:8px; }
+  .subtitle { color:var(--text-dim); font-size:14px; margin-bottom:28px; }
+  .page-tabs { display:flex; gap:4px; margin-bottom:28px; border-bottom:2px solid var(--border); padding-bottom:0; }
+  .page-tab {
+    padding:10px 22px; font-size:13px; font-weight:600; cursor:pointer;
+    border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0;
+    background:transparent; color:var(--text-dim); transition:all 0.15s;
+    position:relative; bottom:-2px;
+  }
+  .page-tab:hover { color:var(--text); background:var(--surface); }
+  .page-tab.active { color:var(--accent-blue); background:var(--surface); border-color:var(--border); border-bottom:2px solid var(--surface); }
+  .page-content { display:none; }
+  .page-content.active { display:block; }
+  .stats-bar { display:flex; gap:14px; margin-bottom:24px; flex-wrap:wrap; }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px 16px; min-width:100px; }
+  .stat-value { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .stat-label { font-size:10px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); margin-top:2px; }
+  .module-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:20px 24px; margin-bottom:16px; }
+  .module-card.highlight-green { border-left:3px solid var(--accent-green); }
+  .module-card.highlight-blue  { border-left:3px solid var(--accent-blue); }
+  .module-card.highlight-amber { border-left:3px solid var(--accent-amber); }
+  .module-card.highlight-violet{ border-left:3px solid var(--accent-violet); }
+  .module-card.highlight-rose  { border-left:3px solid var(--accent-rose); }
+  .module-card.highlight-cyan  { border-left:3px solid var(--accent-cyan); }
+  .badge {
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px;
+    padding:3px 9px; border-radius:4px; display:inline-block; margin-right:6px;
+  }
+  .badge-green  { background:rgba(52,211,153,0.12); color:var(--accent-green); }
+  .badge-blue   { background:rgba(74,158,255,0.12); color:var(--accent-blue); }
+  .badge-amber  { background:rgba(251,191,36,0.12); color:var(--accent-amber); }
+  .badge-violet { background:rgba(167,139,250,0.12); color:var(--accent-violet); }
+  .badge-rose   { background:rgba(251,113,133,0.12); color:var(--accent-rose); }
+  .badge-cyan   { background:rgba(34,211,238,0.12); color:var(--accent-cyan); }
+  .badge-lime   { background:rgba(163,230,53,0.12); color:var(--accent-lime); }
+  .badge-orange { background:rgba(251,146,60,0.12); color:var(--accent-orange); }
+  .badge-new    { background:rgba(52,211,153,0.18); color:var(--accent-green); font-size:10px; padding:2px 6px; border-radius:3px; margin-left:6px; }
+  .feat-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .feat-table th { text-align:left; padding:6px 10px; color:var(--text-dim); font-size:10px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); background:var(--surface2); }
+  .feat-table td { padding:5px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .feat-table tr:hover td { background:rgba(74,158,255,0.04); }
+  .fn { font-family:'JetBrains Mono','Fira Code',monospace; font-size:11px; color:var(--accent-blue); }
+  .fn-green { font-family:'JetBrains Mono','Fira Code',monospace; font-size:11px; color:var(--accent-green); }
+  .fn-amber { font-family:'JetBrains Mono','Fira Code',monospace; font-size:11px; color:var(--accent-amber); }
+  .ft { font-size:11px; padding:2px 6px; border-radius:4px; }
+  .tc { background:rgba(52,211,153,0.10); color:var(--accent-green); }
+  .tb { background:rgba(251,191,36,0.10); color:var(--accent-amber); }
+  .tcat { background:rgba(167,139,250,0.10); color:var(--accent-violet); }
+  .nr { font-size:10px; padding:2px 6px; border-radius:3px; }
+  .nrr { background:rgba(74,158,255,0.10); color:var(--accent-blue); }
+  .nraw { background:rgba(251,191,36,0.10); color:var(--accent-amber); }
+  .ncomp { background:rgba(52,211,153,0.10); color:var(--accent-green); }
+  .callout { border-radius:8px; padding:14px 18px; margin:14px 0; font-size:13px; }
+  .callout-green { background:rgba(52,211,153,0.07); border:1px solid rgba(52,211,153,0.25); }
+  .callout-amber { background:rgba(251,191,36,0.07); border:1px solid rgba(251,191,36,0.25); }
+  .callout-blue  { background:rgba(74,158,255,0.07); border:1px solid rgba(74,158,255,0.25); }
+  .callout-rose  { background:rgba(251,113,133,0.07); border:1px solid rgba(251,113,133,0.25); }
+  .callout h4 { font-size:13px; font-weight:700; margin-bottom:4px; }
+  .callout-green h4 { color:var(--accent-green); }
+  .callout-amber h4 { color:var(--accent-amber); }
+  .callout-blue  h4 { color:var(--accent-blue); }
+  .callout-rose  h4 { color:var(--accent-rose); }
+  .section-block { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:22px 26px; margin-top:28px; }
+  .specialist-row { display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; }
+  .specialist-block { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:16px; flex:1; min-width:200px; }
+  .specialist-name { font-size:13px; font-weight:700; margin-bottom:6px; }
+  .feat-chip-grid { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .feat-chip { font-size:10px; font-family:'JetBrains Mono','Fira Code',monospace; background:var(--surface); border:1px solid var(--border); border-radius:3px; padding:2px 6px; color:var(--text-dim); }
+  .feat-chip.new { border-color:rgba(52,211,153,0.4); color:var(--accent-green); background:rgba(52,211,153,0.06); }
+  .feat-chip.upgraded { border-color:rgba(74,158,255,0.4); color:var(--accent-blue); background:rgba(74,158,255,0.06); }
+  .arrow-row { display:flex; align-items:center; justify-content:center; gap:10px; padding:10px 0; font-size:12px; color:var(--text-dim); }
+  .arrow-label { background:var(--bg); border:1px solid var(--border); border-radius:20px; padding:3px 14px; font-size:11px; font-weight:600; color:var(--accent-blue); }
+  .coverage-bar { height:6px; background:var(--border); border-radius:3px; margin-top:3px; }
+  .coverage-fill { height:6px; border-radius:3px; }
+  table.spec { width:100%; border-collapse:collapse; font-size:12px; margin-top:10px; }
+  table.spec th { text-align:left; padding:6px 10px; color:var(--text-dim); font-size:10px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); }
+  table.spec td { padding:5px 10px; border-bottom:1px solid rgba(42,46,59,0.5); vertical-align:top; }
+  .merge-box { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:16px 20px; font-family:'JetBrains Mono','Fira Code',monospace; font-size:12px; color:var(--accent-green); line-height:1.8; }
+  .outstanding-item { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+  .outstanding-item:last-child { border-bottom:none; }
+  .outstanding-num { background:var(--accent-amber); color:#0f1117; font-weight:700; font-size:11px; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+  .outstanding-num.high { background:var(--accent-rose); }
+  .outstanding-num.med { background:var(--accent-amber); }
+  .outstanding-num.low { background:var(--accent-green); }
+</style>
+</head><body>
+<h1>M30 Weather Module</h1>
+<p class="subtitle">SkynetDogs v1.5 candidate · 150 weather-adjusted features · 19 Mar 2026 · Leakage verified · Pure Topaz / Full Equity</p>
+<div class="page-tabs"><div class="page-tab active" onclick="showTab('overview')">Overview</div><div class="page-tab" onclick="showTab('m30pack')">M30 Pack (89)</div><div class="page-tab" onclick="showTab('career')">Career Best (6)</div><div class="page-tab" onclick="showTab('engineered')">Engineered (55)</div><div class="page-tab" onclick="showTab('t3')">T3 Additions</div><div class="page-tab" onclick="showTab('outstanding')">Outstanding Work</div></div>
+<div id="overview" class="page-content active">
+<div class="stats-bar">
+  <div class="stat"><div class="stat-value" style="color:var(--accent-green)">150</div><div class="stat-label">New Features</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-blue)">89</div><div class="stat-label">M30 Pack</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-amber)">55</div><div class="stat-label">Engineered</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-violet)">6</div><div class="stat-label">Career Best</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-green)">PASS</div><div class="stat-label">Leakage Check</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-cyan)">100%</div><div class="stat-label">Topaz/Full Equity</div></div>
+</div>
+
+<div class="module-card highlight-blue">
+  <h3>What M30 does</h3>
+  <p style="color:var(--text-dim);font-size:13px;line-height:1.7">
+    Every speed rating, form line and rolling average in the current model is computed on <strong>raw times</strong>.
+    A 25.80 in WET_HEAVY conditions is treated identically to a 25.80 in NORMAL conditions.
+    M30 computes what each run <em>would have been</em> on a neutral surface — then rolls those normalised
+    times into per-dog history. The model sees ability, not luck.
+  </p>
+  <div class="callout callout-blue" style="margin-top:12px">
+    <h4>Not horse racing condition codes</h4>
+    <p style="color:var(--text-dim)">M30 uses a continuous physics-based system derived from BOM weather measurements
+    + Michael's proprietary track geometry surveys. No Good4/Heavy8 mapping.
+    Surface state (GOOD/SOFT/HEAVY) is derived from <code>surface_moisture_proxy</code> + <code>surface_water_load</code> + rain accumulation.</p>
+  </div>
+</div>
+
+<div class="section-block">
+  <h2>Architecture placement</h2>
+  <div class="arrow-row">
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-size:12px">
+      BOM weather + Topaz times + Michael's geometry
+    </div>
+    <span>→</span>
+    <div style="background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.3);border-radius:6px;padding:8px 14px;font-size:12px;color:var(--accent-green)">
+      M30 adjustment pipeline
+    </div>
+    <span>→</span>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-size:12px">
+      3 parquets (679MB + 96MB + 596MB)
+    </div>
+    <span>→</span>
+    <div style="background:rgba(74,158,255,0.08);border:1px solid rgba(74,158,255,0.3);border-radius:6px;padding:8px 14px;font-size:12px;color:var(--accent-blue)">
+      Base + Specialists + T3
+    </div>
+  </div>
+  <p style="color:var(--text-dim);font-size:12px;margin-top:12px">
+    M30 features are <strong>additive</strong> — they sit alongside existing M1–M28 features, not replacing them.
+    The model learns the combination. Adjusted features give ability; raw features give recent form.
+  </p>
+</div>
+
+<div class="section-block">
+  <h2>Merge — 3 lines</h2>
+  <div class="merge-box">
+for f in ['m30_weather_adjusted_features.parquet',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'m30_career_best_features.parquet',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'m30_engineered_37_features.parquet']:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;df = df.merge(pd.read_parquet(f),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;on=['RunId','DogId','RaceId'], how='left')
+  </div>
+  <p style="color:var(--text-dim);font-size:12px;margin-top:8px">XGBoost and LightGBM handle NaN natively — no fill needed for tree models.</p>
+</div>
+</div><div id="m30pack" class="page-content">
+<h2 style="margin-bottom:16px">M30 Pack — 89 production features</h2>
+
+<div class="module-card highlight-green">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-green">Core</span>
+    <span style="font-weight:600">Weather-Adjusted Times</span>
+    <span class="badge-new">PRIMARY</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Type</th><th>Coverage</th><th>Wire To</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-green">weather_adjusted_time</td><td><span class="ft tc">cont</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:89%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">89%</span></td><td>Base + T3</td><td>Finish time neutralised to GOOD/calm/20°C. Primary input for all rolling features.</td></tr>
+      <tr><td class="fn-green">weather_adjusted_first_split</td><td><span class="ft tc">cont</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:76%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">76%</span></td><td>Base + Specialists</td><td>Early split neutralised. Feeds M40F archetype, M41A field ranks.</td></tr>
+      <tr><td class="fn-green">weather_adjusted_home_section</td><td><span class="ft tc">cont</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:25%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">25%</span></td><td>FE120 / M25</td><td>Late section neutralised. Sparse — gate with sectional_par_usable_flag.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="module-card highlight-blue">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-blue">Rolling</span>
+    <span style="font-weight:600">Weather-Adjusted Rolling Speed</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Window</th><th>Coverage</th><th>Wire To</th></tr></thead>
+    <tbody>
+      <tr><td class="fn">wadj_time_roll3_mean</td><td>3-run mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>T1_Base</td></tr>
+      <tr><td class="fn">wadj_time_roll5_mean</td><td>5-run mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td><strong>T3 — PRIMARY INPUT</strong></td></tr>
+      <tr><td class="fn">wadj_time_roll10_mean</td><td>10-run mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>T1_Base class estimate</td></tr>
+      <tr><td class="fn">wadj_time_roll5_best</td><td>5-run best</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td><strong>T3 — ceiling ability</strong></td></tr>
+      <tr><td class="fn">wadj_time_roll5_std</td><td>5-run std</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:94%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">94%</span></td><td>T1_Base consistency</td></tr>
+      <tr><td class="fn">wadj_early_roll3_mean</td><td>3-run early mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:87%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">87%</span></td><td>M40F archetype</td></tr>
+      <tr><td class="fn">wadj_early_roll5_mean</td><td>5-run early mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:90%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">90%</span></td><td>T1_Base + M41A</td></tr>
+      <tr><td class="fn">wadj_early_roll5_best</td><td>5-run early best</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:90%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">90%</span></td><td>T3</td></tr>
+      <tr><td class="fn">wadj_late_roll3_mean</td><td>3-run late mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:37%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">37%</span></td><td>FE120 / M25</td></tr>
+      <tr><td class="fn">wadj_late_roll5_mean</td><td>5-run late mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:43%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">43%</span></td><td>FE120 / M25</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="module-card highlight-amber">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-amber">Forgive/Sack</span>
+    <span style="font-weight:600">Betting Edge Flags</span>
+    <span class="badge-new">HIGH VALUE</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Type</th><th>Coverage</th><th>Wire To</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-green">weather_forgive_next_start_flag</td><td><span class="ft tb">binary</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3 + bet rule</td><td>Last run suppressed by weather, today better. Fires 12.4% of runs.</td></tr>
+      <tr><td class="fn-green">bet_rule_weather_forgive_upgrade</td><td><span class="ft tb">binary</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>Live bet engine</td><td>Quality-gated forgive. Fires 1.3% — higher precision.</td></tr>
+      <tr><td class="fn">weather_sack_next_start_flag</td><td><span class="ft tb">binary</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3 + lay signal</td><td>Last run aided by weather, today worse. Very rare (0.02%).</td></tr>
+      <tr><td class="fn-green">wadj_surface_step_up</td><td><span class="ft tb">binary</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3</td><td>Today GOOD, last run SOFT/HEAVY. ~8% of runs.</td></tr>
+      <tr><td class="fn">wadj_surface_step_down</td><td><span class="ft tb">binary</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3 lay</td><td>Today SOFT/HEAVY, last run GOOD.</td></tr>
+      <tr><td class="fn-green">wadj_out_of_wet_heavy</td><td><span class="ft tb">binary</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3 — highest value</td><td>Coming off WET_HEAVY regime to NORMAL/GOOD. Best forgive scenario.</td></tr>
+      <tr><td class="fn">wadj_into_wet_heavy</td><td><span class="ft tb">binary</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3</td><td>Entering WET_HEAVY from calm conditions.</td></tr>
+      <tr><td class="fn-green">wx_forgive_strength</td><td><span class="ft tc">cont</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3 — continuous forgive</td><td>Strength of forgive signal (0–9.8). Superior to binary flag for T3.</td></tr>
+      <tr><td class="fn">wx_sack_strength</td><td><span class="ft tc">cont</span></td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3 lay</td><td>Strength of sack signal. Very rare — high precision when non-zero.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="module-card highlight-violet">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-violet">Condition</span>
+    <span style="font-weight:600">Condition Sensitivity & Par Deltas</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Coverage</th><th>Wire To</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-green">wadj_condition_sensitivity</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:94%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">94%</span></td><td><strong>T3 — edge signal</strong></td><td>std(adj_time)/std(penalty). LOW = consistent regardless of conditions = underpriced.</td></tr>
+      <tr><td class="fn">finish_par_delta_weather_adj_gated</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T1_Base + T3</td><td>Adj time vs par. Negative = faster than par. Quality-gated.</td></tr>
+      <tr><td class="fn">sectional_par_delta_weather_adj_gated</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T1_Base</td><td>Adj early split vs sectional par.</td></tr>
+      <tr><td class="fn">prod_weather_score_core</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td><strong>T3 — PRIMARY</strong></td><td>Composite weather edge score. Values >5 = strong edge candidate.</td></tr>
+      <tr><td class="fn">wadj_finish_par_delta_roll3_mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>T1_Base</td><td>3-run rolling par delta — par-beating tendency.</td></tr>
+      <tr><td class="fn">wadj_finish_par_delta_roll5_mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>T3</td><td>5-run rolling par delta.</td></tr>
+      <tr><td class="fn">m30d_b_finish_upgrade_score_gated</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3</td><td>How much weather suppressed the finish time — credit for that run.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="module-card highlight-cyan">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-cyan">Wind/Geometry</span>
+    <span style="font-weight:600">M30F Wind × Geometry Interactions</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Coverage</th><th>Wire To</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn">wx_geom_early</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#22d3ee"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T1_Context</td><td>Wind effect on early section using Michael's track azimuth. Competitive moat.</td></tr>
+      <tr><td class="fn">wx_geom_late</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#22d3ee"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T1_Context</td><td>Wind effect on home straight.</td></tr>
+      <tr><td class="fn">wx_geom_early_roll3_mean</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#22d3ee"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>T3</td><td>Rolling geometry×wind early interaction.</td></tr>
+      <tr><td class="fn">straight_track_weapon_score</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#22d3ee"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>T3 + lay</td><td>Tailwind benefit on straight tracks. High = artificial performance — fade next start on turning track.</td></tr>
+      <tr><td class="fn">dist_band</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#22d3ee"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>Model routing</td><td>SPRINT/MIDDLE/STAYING — use to gate features to correct distance band model.</td></tr>
+    </tbody>
+  </table>
+</div>
+</div><div id="career" class="page-content">
+<h2 style="margin-bottom:16px">Career Best Pack — 6 features (m30_career_best_features.parquet)</h2>
+<div class="module-card highlight-green">
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Coverage</th><th>Replaces</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-green">wadj_career_best_overall</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>BestTime</td><td>min(weather_adjusted_time) over full career. TRUE personal best — not inflated by tailwinds.</td></tr>
+      <tr><td class="fn-green">wadj_best_at_trackdist</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:83%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">83%</span></td><td>BestFinishTrackDistance</td><td>Best adj time at this track×distance band. Critical — raw best is condition-dependent.</td></tr>
+      <tr><td class="fn">wadj_delta_from_td_best</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:83%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">83%</span></td><td>New</td><td>How far from their adj best at this track. Positive = below best, negative = PB run.</td></tr>
+      <tr><td class="fn-green">wadj_best_early_at_track</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:78%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">78%</span></td><td>BestFirstSplitTrackDistance</td><td>Best adj early split at this track. 76% coverage.</td></tr>
+      <tr><td class="fn">wadj_trajectory_3run</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:90%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">90%</span></td><td>ImprovementSlopeLast10</td><td>Slope over 3 adj runs. Negative = improving. Feeds M27 reclassification.</td></tr>
+      <tr><td class="fn">wadj_rating_0_100</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>Rating (Topaz)</td><td>Weather-adjusted rating on 0-100 scale. Comparable to raw Topaz Rating column.</td></tr>
+    </tbody>
+  </table>
+</div>
+</div><div id="engineered" class="page-content">
+<h2 style="margin-bottom:16px">Engineered Pack — 55 features (m30_engineered_37_features.parquet)</h2>
+<p style="color:var(--text-dim);font-size:13px;margin-bottom:16px">
+  Built in 7 dependency stages. All leakage-verified (PASS). Covers the M1/M2/M3 full family,
+  M5 severity, M7 trajectory, M8 field dynamics, M9 overvaluation, M17 chaos, M25 pace structure,
+  and M27 StructuralState reclassification.
+</p>
+
+<div class="module-card highlight-blue">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-blue">Stage 1</span>
+    <span style="font-weight:600">Base Speed Inputs</span>
+    <span class="badge-new">UPSTREAM — wire first</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Coverage</th><th>Replaces in Heath's Model</th></tr></thead>
+    <tbody>
+      <tr><td class="fn">wadj_sectional_rating</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:75%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">75%</span></td><td>SectionalRating — recomputed on adj first split</td></tr>
+      <tr><td class="fn">wadj_overall_benchmark_rating</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:90%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">90%</span></td><td>OverallBenchmarkRating — recomputed on adj finish time</td></tr>
+      <tr><td class="fn">wadj_early_speed_rating</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:75%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">75%</span></td><td>EarlySpeedRating — recomputed on adj first split</td></tr>
+      <tr><td class="fn">wadj_sectional_benchmark_rating</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>SectionalBenchmarkRating — par-delta based</td></tr>
+      <tr><td class="fn">wadj_early_speed_lengths</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:75%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">75%</span></td><td>EarlySpeedLengths — z-score of adj early split</td></tr>
+      <tr><td class="fn">wadj_overall_speed_lengths</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:90%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">90%</span></td><td>OverallSpeedLengths — z-score of adj finish time</td></tr>
+      <tr><td class="fn">wadj_late_speed_lengths</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:22%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">22%</span></td><td>LateSpeedLengths — sparse, gate with usable_flag</td></tr>
+      <tr><td class="fn">wadj_distance_suitability_rating</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#4a9eff"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>DistanceSuitabilityRating — adj time by dist band</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="module-card highlight-green">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-green">Stages 2-3</span>
+    <span style="font-weight:600">M1/M2/M3 Rolling Family</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Coverage</th><th>Replaces</th></tr></thead>
+    <tbody>
+      <tr><td class="fn">wadj_early_ema3 / wadj_early_ema5</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:94%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">94%</span></td><td>EarlySpeedEMA3 / EarlySpeedEMA5</td></tr>
+      <tr><td class="fn">wadj_early_mean10 / wadj_early_best10</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:92%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">92%</span></td><td>EarlySpeedMean10 / EarlySpeedBest10</td></tr>
+      <tr><td class="fn">wadj_early_std10 / wadj_early_consistency</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:87%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">87%</span></td><td>EarlySpeedStd10 / EarlySpeedConsistency</td></tr>
+      <tr><td class="fn">wadj_time_ema3 / wadj_time_ema5</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>OverallSpeedEMA3 / OverallSpeedEMA5 (supplements)</td></tr>
+      <tr><td class="fn">wadj_time_roll10_std / wadj_time_roll10_best</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:94%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">94%</span></td><td>OverallSpeedStd10 / OverallSpeedBest10</td></tr>
+      <tr><td class="fn">wadj_late_ema3 / wadj_late_mean10</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:51%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">51%</span></td><td>LateSpeedEMA3 / LateSpeedMean10 — sparse</td></tr>
+      <tr><td class="fn">wadj_late_best10 / wadj_late_std10</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:38%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">38%</span></td><td>LateSpeedBest10 / LateSpeedStd10 — sparse</td></tr>
+      <tr><td class="fn">wadj_late_consistency</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:38%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">38%</span></td><td>LateSpeedConsistency — sparse</td></tr>
+      <tr><td class="fn">wadj_mean_severity_10 / wadj_severe_failure_rate</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:95%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">95%</span></td><td>MeanSeverityLast10 / SevereFailureRateLast10 (M5)</td></tr>
+      <tr><td class="fn">wadj_tail_risk_95</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:87%;background:#34d399"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">87%</span></td><td>TailRisk95Last20 (M5)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="module-card highlight-amber">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-amber">Stages 4-6</span>
+    <span style="font-weight:600">Trajectory, Field Dynamics, Composites</span>
+  </div>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Coverage</th><th>Replaces / Upgrades</th></tr></thead>
+    <tbody>
+      <tr><td class="fn">wadj_trend_5run</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:94%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">94%</span></td><td>ShortTermTrendLast5 (M7)</td></tr>
+      <tr><td class="fn">wadj_trend_acceleration</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:90%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">90%</span></td><td>TrendAccelerationIndex (M7)</td></tr>
+      <tr><td class="fn">wadj_volatility_regime</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:94%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">94%</span></td><td>VolatilityRegimeState (M7) — 4 quartile bins</td></tr>
+      <tr><td class="fn">wadj_breakout_probability</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:93%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">93%</span></td><td>BreakoutProbabilityIndex (M7)</td></tr>
+      <tr><td class="fn">wadj_pace_pressure / wadj_pace_pressure_intensity</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:87%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">87%</span></td><td>PacePressure / PacePressureIntensity (M8)</td></tr>
+      <tr><td class="fn">wadj_early_rank_percentile</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:90%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">90%</span></td><td>EarlyRankPercentile (M8) — HIGH VALUE</td></tr>
+      <tr><td class="fn">wadj_dominance_count_early / wadj_vulnerability_index</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:87%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">87%</span></td><td>DominanceCountEarly / VulnerabilityIndex (M8)</td></tr>
+      <tr><td class="fn">wadj_fast_but_fragile / wadj_speed_severity_tension</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>FastButFragileFlag / SpeedSeverityTension (M9)</td></tr>
+      <tr><td class="fn">wadj_early_late_balance</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:37%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">37%</span></td><td>EarlyLateBalanceScore (M25) — sparse</td></tr>
+      <tr><td class="fn">wadj_early_energy_share / wadj_late_energy_share</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:87%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">87%</span></td><td>EarlyEnergyShare / LateEnergyShare (M25)</td></tr>
+      <tr><td class="fn">wadj_chaos_race_performance / wadj_clean_race_performance</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:50%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">50%</span></td><td>ChaosRacePerformance / CleanRacePerformance (M17)</td></tr>
+      <tr><td class="fn">wadj_chaos_resilience</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:44%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">44%</span></td><td>ChaosResilienceIndex (M17)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="module-card highlight-violet">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-violet">Stage 7</span>
+    <span style="font-weight:600">M27 StructuralState Reclassification</span>
+    <span class="badge-new">HIGH IMPACT</span>
+  </div>
+  <p style="color:var(--text-dim);font-size:12px;margin-bottom:10px">
+    M27 states recomputed using weather-adjusted inputs. Many dogs are in the wrong state category
+    due to condition contamination in raw times. <strong>Reclassification using adj inputs is the
+    highest-value recomputation in the model.</strong>
+  </p>
+  <table class="feat-table">
+    <thead><tr><th>Feature</th><th>Coverage</th><th>Replaces</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-green">wadj_improving_state</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>ImprovingState</td><td>Based on wadj_trend_5run slope < 0</td></tr>
+      <tr><td class="fn-green">wadj_regressing_state</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>RegressingState</td><td>Based on adj slope > 0. Many 'regressing' dogs are just in bad conditions.</td></tr>
+      <tr><td class="fn-green">wadj_volatile_state</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>VolatileState</td><td>Based on adj std — condition sensitivity removed.</td></tr>
+      <tr><td class="fn-green">wadj_stable_elite_state</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>StableEliteState</td><td>Fast adj times + low sensitivity = genuine stable elite.</td></tr>
+      <tr><td class="fn-green">wadj_stable_weak_state</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>StableWeakState</td><td>Slow adj times + consistent = genuine stable weak.</td></tr>
+      <tr><td class="fn-green">wadj_bounce_risk</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>BounceRisk</td><td>weather_sack_flag × regressing_state composite.</td></tr>
+      <tr><td class="fn-green">wadj_freshness_rebound</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:100%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">100%</span></td><td>FreshnessRebound</td><td>forgive_flag + out_of_wet_heavy + improving_state.</td></tr>
+      <tr><td class="fn">wadj_declining_favourite</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:97%;background:#a78bfa"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">97%</span></td><td>DecliningFavouriteRisk</td><td>Adj regressing state — genuine decline vs condition effect.</td></tr>
+      <tr><td class="fn">wadj_fatigue_risk</td><td><div class="coverage-bar"><div class="coverage-fill" style="width:35%;background:#fbbf24"></div></div>
+<span style="font-size:10px;color:var(--text-dim)">35%</span></td><td>FatigueRiskIndex (M18)</td><td>Sparse — requires late section data.</td></tr>
+    </tbody>
+  </table>
+</div>
+</div><div id="t3" class="page-content">
+<h2 style="margin-bottom:16px">T3 Meta-Learner — M30 Feature Additions</h2>
+<p style="color:var(--text-dim);font-size:13px;margin-bottom:16px">
+  These are the specific features from the M30 suite that should be added to Heath's T3 feature set
+  as direct inputs alongside the existing 90 T3 features.
+</p>
+
+<div class="module-card highlight-rose">
+  <h3 style="margin-bottom:10px">Priority 1 — Wire immediately to T3</h3>
+  <div class="feat-chip-grid">
+    <span class="feat-chip new">wadj_time_roll5_mean</span>
+    <span class="feat-chip new">wadj_time_roll5_best</span>
+    <span class="feat-chip new">prod_weather_score_core</span>
+    <span class="feat-chip new">weather_forgive_next_start_flag</span>
+    <span class="feat-chip new">wx_forgive_strength</span>
+    <span class="feat-chip new">wadj_condition_sensitivity</span>
+    <span class="feat-chip new">wadj_out_of_wet_heavy</span>
+    <span class="feat-chip new">wadj_surface_step_up</span>
+    <span class="feat-chip new">wadj_finish_par_delta_roll5_mean</span>
+    <span class="feat-chip new">wadj_career_best_overall</span>
+    <span class="feat-chip new">wadj_best_at_trackdist</span>
+    <span class="feat-chip new">wadj_trajectory_3run</span>
+    <span class="feat-chip new">wadj_early_rank_percentile</span>
+    <span class="feat-chip new">wadj_improving_state</span>
+    <span class="feat-chip new">wadj_freshness_rebound</span>
+    <span class="feat-chip new">wadj_bounce_risk</span>
+  </div>
+</div>
+
+<div class="module-card highlight-blue">
+  <h3 style="margin-bottom:10px">Priority 2 — Add in next T3 expansion</h3>
+  <div class="feat-chip-grid">
+    <span class="feat-chip upgraded">wadj_time_roll3_mean</span>
+    <span class="feat-chip upgraded">wadj_time_roll10_mean</span>
+    <span class="feat-chip upgraded">wadj_time_roll5_std</span>
+    <span class="feat-chip upgraded">m30d_b_finish_upgrade_score_gated</span>
+    <span class="feat-chip upgraded">straight_track_weapon_score</span>
+    <span class="feat-chip upgraded">weather_sack_next_start_flag</span>
+    <span class="feat-chip upgraded">wadj_regressing_state</span>
+    <span class="feat-chip upgraded">wadj_volatile_state</span>
+    <span class="feat-chip upgraded">wadj_stable_elite_state</span>
+    <span class="feat-chip upgraded">wadj_breakout_probability</span>
+    <span class="feat-chip upgraded">wadj_pace_pressure</span>
+    <span class="feat-chip upgraded">wadj_fast_but_fragile</span>
+    <span class="feat-chip upgraded">wadj_trend_5run</span>
+    <span class="feat-chip upgraded">wadj_trend_acceleration</span>
+    <span class="feat-chip upgraded">wx_sack_strength</span>
+    <span class="feat-chip upgraded">dist_band</span>
+  </div>
+</div>
+
+<div class="callout callout-amber">
+  <h4>Note on T3 feature count</h4>
+  <p style="color:var(--text-dim)">Current T3 has 90 features. Adding P1 (16) + P2 (16) = 122 features.
+  With Heath's conservative T3 hyperparameters (leaves=7, min_data=1000) this is manageable.
+  Recommend A/B testing: train T3 with P1 additions first, measure AUC delta before adding P2.</p>
+</div>
+</div><div id="outstanding" class="page-content">
+<h2 style="margin-bottom:8px">Outstanding Engineering — What Still Needs Work</h2>
+<p style="color:var(--text-dim);font-size:13px;margin-bottom:20px">
+  These features need further work before they are production-ready.
+  Ranked by model impact — address in order.
+</p>
+
+<div class="module-card highlight-rose">
+  <h3 style="color:var(--accent-rose);margin-bottom:14px">HIGH PRIORITY — Do before next model retrain</h3>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num high">1</div>
+    <div>
+      <strong>TrueSkill retrain on adjusted times</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        M10 LatentAbility (ts_mu, ts_sigma, ts_mu_rank etc.) should be retrained using
+        <code>weather_adjusted_time</code> as the performance signal instead of raw ResultTime.
+        Produces <code>ts_mu_wadj</code> — a cleaner ability estimate.
+        <strong>This is a model retrain, not a feature transform.</strong>
+        Expected impact: all 12 M10 features improve. Cascade to M19 OpponentStrength.
+      </p>
+    </div>
+  </div>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num high">2</div>
+    <div>
+      <strong>Trainer expected time (proper per-TrainerId)</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        Current <code>wadj_trainer_expected_time</code> uses DogId as a proxy.
+        Needs to be recomputed grouped by TrainerId using Bayesian shrinkage toward population mean.
+        <code>mean(weather_adjusted_time per trainer, min 20 runs, shrink toward pop mean below that)</code>.
+        Replaces MS_ExpTrainer properly.
+      </p>
+    </div>
+  </div>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num high">3</div>
+    <div>
+      <strong>Box priors on adjusted splits (M26 upgrade)</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        <code>wadj_track_box_prior</code> was only partially built — BoxNumber column wasn't
+        available in the working dataset. Needs to be recomputed with
+        <code>groupby([TrackCode, BoxNumber])[weather_adjusted_first_split].mean()</code>.
+        Boxes that face consistent headwind at specific tracks are systematically mispriced.
+      </p>
+    </div>
+  </div>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num high">4</div>
+    <div>
+      <strong>Late section features expansion (22–35% coverage)</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        wadj_late_* features are sparse because RunHomeTime is only in ~50% of Topaz records.
+        Need to investigate which tracks/periods have RunHomeTime and whether marker2_weather_adjusted_time
+        (available in CAP-fixed at 24%) can backfill. Affects: wadj_fatigue_risk (35%), wadj_early_late_balance (37%).
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="module-card highlight-amber">
+  <h3 style="color:var(--accent-amber);margin-bottom:14px">MEDIUM PRIORITY — Before Phase 3 PlusEV integration</h3>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num med">5</div>
+    <div>
+      <strong>M25 SectionalSignatureCluster reclassification</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        Re-run k-means clustering on <code>wadj_early_roll5_mean + wadj_late_roll5_mean</code>
+        instead of raw sectionals. Produces condition-clean archetype assignment.
+        Currently not built. Expected new feature: <code>wadj_sectional_cluster</code>.
+      </p>
+    </div>
+  </div>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num med">6</div>
+    <div>
+      <strong>M9 overvaluation composites (indirect recomputes)</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        RaceOvervaluationIndex, AvoidRaceFlag, PacePressureOvervaluation, CrowdingFragilityScore
+        should be rebuilt once wadj_pace_pressure and wadj_condition_sensitivity are wired.
+        These are composite flags — rebuild the M9 computation using adj inputs.
+      </p>
+    </div>
+  </div>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num med">7</div>
+    <div>
+      <strong>M7 ChangePointFlag and RegimeShiftMagnitude</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        Change point detection should run on <code>wadj_time_roll5_mean</code> series.
+        A step change in adj times = genuine ability shift, not a condition event.
+        Not yet built. Requires CUSUM or PELT change point algorithm on adj rolling series.
+      </p>
+    </div>
+  </div>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num med">8</div>
+    <div>
+      <strong>wadj_volatility_regime M27 cascade</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        VolatileState now correctly uses adj std. However the M27 composite state thresholds
+        (slope boundaries: -0.10, +0.10) were set analytically — should be validated against
+        actual win rate data. Run: P(win | wadj_improving_state > 0.7) vs baseline.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="module-card highlight-green">
+  <h3 style="color:var(--accent-green);margin-bottom:14px">LOW PRIORITY — Future enhancement</h3>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num low">9</div>
+    <div>
+      <strong>FE120 fatigue curve refitting on adj sectionals</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        FE120 exponential decay curves should be refit on wadj_early + wadj_late sequences.
+        Without adj inputs, heavy-track slow splits are misclassified as fatigue.
+        Requires scipy.optimize curve fitting per dog — compute-intensive but high value for stayers.
+      </p>
+    </div>
+  </div>
+
+  <div class="outstanding-item">
+    <div class="outstanding-num low">10</div>
+    <div>
+      <strong>xFin retrain on adjusted target</strong>
+      <p style="color:var(--text-dim);font-size:12px;margin-top:3px">
+        Change xFin training target from <code>ResultTime</code> to <code>weather_adjusted_time</code>.
+        At scoring time: apply today's condition multiplier back.
+        Expected: tighter xFin time distributions, better T3 composite probability.
+      </p>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+function showTab(tabId) {
+  document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+</script>
+</body></html>

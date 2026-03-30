@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SkynetDogs - Compounding Edge</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050510;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var T="#4ecdc4",R="#ff6b6b",B="#6eb5ff",Y="#ffd93d",P="#c084fc",O="#ff9f43",G="#8892b0";
+var cur=0;
+var bgs=["linear-gradient(135deg,#0a0a2e,#1a1a4e 40%,#0d3b66)","linear-gradient(135deg,#0a0a2e,#1a1a4e)","linear-gradient(135deg,#0a0a2e,#0d3b66)","linear-gradient(135deg,#0a0a2e,#1a1a4e)","linear-gradient(135deg,#0a0a2e,#0d3b66)","linear-gradient(135deg,#0a0a2e,#1a1a4e)","linear-gradient(135deg,#0a0a2e,#0d3b66)","linear-gradient(135deg,#0a0a2e,#1a1a4e)","linear-gradient(135deg,#0a0a2e,#1a1a4e 40%,#0d3b66)"];
+
+function tag(c,t){return '<div style="font-size:9px;letter-spacing:4px;color:'+c+';font-weight:700;text-transform:uppercase;margin-bottom:6px">'+t+'</div>';}
+function ttl(t){return '<div style="font-size:21px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:14px">'+t+'</div>';}
+function bd(t){return '<div style="font-size:10px;color:'+G+';line-height:1.65;margin-bottom:12px">'+t+'</div>';}
+function badge(c,n){return '<div style="min-width:28px;height:28px;border-radius:50%;background:'+c+'15;border:2px solid '+c+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:'+c+'">'+n+'</div>';}
+function arrow(){return '<div style="text-align:center;color:rgba(255,255,255,0.15);font-size:14px;margin:3px 0 3px 5px">&#9660;</div>';}
+function layer(c,title,sub){return '<div style="display:flex;align-items:center;gap:10px"><div style="min-width:12px;height:12px;border-radius:50%;background:'+c+'"></div><div style="flex:1;background:'+c+'10;border-radius:6px;padding:8px 12px;border:1px solid '+c+'30"><div style="font-size:10px;font-weight:700;color:'+c+'">'+title+'</div><div style="font-size:8px;color:'+G+';margin-top:2px">'+sub+'</div></div></div>';}
+function pill(c,t){return '<span style="font-size:7.5px;color:'+c+';font-weight:700;background:'+c+'15;padding:2px 6px;border-radius:3px;border:1px solid '+c+'30">'+t+'</span>';}
+
+var slides=[];
+
+// SLIDE 0 — Title
+slides[0]=function(){
+return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center">'
++'<div style="font-size:9px;letter-spacing:5px;color:'+T+';font-weight:700;text-transform:uppercase;margin-bottom:22px">The Fundamental Difference</div>'
++'<div style="font-size:28px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:8px">Traditional Models Decay.</div>'
++'<div style="font-size:28px;font-weight:800;color:'+T+';line-height:1.2;margin-bottom:8px">This One Compounds.</div>'
++'<div style="width:60px;height:3px;background:linear-gradient(90deg,'+T+','+R+');border-radius:2px;margin:16px auto"></div>'
++'<div style="font-size:12px;color:'+G+';max-width:440px;line-height:1.6;margin-bottom:24px">Every traditional racing model gets worse over time as the market adapts. The counterfactual engine gets <span style="color:'+T+';font-weight:600">better</span> over time as more data flows through it. This is the most important strategic difference in the entire project.</div>'
++'<div style="display:flex;gap:32px">'
++'<div style="text-align:center"><div style="font-size:20px;font-weight:800;color:'+R+'">&#8600;</div><div style="font-size:9px;color:'+R+';margin-top:2px">Traditional Edge</div></div>'
++'<div style="text-align:center"><div style="font-size:20px;font-weight:800;color:'+T+'">&#8599;</div><div style="font-size:9px;color:'+T+';margin-top:2px">CF Engine Edge</div></div>'
++'</div>'
++'<div style="position:absolute;bottom:12px;font-size:9px;color:#4a4a6a">CONFIDENTIAL</div></div>';
+};
+
+// SLIDE 1 — Why Traditional Models Decay
+slides[1]=function(){
+var reasons=[
+{n:"1",c:R,t:"Bookmakers adapt to your patterns",d:"You bet consistently on certain types of dogs. Bookmakers notice your account activity, adjust prices on runners you favour, and reduce your edge. The more you bet, the faster they learn."},
+{n:"2",c:O,t:"Other syndicates find the same features",d:"A feature that gives you edge today (e.g. early speed rating) will eventually be discovered by competitors. As more models incorporate the same signals, the market prices them in and the feature loses value."},
+{n:"3",c:Y,t:"Statistical patterns shift over time",d:"Correlations that held in last year's data may not hold this year. Track biases change, training methods evolve, breeding trends shift, race programming changes. A model trained on old patterns slowly becomes stale."},
+{n:"4",c:P,t:"The market gets more efficient",d:"More money, more data, more syndicates enter the market each year. The pool of mispriced outcomes shrinks. A model that was profitable at 22% ROI three years ago might deliver 15% today on the same features."}
+];
+var h=tag(R,"THE DECAY PROBLEM")+ttl("Why Every Traditional Model Gets Worse Over Time");
+h+=bd('This is not speculation. <span style="color:#fff;font-weight:600">Haralabos Voulgaris</span> described his own experience: his NBA edge declined year after year and he spent most of his time trying to stop the model getting worse rather than making it better. Every successful gambler in history has faced this problem.');
+for(var i=0;i<reasons.length;i++){
+var r=reasons[i];
+h+='<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px">'
++badge(r.c,r.n)
++'<div style="flex:1"><div style="font-size:10px;font-weight:700;color:'+r.c+'">'+r.t+'</div>'
++'<div style="font-size:9px;color:'+G+';line-height:1.5;margin-top:2px">'+r.d+'</div></div></div>';
+}
+return h;
+};
+
+// SLIDE 2 — The Decay Chart
+slides[2]=function(){
+var h=tag(R,"VISUALISED")+ttl("Traditional Edge Erosion Over Time");
+h+=bd('This chart shows what happens to a typical feature-based model. Initial edge is strong. Market adapts. Edge erodes. The model enters a maintenance treadmill where you run just to stay in place.');
+
+h+='<div style="background:rgba(0,0,0,0.3);border-radius:10px;padding:16px;margin-bottom:14px">'
++'<svg width="500" height="200" viewBox="0 0 500 200">'
++'<line x1="50" y1="20" x2="50" y2="175" stroke="rgba(255,255,255,0.1)"/>'
++'<line x1="50" y1="175" x2="470" y2="175" stroke="rgba(255,255,255,0.1)"/>'
++'<text x="44" y="175" fill="#555" font-size="7" text-anchor="end">0%</text>'
++'<text x="44" y="100" fill="#555" font-size="7" text-anchor="end">15%</text>'
++'<text x="44" y="30" fill="#555" font-size="7" text-anchor="end">30%</text>'
++'<text x="15" y="100" fill="'+G+'" font-size="8" text-anchor="middle" transform="rotate(-90,15,100)">ROI</text>'
++'<text x="260" y="195" fill="'+G+'" font-size="8" text-anchor="middle">TIME</text>'
++'<text x="90" y="190" fill="#555" font-size="7">Year 1</text>'
++'<text x="190" y="190" fill="#555" font-size="7">Year 2</text>'
++'<text x="290" y="190" fill="#555" font-size="7">Year 3</text>'
++'<text x="390" y="190" fill="#555" font-size="7">Year 4</text>'
+
+// Traditional model line (decaying)
++'<path d="M70,40 Q130,42 190,70 Q250,95 310,120 Q370,140 430,155" fill="none" stroke="'+R+'" stroke-width="2.5"/>'
++'<circle cx="70" cy="40" r="4" fill="'+R+'"/>'
++'<circle cx="190" cy="70" r="4" fill="'+R+'"/>'
++'<circle cx="310" cy="120" r="4" fill="'+R+'"/>'
++'<circle cx="430" cy="155" r="4" fill="'+R+'"/>'
+
+// Zero line
++'<line x1="50" y1="175" x2="470" y2="175" stroke="rgba(255,255,255,0.15)" stroke-dasharray="4,3"/>'
+
+// Annotations
++'<text x="85" y="35" fill="'+R+'" font-size="8" font-weight="600">25% ROI</text>'
++'<text x="200" y="65" fill="'+R+'" font-size="8">Market adapts</text>'
++'<text x="300" y="115" fill="'+R+'" font-size="8">Edge eroding</text>'
++'<text x="390" y="150" fill="'+R+'" font-size="8">Near zero</text>'
+
+// Legend
++'<rect x="60" y="10" width="10" height="3" rx="1" fill="'+R+'"/>'
++'<text x="75" y="13" fill="'+R+'" font-size="8" font-weight="600">Traditional Feature-Based Model</text>'
++'</svg></div>';
+
+h+='<div style="background:rgba(255,107,107,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(255,107,107,0.2)">'
++'<div style="font-size:10px;color:#fff;font-weight:600">Voulgaris on his own edge decay:</div>'
++'<div style="font-size:9px;color:'+R+';margin-top:3px;font-style:italic">"You are not even improving it so much as trying to stop it from getting worse."</div></div>';
+return h;
+};
+
+// SLIDE 3 — Why CF is different
+slides[3]=function(){
+var reasons=[
+{n:"1",c:T,t:"More data = better physics = better counterfactuals",d:"Every race adds new PlusEV sectional data for every dog that ran. Each data point makes the pace-response coefficients and box-speed adjustments more precise. The SIMULATION gets more accurate automatically, which makes every counterfactual feature more accurate."},
+{n:"2",c:B,t:"The edge source is physics, not patterns",d:"Traditional models find statistical correlations that the market eventually prices in. The CF engine is grounded in PHYSICS (how fast did the dog actually run each section). Physics does not change when the market adapts. A dog's closing speed under fast pace is a physical fact, not a statistical artefact."},
+{n:"3",c:Y,t:"Natural experiments accumulate continuously",d:"Every day, nature produces new counterfactual evidence: same dog from different boxes, late scratchings, weather changes. The empirical CF database gets richer every single day without any engineering effort. More evidence = more accurate true ability estimates."},
+{n:"4",c:P,t:"The market CANNOT price counterfactual insights",d:"The market can adapt to your features (if you keep betting on dogs with high early speed, prices adjust). But it cannot adapt to your TRAINING METHODOLOGY. The market cannot see that you trained on 20x more data. It cannot see that your cf_true_ability strips out luck. This is an invisible edge."},
+{n:"5",c:O,t:"Each new feature compounds on the existing CF infrastructure",d:"When you add a new feature (e.g. weather counterfactuals), it does not just add value on its own. It improves the accuracy of cf_true_ability which improves EVERY other feature that depends on it. Features compound on each other rather than adding linearly."}
+];
+var h=tag(T,"WHY THE CF ENGINE IS DIFFERENT")+ttl("Five Reasons This Edge Grows Instead of Decaying");
+for(var i=0;i<reasons.length;i++){
+var r=reasons[i];
+h+='<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:7px">'
++badge(r.c,r.n)
++'<div style="flex:1"><div style="font-size:10px;font-weight:700;color:'+r.c+'">'+r.t+'</div>'
++'<div style="font-size:8.5px;color:'+G+';line-height:1.5;margin-top:2px">'+r.d+'</div></div></div>';
+}
+return h;
+};
+
+// SLIDE 4 — The Compounding Chart
+slides[4]=function(){
+var h=tag(T,"VISUALISED")+ttl("Traditional Decay vs Counterfactual Compounding");
+h+=bd('The traditional model (red) decays as the market adapts. The CF engine (teal) strengthens as data accumulates. The gap between them <span style="color:#fff;font-weight:600">widens over time</span> rather than narrowing.');
+
+h+='<div style="background:rgba(0,0,0,0.3);border-radius:10px;padding:16px;margin-bottom:14px">'
++'<svg width="500" height="210" viewBox="0 0 500 210">'
++'<line x1="50" y1="20" x2="50" y2="180" stroke="rgba(255,255,255,0.1)"/>'
++'<line x1="50" y1="180" x2="470" y2="180" stroke="rgba(255,255,255,0.1)"/>'
++'<text x="44" y="180" fill="#555" font-size="7" text-anchor="end">0%</text>'
++'<text x="44" y="100" fill="#555" font-size="7" text-anchor="end">20%</text>'
++'<text x="44" y="30" fill="#555" font-size="7" text-anchor="end">40%</text>'
++'<text x="15" y="105" fill="'+G+'" font-size="8" text-anchor="middle" transform="rotate(-90,15,105)">ROI</text>'
++'<text x="260" y="200" fill="'+G+'" font-size="8" text-anchor="middle">TIME</text>'
++'<text x="90" y="195" fill="#555" font-size="7">Year 1</text>'
++'<text x="190" y="195" fill="#555" font-size="7">Year 2</text>'
++'<text x="290" y="195" fill="#555" font-size="7">Year 3</text>'
++'<text x="390" y="195" fill="#555" font-size="7">Year 4</text>'
+
+// Traditional (decaying)
++'<path d="M70,55 Q130,58 190,80 Q250,105 310,130 Q370,148 430,160" fill="none" stroke="'+R+'" stroke-width="2.5"/>'
++'<circle cx="70" cy="55" r="3.5" fill="'+R+'"/><circle cx="190" cy="80" r="3.5" fill="'+R+'"/><circle cx="310" cy="130" r="3.5" fill="'+R+'"/><circle cx="430" cy="160" r="3.5" fill="'+R+'"/>'
+
+// CF engine (compounding)
++'<path d="M70,60 Q130,55 190,48 Q250,38 310,32 Q370,28 430,25" fill="none" stroke="'+T+'" stroke-width="2.5"/>'
++'<circle cx="70" cy="60" r="3.5" fill="'+T+'"/><circle cx="190" cy="48" r="3.5" fill="'+T+'"/><circle cx="310" cy="32" r="3.5" fill="'+T+'"/><circle cx="430" cy="25" r="3.5" fill="'+T+'"/>'
+
+// Gap annotation
++'<line x1="430" y1="30" x2="430" y2="155" stroke="'+Y+'" stroke-width="1.5" stroke-dasharray="4,3"/>'
++'<text x="445" y="90" fill="'+Y+'" font-size="9" font-weight="700">GAP</text>'
++'<text x="445" y="100" fill="'+Y+'" font-size="7">WIDENS</text>'
+
+// Arrow showing gap direction
++'<line x1="310" y1="37" x2="310" y2="125" stroke="'+Y+'50" stroke-width="1" stroke-dasharray="3,2"/>'
+
+// Key event markers
++'<text x="130" y="72" fill="'+B+'" font-size="7">+Harness data</text>'
++'<text x="240" y="42" fill="'+B+'" font-size="7">+Thoroughbred</text>'
++'<text x="360" y="22" fill="'+B+'" font-size="7">+Sports</text>'
+
+// Legend
++'<rect x="60" y="10" width="10" height="3" rx="1" fill="'+R+'"/>'
++'<text x="75" y="13" fill="'+R+'" font-size="8" font-weight="600">Traditional Model</text>'
++'<rect x="200" y="10" width="10" height="3" rx="1" fill="'+T+'"/>'
++'<text x="215" y="13" fill="'+T+'" font-size="8" font-weight="600">CF Engine</text>'
++'</svg></div>';
+
+h+='<div style="display:flex;gap:10px">'
++'<div style="flex:1;background:rgba(255,107,107,0.08);border-radius:6px;padding:8px;border:1px solid rgba(255,107,107,0.2);text-align:center"><div style="font-size:9px;font-weight:700;color:'+R+'">Traditional: Year 4</div><div style="font-size:8px;color:'+G+';margin-top:2px">~5% ROI. Barely breaking even. Needs complete rebuild.</div></div>'
++'<div style="flex:1;background:rgba(78,205,196,0.08);border-radius:6px;padding:8px;border:1px solid rgba(78,205,196,0.2);text-align:center"><div style="font-size:9px;font-weight:700;color:'+T+'">CF Engine: Year 4</div><div style="font-size:8px;color:'+G+';margin-top:2px">~35% ROI. Multiple sports. 1M+ CF database. Moat widening daily.</div></div>'
++'</div>';
+return h;
+};
+
+// SLIDE 5 — The Six Compounding Loops
+slides[5]=function(){
+var loops=[
+{t:"More Races = Better Physics",d:"Each new race with PlusEV data makes pace-response coefficients and box-speed adjustments more precise. After 1000 new races, every dog's profile is measurably more accurate.",c:T,icon:"&#128200;"},
+{t:"Better Physics = Better Counterfactuals",d:"More accurate physics means counterfactual scenarios are more realistic. Box-swap estimates get closer to what would actually happen. Pace-shift estimates get tighter.",c:B,icon:"&#127919;"},
+{t:"Better CFs = Better Features",d:"More accurate counterfactuals mean cf_true_ability, cf_pace_sensitivity, and cf_hidden_improver become more reliable. The features your model uses improve automatically.",c:Y,icon:"&#9881;"},
+{t:"Better Features = Better Predictions",d:"More reliable features mean the LightGBM model produces more accurate probabilities. AUC improves. Calibration improves. Tier classification improves.",c:R,icon:"&#127919;"},
+{t:"Better Predictions = More Profit",d:"Higher accuracy means higher ROI. More confident bets. Better tier allocation. The bankroll grows faster, enabling more volume.",c:P,icon:"&#128176;"},
+{t:"More Profit = More Data Coverage",d:"Growing bankroll funds expansion to new racing codes and sports. Each new domain adds data that further improves the universal core engine. The cycle accelerates.",c:O,icon:"&#128640;"}
+];
+var h=tag(B,"THE SIX COMPOUNDING LOOPS")+ttl("Every Loop Strengthens Every Other Loop");
+h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">';
+for(var i=0;i<loops.length;i++){
+var lp=loops[i];
+h+='<div style="background:rgba(255,255,255,0.03);border-radius:8px;padding:9px;border-left:3px solid '+lp.c+'">'
++'<div style="display:flex;align-items:center;gap:5px;margin-bottom:4px">'
++'<span style="font-size:12px">'+lp.icon+'</span>'
++'<span style="font-size:9.5px;font-weight:700;color:'+lp.c+'">'+lp.t+'</span></div>'
++'<div style="font-size:8px;color:'+G+';line-height:1.5">'+lp.d+'</div></div>';
+}
+h+='</div>';
+h+='<div style="background:linear-gradient(90deg,rgba(78,205,196,0.12),rgba(255,107,107,0.12));border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,0.08)">'
++'<div style="font-size:10px;color:#fff;font-weight:600">This is not a linear improvement. Each loop accelerates the others.</div>'
++'<div style="font-size:9px;color:'+T+';margin-top:3px">A system with 6 compounding loops does not decay. It accelerates.</div></div>';
+return h;
+};
+
+// SLIDE 6 — What the market CAN vs CANNOT adapt to
+slides[6]=function(){
+var h=tag(Y,"THE INVISIBLE EDGE")+ttl("What the Market Can Adapt To vs What It Cannot");
+h+=bd('Traditional edges are <span style="color:'+R+';font-weight:600">visible</span> to the market. The CF edge is <span style="color:'+T+';font-weight:600">invisible</span>. This is the fundamental reason it does not decay.');
+
+h+='<div style="display:flex;gap:12px;margin-bottom:12px">'
+
++'<div style="flex:1;border:2px solid '+R+';border-radius:10px;padding:12px;background:rgba(255,107,107,0.04)">'
++'<div style="font-size:11px;font-weight:800;color:'+R+';margin-bottom:8px;text-align:center">MARKET CAN ADAPT</div>'
++'<div style="font-size:8.5px;color:'+G+';line-height:1.7">'
++'<div style="margin-bottom:5px"><span style="color:'+R+';font-weight:600">&#10006;</span> Your betting patterns - books track your accounts and adjust prices</div>'
++'<div style="margin-bottom:5px"><span style="color:'+R+';font-weight:600">&#10006;</span> Your features - if you bet on early speed, the market prices early speed in</div>'
++'<div style="margin-bottom:5px"><span style="color:'+R+';font-weight:600">&#10006;</span> Your model outputs - sustained profitable betting on certain dog types gets noticed</div>'
++'<div><span style="color:'+R+';font-weight:600">&#10006;</span> Statistical correlations - other quants find the same patterns eventually</div>'
++'</div></div>'
+
++'<div style="flex:1;border:2px solid '+T+';border-radius:10px;padding:12px;background:rgba(78,205,196,0.04)">'
++'<div style="font-size:11px;font-weight:800;color:'+T+';margin-bottom:8px;text-align:center">MARKET CANNOT ADAPT</div>'
++'<div style="font-size:8.5px;color:'+G+';line-height:1.7">'
++'<div style="margin-bottom:5px"><span style="color:'+T+';font-weight:600">&#10004;</span> That you trained on 20x more data - invisible to the market entirely</div>'
++'<div style="margin-bottom:5px"><span style="color:'+T+';font-weight:600">&#10004;</span> That your cf_true_ability strips out luck - the market sees form, not process</div>'
++'<div style="margin-bottom:5px"><span style="color:'+T+';font-weight:600">&#10004;</span> That your physics model improves daily - your internal accuracy is private</div>'
++'<div><span style="color:'+T+';font-weight:600">&#10004;</span> Your counterfactual database - 1M+ synthetic scenarios nobody else has</div>'
++'</div></div>'
+
++'</div>'
+
++'<div style="background:rgba(255,217,61,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(255,217,61,0.2)">'
++'<div style="font-size:10px;color:#fff;font-weight:600">The market adapts to WHAT you bet on. It cannot adapt to HOW you trained your model.</div>'
++'<div style="font-size:9px;color:'+Y+';margin-top:3px">That is why this edge is structurally durable where traditional edges are not.</div></div>';
+return h;
+};
+
+// SLIDE 7 — Real Numbers: Database Growth
+slides[7]=function(){
+var h=tag(T,"THE NUMBERS")+ttl("How the Database Grows in Practice");
+h+=bd('These are realistic projections based on Australian greyhound racing volume (~80 meetings per week, ~10 races per meeting, ~800 races per week).');
+
+h+='<div style="background:rgba(0,0,0,0.25);border-radius:8px;overflow:hidden;margin-bottom:10px">';
+h+='<div style="display:flex;border-bottom:1px solid rgba(255,255,255,0.1);padding:7px 10px">'
++'<div style="flex:1;font-size:8px;font-weight:700;color:'+G+';letter-spacing:1px">MILESTONE</div>'
++'<div style="flex:0.7;font-size:8px;font-weight:700;color:'+G+';letter-spacing:1px">REAL RACES</div>'
++'<div style="flex:0.7;font-size:8px;font-weight:700;color:'+G+';letter-spacing:1px">CF SCENARIOS</div>'
++'<div style="flex:1;font-size:8px;font-weight:700;color:'+G+';letter-spacing:1px">EFFECT</div></div>';
+
+var rows=[
+{m:"Day 1 (Historical)",r:"~50,000",cf:"~750,000",e:"Foundation. CF features available for all active dogs.",c:T},
+{m:"Month 3",r:"+10,000",cf:"+150,000",e:"Physics parameters well-calibrated. CF features validated.",c:B},
+{m:"Month 6",r:"+20,000",cf:"+300,000",e:"1M+ CF database. Per-dog profiles statistically robust.",c:Y},
+{m:"Year 1",r:"+40,000",cf:"+600,000",e:"1.4M CF scenarios. Add thoroughbred data. Moat significant.",c:O},
+{m:"Year 2",r:"+80,000",cf:"+1.2M",e:"2.6M CF scenarios. Multiple codes. Engine deeply calibrated.",c:R},
+{m:"Year 3+",r:"+120,000",cf:"+1.8M",e:"4.4M+ CF scenarios. Multi-sport. Competitor catch-up near impossible.",c:P}
+];
+for(var i=0;i<rows.length;i++){
+var r=rows[i];
+h+='<div style="display:flex;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,0.04);background:'+(i%2===0?'rgba(255,255,255,0.02)':'transparent')+'">'
++'<div style="flex:1;font-size:9px;color:'+r.c+';font-weight:600">'+r.m+'</div>'
++'<div style="flex:0.7;font-size:8.5px;color:#fff;font-weight:600">'+r.r+'</div>'
++'<div style="flex:0.7;font-size:8.5px;color:'+T+';font-weight:600">'+r.cf+'</div>'
++'<div style="flex:1;font-size:8px;color:'+G+';line-height:1.4">'+r.e+'</div></div>';
+}
+h+='</div>';
+
+h+='<div style="background:rgba(78,205,196,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(78,205,196,0.2)">'
++'<div style="font-size:10px;color:#fff;font-weight:600">By Year 3, a competitor starting from scratch would need 3+ years just to reach where you are today.</div>'
++'<div style="font-size:9px;color:'+T+';margin-top:3px">The database IS the moat. And it builds itself.</div></div>';
+return h;
+};
+
+// SLIDE 8 — Close
+slides[8]=function(){
+return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center">'
++'<div style="font-size:9px;letter-spacing:5px;color:'+Y+';font-weight:700;text-transform:uppercase;margin-bottom:20px">The Bottom Line</div>'
++'<div style="font-size:22px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:16px">This is not a model that needs<br>constant rebuilding.</div>'
++'<div style="width:60px;height:3px;background:linear-gradient(90deg,'+T+','+R+');border-radius:2px;margin:0 auto 16px"></div>'
++'<div style="font-size:11px;color:'+G+';max-width:440px;line-height:1.7;margin-bottom:20px">It is a system that improves itself with every race observed. The physics get more precise. The counterfactuals get more accurate. The features get more reliable. The database gets richer. The moat gets deeper.</div>'
+
++'<div style="display:flex;gap:14px;margin-bottom:22px">'
++'<div style="background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.2);border-radius:8px;padding:12px 16px;text-align:center"><div style="font-size:14px;font-weight:800;color:'+R+'">Traditional</div><div style="font-size:9px;color:'+G+';margin-top:4px">Decay forces constant<br>rebuilding and feature<br>hunting to stay alive</div></div>'
++'<div style="background:rgba(78,205,196,0.08);border:1px solid rgba(78,205,196,0.2);border-radius:8px;padding:12px 16px;text-align:center"><div style="font-size:14px;font-weight:800;color:'+T+'">Counterfactual</div><div style="font-size:9px;color:'+G+';margin-top:4px">Compounds automatically.<br>More data = better physics<br>= better edge. Every day.</div></div>'
++'</div>'
+
++'<div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:4px">Every race makes this system smarter.</div>'
++'<div style="font-size:13px;font-weight:700;color:'+T+'">That is why it compounds instead of decaying.</div>'
++'<div style="position:absolute;bottom:12px;font-size:9px;color:#4a4a6a">CONFIDENTIAL</div></div>';
+};
+
+function render(){
+var app=document.getElementById("app");
+app.innerHTML="";
+app.style.width="100%";
+app.style.maxWidth="720px";
+app.style.margin="20px auto";
+var sl=document.createElement("div");
+sl.style.cssText="border-radius:14px;min-height:480px;box-shadow:0 16px 50px rgba(0,0,0,0.5);padding:24px 32px;background:"+bgs[cur]+";position:relative";
+sl.innerHTML=slides[cur]();
+app.appendChild(sl);
+var nav=document.createElement("div");
+nav.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-top:14px";
+var pb=document.createElement("button");
+pb.innerHTML="&#8592; Back";
+pb.disabled=cur===0;
+pb.style.cssText="padding:7px 18px;border-radius:7px;border:1px solid #333;background:"+(cur===0?"#111":"#1a1a3e")+";color:"+(cur===0?"#444":"#fff")+";cursor:"+(cur===0?"default":"pointer")+";font-size:11px;font-weight:600;font-family:system-ui,sans-serif";
+pb.onclick=function(){if(cur>0){cur--;render();}};
+var nb=document.createElement("button");
+nb.innerHTML="Next &#8594;";
+var last=cur===slides.length-1;
+nb.disabled=last;
+nb.style.cssText="padding:7px 18px;border-radius:7px;border:1px solid #333;background:"+(last?"#111":"#1a1a3e")+";color:"+(last?"#444":"#fff")+";cursor:"+(last?"default":"pointer")+";font-size:11px;font-weight:600;font-family:system-ui,sans-serif";
+nb.onclick=function(){if(cur<slides.length-1){cur++;render();}};
+var dots=document.createElement("div");
+dots.style.cssText="display:flex;gap:5px";
+for(var i=0;i<slides.length;i++){
+var d=document.createElement("div");
+d.style.cssText="height:6px;border-radius:3px;cursor:pointer;transition:all 0.2s;width:"+(i===cur?"18px":"6px")+";background:"+(i===cur?T:"#333");
+d.onclick=(function(x){return function(){cur=x;render();};})(i);
+dots.appendChild(d);
+}
+nav.appendChild(pb);
+nav.appendChild(dots);
+nav.appendChild(nb);
+app.appendChild(nav);
+}
+render();
+</script>
+</body>
+</html>

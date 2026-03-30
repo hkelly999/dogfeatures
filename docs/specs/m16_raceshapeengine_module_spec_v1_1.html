@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkynetDogs Module M16 — RaceShapeEngine</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181b23;
+    --surface2: #1e2230;
+    --border: #2a2e3b;
+    --border-bright: #3d4356;
+    --text: #e0e4ee;
+    --text-dim: #8891a5;
+    --accent-blue: #4a9eff;
+    --accent-cyan: #22d3ee;
+    --accent-green: #34d399;
+    --accent-amber: #fbbf24;
+    --accent-rose: #fb7185;
+    --accent-violet: #a78bfa;
+    --accent-orange: #fb923c;
+    --accent-red: #ef4444;
+    --accent-lime: #a3e635;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    line-height: 1.5; padding: 32px; min-height: 100vh;
+  }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 16px; }
+  h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .subtitle { color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
+  .page-tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 2px solid var(--border); }
+  .page-tab {
+    padding: 10px 22px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0;
+    background: transparent; color: var(--text-dim); position: relative; bottom: -2px;
+  }
+  .page-tab:hover { color: var(--text); background: var(--surface); }
+  .page-tab.active {
+    color: var(--accent-blue); background: var(--surface);
+    border-color: var(--border); border-bottom: 2px solid var(--surface);
+  }
+  .page-content { display: none; }
+  .page-content.active { display: block; }
+  .stats-bar { display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 16px; min-width: 120px;
+  }
+  .stat-value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-top: 2px; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 24px; margin-bottom: 20px;
+  }
+  .panel-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .badge {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    padding: 3px 10px; border-radius: 4px;
+  }
+  .badge-module { background: rgba(74,158,255,0.15); color: var(--accent-blue); }
+  .badge-context { background: rgba(167,139,250,0.15); color: var(--accent-violet); }
+  .badge-script { background: rgba(251,191,36,0.15); color: var(--accent-amber); }
+  .badge-maths { background: rgba(163,230,53,0.15); color: var(--accent-lime); }
+  .badge-pipeline { background: rgba(34,211,238,0.15); color: var(--accent-cyan); }
+  .panel-desc { color: var(--text-dim); font-size: 13px; margin-bottom: 14px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+  }
+  .card p, .panel p, li { font-size: 13px; color: var(--text-dim); }
+  .card strong, .panel strong, td strong { color: var(--text); }
+  .kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .kv th {
+    text-align: left; padding: 8px 12px; color: var(--text-dim); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid var(--border);
+  }
+  .kv td { padding: 8px 12px; border-bottom: 1px solid rgba(42,46,59,0.7); vertical-align: top; }
+  code, pre {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+  code {
+    background: rgba(74,158,255,0.10); color: var(--accent-blue); padding: 1px 5px; border-radius: 3px;
+    font-size: 12px;
+  }
+  pre {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; overflow: auto; font-size: 12px; color: var(--text);
+  }
+  .callout {
+    border-radius: 10px; padding: 14px 16px; font-size: 13px; margin-top: 12px;
+    border: 1px solid;
+  }
+  .callout.info { background: rgba(74,158,255,0.08); border-color: rgba(74,158,255,0.22); color: var(--text); }
+  .callout.good { background: rgba(52,211,153,0.08); border-color: rgba(52,211,153,0.22); color: var(--text); }
+  .callout.warn { background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.22); color: var(--text); }
+  ul { padding-left: 18px; }
+  .feature-chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .feature-chip {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 12px; color: var(--text);
+  }
+  .step {
+    display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px;
+  }
+  .step-num {
+    min-width: 28px; height: 28px; border-radius: 50%; background: rgba(74,158,255,0.15);
+    color: var(--accent-blue); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;
+    border: 1px solid rgba(74,158,255,0.25);
+  }
+  .mono-note { color: var(--text-dim); font-size: 12px; }
+  @media (max-width: 920px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>SkynetDogs Module M16 — RaceShapeEngine</h1>
+<p class="subtitle">Implementation-ready module specification · v1.1-consistent extension · HTML style aligned to SkynetDogs production docs</p>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-value" style="color:var(--accent-blue)">M16</div><div class="stat-label">Module ID</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-violet)">Context</div><div class="stat-label">Primary Domain</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-amber)">10</div><div class="stat-label">Proposed Features</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-green)">T1 Context</div><div class="stat-label">Primary Destination</div></div>
+  <div class="stat"><div class="stat-value" style="color:var(--accent-lime)">Phase 1</div><div class="stat-label">Priority</div></div>
+</div>
+
+<div class="page-tabs">
+  <div class="page-tab active" onclick="showTab(event,'overview')">Overview</div>
+  <div class="page-tab" onclick="showTab(event,'maths')">Maths</div>
+  <div class="page-tab" onclick="showTab(event,'scripts')">Scripts</div>
+  <div class="page-tab" onclick="showTab(event,'pipeline')">Pipeline</div>
+</div>
+
+<div id="tab-overview" class="page-content active">
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-module">Module</span><h2>Purpose</h2></div>
+    <p class="panel-desc">M16 RaceShapeEngine adds explicit <strong>joint early-race interaction modelling</strong> on top of the existing v1.1 stack. It does not alter the architecture. It uses current v1.1 features to estimate who is likely to lead, who is likely to get crowded, how clear or chaotic the early shape is, and which runners are advantaged or vulnerable before the first turn.</p>
+    <div class="callout info">Why this matters: v1.1 already captures speed, physics, box structure, and generic race microdynamics, but it still treats race interaction mostly as summary context. M16 turns that into dog-specific probabilistic race-shape features.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><span class="badge badge-context">Placement</span><h2>Where M16 belongs</h2></div>
+      <table class="kv">
+        <thead><tr><th>Area</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Primary specialist</strong></td><td>Context specialist</td></tr>
+          <tr><td><strong>Secondary exposure</strong></td><td>Optional race-level summaries may later be exposed to T3</td></tr>
+          <tr><td><strong>Dependencies</strong></td><td>M1, M8, M13, M14, M15, routing/race grouping</td></tr>
+          <tr><td><strong>Normalization</strong></td><td>Mixed: race-level outputs raw, runner-relative outputs race-relative where appropriate</td></tr>
+          <tr><td><strong>Architecture effect</strong></td><td>No new layers, no T2 metas, no architecture change</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="badge badge-context">Feature Set</span><h2>Proposed M16 features</h2></div>
+      <div class="feature-chip-wrap">
+        <div class="feature-chip">LeadProbability</div>
+        <div class="feature-chip">Top2EarlyProbability</div>
+        <div class="feature-chip">FirstTurnInsidePositionProb</div>
+        <div class="feature-chip">FirstTurnCrowdingProb</div>
+        <div class="feature-chip">CollisionRiskProb</div>
+        <div class="feature-chip">ClearRunProbability</div>
+        <div class="feature-chip">ExpectedSettlingRank</div>
+        <div class="feature-chip">ExpectedPathWidth</div>
+        <div class="feature-chip">RaceShapeEntropy</div>
+        <div class="feature-chip">LeaderVulnerability</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-context">Data Sources</span><h2>Inputs</h2></div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Existing v1.1 modules</h3>
+        <ul>
+          <li><strong>M1 EarlySpeed</strong> for early pace ability</li>
+          <li><strong>M8 RaceMicrodynamics</strong> for pace pressure and crowding proxies</li>
+          <li><strong>M13 TrackPhysics</strong> for run-up and turn geometry</li>
+          <li><strong>M14 BoxDynamics</strong> for clearance and squeeze risk</li>
+          <li><strong>M15 PhysicsInteractions</strong> for <code>EarlyControlIndex</code> and realized speed context</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Race-level required fields</h3>
+        <ul>
+          <li>race_id</li>
+          <li>runner_id / dog_id</li>
+          <li>box</li>
+          <li>field size</li>
+          <li>track code</li>
+          <li>distance</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Future optional upgrades</h3>
+        <ul>
+          <li>Actual first-turn order if captured later</li>
+          <li>Richer in-running path annotations</li>
+          <li>Steward interference notes</li>
+          <li>Weather interaction layer later</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-maths" class="page-content">
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-maths">Maths</span><h2>Core Construction Logic</h2></div>
+    <p class="panel-desc">M16 should be deterministic and explainable in version one. Start with transparent formulas built from current v1.1 inputs, then calibrate later if needed.</p>
+
+    <h3>1. Early beat score</h3>
+<pre>ES_i = w1 * z(EarlySpeedEMA3_i)
+     + w2 * z(EarlySpeedLengths_i)
+     + w3 * z(EarlyControlIndex_i)
+     + w4 * z(BoxClearanceProbability_i)
+     - w5 * z(EarlySpeedPressurePenalty_i)
+</pre>
+    <p class="mono-note">Recommended starting weights: w1=0.30, w2=0.20, w3=0.25, w4=0.15, w5=0.10</p>
+
+    <h3>2. Pairwise early-beat probability</h3>
+<pre>P(i beats j early) = sigmoid( a * (ES_i - ES_j)
+                             + b * (BoxRunupAlignment_i - BoxRunupAlignment_j)
+                             + c * (EarlySpeedCrowdingAdjustment_i - EarlySpeedCrowdingAdjustment_j) )</pre>
+
+    <h3>3. Lead probability</h3>
+<pre>LeadProbability_i ≈ ∏_{j ≠ i} P(i beats j early)</pre>
+    <p class="mono-note">Then renormalize across runners within race so probabilities sum to 1.</p>
+
+    <h3>4. Top-2 early probability</h3>
+<pre>Top2EarlyProbability_i = probability runner i finishes in first two of the simulated early ordering</pre>
+    <p class="mono-note">For v1, estimate through Monte Carlo shuffles of pairwise beat matrix.</p>
+
+    <h3>5. First-turn crowding probability</h3>
+<pre>FirstTurnCrowdingProb_i = sigmoid(
+    c1 * PacePressure
+  + c2 * (1 - CrowdingIndex)
+  + c3 * InsideSqueezeRisk_i
+  + c4 * OutsideSweepRisk_i
+  + c5 * short_runup_flag
+  + c6 * sharp_turn_flag
+)</pre>
+
+    <h3>6. Collision risk probability</h3>
+<pre>CollisionRiskProb_i = sigmoid(
+    d1 * FirstTurnCrowdingProb_i
+  + d2 * VulnerabilityIndex_i
+  + d3 * local_rank_density_i
+)</pre>
+
+    <h3>7. Clear run probability</h3>
+<pre>ClearRunProbability_i = 1 - max(FirstTurnCrowdingProb_i, CollisionRiskProb_i)</pre>
+
+    <h3>8. Expected settling rank</h3>
+<pre>ExpectedSettlingRank_i = Σ_r r * P(rank_i = r after early-shape simulation)</pre>
+
+    <h3>9. Race shape entropy</h3>
+<pre>RaceShapeEntropy = - Σ_k p_k log(p_k)</pre>
+    <p class="mono-note">Use normalized early-position probabilities. Higher entropy = less predictable shape.</p>
+
+    <h3>10. Leader vulnerability</h3>
+<pre>LeaderVulnerability_i = LeadProbability_i
+                      * FirstTurnCrowdingProb_i
+                      * (1 - ChaosAdjustedSupport_i)</pre>
+    <p class="mono-note">Where <code>ChaosAdjustedSupport</code> can be approximated in v1 from <code>EarlyControlIndex</code> and <code>EarlySpeedCrowdingAdjustment</code>.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-maths">Maths</span><h2>Normalization Rules</h2></div>
+    <table class="kv">
+      <thead><tr><th>Feature</th><th>Recommended normalization</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td><strong>LeadProbability</strong></td><td>raw</td><td>Already a probability in [0,1]</td></tr>
+        <tr><td><strong>Top2EarlyProbability</strong></td><td>raw</td><td>Already a probability in [0,1]</td></tr>
+        <tr><td><strong>FirstTurnInsidePositionProb</strong></td><td>raw</td><td>Direct event probability</td></tr>
+        <tr><td><strong>FirstTurnCrowdingProb</strong></td><td>raw</td><td>Direct event probability</td></tr>
+        <tr><td><strong>CollisionRiskProb</strong></td><td>raw</td><td>Direct event probability</td></tr>
+        <tr><td><strong>ClearRunProbability</strong></td><td>raw</td><td>Direct event probability</td></tr>
+        <tr><td><strong>ExpectedSettlingRank</strong></td><td>raw or race-relative percentile</td><td>Can preserve absolute expected rank or convert to [0,1]</td></tr>
+        <tr><td><strong>ExpectedPathWidth</strong></td><td>raw</td><td>Path concept is meaningful as absolute structural estimate</td></tr>
+        <tr><td><strong>RaceShapeEntropy</strong></td><td>raw</td><td>Race-level same for all runners</td></tr>
+        <tr><td><strong>LeaderVulnerability</strong></td><td>raw</td><td>Composite event-risk score already bounded</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="tab-scripts" class="page-content">
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-script">Scripts</span><h2>Implementation Plan</h2></div>
+    <div class="step"><div class="step-num">1</div><div><strong>Read feature sources</strong><p>Load canonical runner table joined to v1.1 feature outputs for M1, M8, M13, M14, and M15.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div><strong>Build race-local matrix</strong><p>For each race, construct runner-by-runner early beat matrix using pairwise early-beat probabilities.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div><strong>Simulate early orderings</strong><p>Run deterministic seeded Monte Carlo or repeated pairwise ordering approximation to estimate lead/top-2/settling metrics.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div><strong>Add crowding and collision layer</strong><p>Use existing crowding and box-risk proxies to estimate interference likelihood.</p></div></div>
+    <div class="step"><div class="step-num">5</div><div><strong>Write one-row-per-runner parquet</strong><p>Persist M16 outputs keyed by race_id and runner_id.</p></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-script">Python</span><h2>Suggested Python script skeleton</h2></div>
+<pre>#!/usr/bin/env python3
+import numpy as np
+import pandas as pd
+from pathlib import Path
+
+
+def sigmoid(x):
+    return 1.0 / (1.0 + np.exp(-x))
+
+
+def zscore(s: pd.Series) -> pd.Series:
+    sd = s.std(ddof=0)
+    if sd == 0 or pd.isna(sd):
+        return pd.Series(np.zeros(len(s)), index=s.index)
+    return (s - s.mean()) / sd
+
+
+def build_early_score(race: pd.DataFrame) -> pd.Series:
+    es = (
+        0.30 * zscore(race['EarlySpeedEMA3'])
+      + 0.20 * zscore(race['EarlySpeedLengths'])
+      + 0.25 * zscore(race['EarlyControlIndex'])
+      + 0.15 * zscore(race['BoxClearanceProbability'])
+      - 0.10 * zscore(race['EarlySpeedPressurePenalty'])
+    )
+    return es
+
+
+def pairwise_matrix(race: pd.DataFrame, es: pd.Series) -> np.ndarray:
+    n = len(race)
+    P = np.zeros((n, n), dtype=float)
+    align = race['BoxRunupAlignment'].to_numpy()
+    crowd = race['EarlySpeedCrowdingAdjustment'].to_numpy()
+    esv = es.to_numpy()
+    for i in range(n):
+        for j in range(n):
+            if i == j:
+                continue
+            x = 1.25 * (esv[i] - esv[j]) + 0.35 * (align[i] - align[j]) + 0.25 * (crowd[i] - crowd[j])
+            P[i, j] = sigmoid(x)
+    return P
+
+
+def simulate_rankings(P: np.ndarray, draws: int = 2000, seed: int = 42):
+    rng = np.random.default_rng(seed)
+    n = P.shape[0]
+    lead = np.zeros(n)
+    top2 = np.zeros(n)
+    rank_sum = np.zeros(n)
+    for _ in range(draws):
+        scores = np.zeros(n)
+        U = rng.random((n, n))
+        for i in range(n):
+            for j in range(i + 1, n):
+                if U[i, j] < P[i, j]:
+                    scores[i] += 1
+                else:
+                    scores[j] += 1
+        order = np.argsort(-scores)
+        lead[order[0]] += 1
+        top2[order[:2]] += 1
+        ranks = np.empty(n, dtype=int)
+        ranks[order] = np.arange(1, n + 1)
+        rank_sum += ranks
+    return lead / draws, top2 / draws, rank_sum / draws
+
+
+def build_module(df: pd.DataFrame) -> pd.DataFrame:
+    out = []
+    for race_id, race in df.groupby('race_id', sort=False):
+        race = race.copy().reset_index(drop=True)
+        es = build_early_score(race)
+        P = pairwise_matrix(race, es)
+        lead_prob, top2_prob, exp_rank = simulate_rankings(P)
+
+        short_runup = (race['RunToFirstTurn'].iloc[0] <= 90)
+        sharp_turn = (race['TurnSeverity'].iloc[0] > race['TurnSeverity'].median()) if len(race) > 0 else False
+        crowd_prob = sigmoid(
+            0.55 * race['PacePressure']
+          + 0.35 * (1 - race['CrowdingIndex'])
+          + 0.35 * race['InsideSqueezeRisk']
+          + 0.35 * race['OutsideSweepRisk']
+          + 0.20 * float(short_runup)
+          + 0.20 * float(sharp_turn)
+        )
+        collision = sigmoid(0.60 * crowd_prob + 0.35 * race['VulnerabilityIndex'])
+        clear_run = 1 - np.maximum(crowd_prob, collision)
+        entropy = -np.sum(np.clip(lead_prob, 1e-12, 1) * np.log(np.clip(lead_prob, 1e-12, 1)))
+        leader_vuln = lead_prob * crowd_prob * (1 - sigmoid(race['EarlyControlIndex']))
+
+        race['LeadProbability'] = lead_prob
+        race['Top2EarlyProbability'] = top2_prob
+        race['FirstTurnInsidePositionProb'] = np.where(race['box'].between(1, 2), top2_prob, 0.5 * top2_prob)
+        race['FirstTurnCrowdingProb'] = crowd_prob
+        race['CollisionRiskProb'] = collision
+        race['ClearRunProbability'] = clear_run
+        race['ExpectedSettlingRank'] = exp_rank
+        race['ExpectedPathWidth'] = np.where(race['box'].between(1, 2), 1, np.where(race['box'].between(3, 6), 2, 3))
+        race['RaceShapeEntropy'] = entropy
+        race['LeaderVulnerability'] = leader_vuln
+        out.append(race[['race_id','runner_id','LeadProbability','Top2EarlyProbability',
+                         'FirstTurnInsidePositionProb','FirstTurnCrowdingProb','CollisionRiskProb',
+                         'ClearRunProbability','ExpectedSettlingRank','ExpectedPathWidth',
+                         'RaceShapeEntropy','LeaderVulnerability']])
+    return pd.concat(out, ignore_index=True)
+</pre>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-script">C#</span><h2>Suggested C# integration points</h2></div>
+<pre>// 1. Add M16 feature names to AllFeatureNames / feature registry
+// 2. Ensure build order runs AFTER M15
+// 3. Implement deterministic race-group feature builder
+// 4. Persist M16 outputs into canonical feature store
+
+public static class RaceShapeEngine
+{
+    public static void ComputeRaceShapeFeatures(List&lt;RunnerRow&gt; race)
+    {
+        // Build early score from existing v1.1 fields
+        // Build pairwise matrix
+        // Simulate / approximate early ordering
+        // Write M16 features back to each RunnerRow
+    }
+}
+</pre>
+    <div class="callout warn">Keep the first production version deterministic and transparent. Avoid hidden learned parameters inside the feature builder.</div>
+  </div>
+</div>
+
+<div id="tab-pipeline" class="page-content">
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-pipeline">Pipeline</span><h2>Build order and pipeline placement</h2></div>
+<pre>Heath Ratings
+→ M1 EarlySpeed
+→ M2 LateSpeed
+→ M3 OverallSpeed
+→ M10(mu)
+→ M13 TrackPhysics
+→ M14 BoxDynamics
+→ M4 BehaviourProfiles
+→ M5 ScaledSeverity
+→ M6 SwitchIntent
+→ M7 TrajectoryRegime
+→ M8 RaceMicrodynamics
+→ M9 Overvaluation
+→ M10(sigma)
+→ M15 PhysicsInteractions
+→ M16 RaceShapeEngine   &lt;-- add here
+→ Routing
+→ Rank feature generation
+→ T3 final
+</pre>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><span class="badge badge-pipeline">Validation</span><h2>Validation checklist</h2></div>
+      <ul>
+        <li>LeadProbability should rank actual early leaders near the top.</li>
+        <li>High RaceShapeEntropy races should show lower concentration in favorites.</li>
+        <li>High FirstTurnCrowdingProb should align with short run-up / sharp-turn / stacked pace races.</li>
+        <li>LeaderVulnerability should help identify false leaders in high-pressure shapes.</li>
+        <li>M16 uplift should first be tested in the Context specialist only.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="badge badge-pipeline">Training plan</span><h2>Recommended rollout</h2></div>
+      <ul>
+        <li>Train v1.1 baseline + M16 only into Context specialist.</li>
+        <li>Compare isolated uplift in specialist AUC/logloss.</li>
+        <li>Check SHAP importance and stability across tracks / field sizes.</li>
+        <li>Only expose race-level M16 summaries to T3 after isolated evidence of value.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="badge badge-pipeline">Decision</span><h2>Final recommendation</h2></div>
+    <p class="panel-desc">M16 RaceShapeEngine should be the first implementation-ready next module because it captures the biggest structural gap still left in v1.1: <strong>joint early-race interaction</strong>. It fits naturally into the current architecture, uses existing v1.1 inputs, and should improve the Context specialist in the exact race types where real-world pricing mistakes are most common: high-pressure, tight, shape-uncertain fields.</p>
+    <div class="callout good">Production principle: keep architecture fixed, keep docs visually consistent, and add lift through better structural features.</div>
+  </div>
+</div>
+
+<script>
+function showTab(evt, name) {
+  document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  evt.currentTarget.classList.add('active');
+}
+</script>
+
+</body>
+</html>

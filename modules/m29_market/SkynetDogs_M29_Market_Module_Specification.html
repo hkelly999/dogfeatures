@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SkynetDogs - M29 Market Module Specification</title>
+<style>
+:root{
+  --bg:#0b1020;
+  --panel:#121a2b;
+  --panel2:#0f1726;
+  --line:#26314a;
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+  --gold:#f0c040;
+  --green:#86efac;
+  --blue:#93c5fd;
+  --amber:#fbbf24;
+  --purple:#c084fc;
+  --red:#fca5a5;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;padding:24px;
+  font-family:Arial,Helvetica,sans-serif;
+  background:linear-gradient(180deg,#0a0f1c,#0b1020 20%,#0b1020);
+  color:var(--text);
+  line-height:1.45;
+}
+.container{max-width:1400px;margin:0 auto}
+h1,h2,h3,h4{margin:0 0 10px 0;color:#fff}
+h1{font-size:34px}
+h2{font-size:24px;margin-top:8px}
+h3{font-size:18px;color:var(--gold)}
+h4{font-size:15px;color:#fff}
+p{margin:8px 0 12px}
+small,.muted{color:var(--muted)}
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:18px 18px 16px;
+  margin:0 0 18px 0;
+  box-shadow:0 10px 24px rgba(0,0,0,.18);
+}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.col-12{grid-column:span 12}
+.col-8{grid-column:span 8}
+.col-6{grid-column:span 6}
+.col-4{grid-column:span 4}
+.col-3{grid-column:span 3}
+@media (max-width:1000px){
+  .col-8,.col-6,.col-4,.col-3{grid-column:span 12}
+}
+.tag{
+  display:inline-block;
+  padding:4px 9px;
+  margin:0 6px 6px 0;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:bold;
+  letter-spacing:.03em;
+}
+.high{background:#153c28;color:var(--green)}
+.med{background:#173455;color:var(--blue)}
+.exp{background:#3d2907;color:var(--amber)}
+.new{background:#2f1d4f;color:var(--purple)}
+.req{background:#4c1d1d;color:var(--red)}
+.good{color:var(--green)}
+.accent{color:var(--gold)}
+ul{margin:8px 0 12px 18px}
+li{margin:4px 0}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin:10px 0 6px;
+  font-size:13px;
+}
+th,td{
+  border-bottom:1px solid var(--line);
+  padding:9px 10px;
+  text-align:left;
+  vertical-align:top;
+}
+th{
+  background:var(--panel2);
+  color:var(--muted);
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+pre{
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:14px;
+  overflow-x:auto;
+  color:#d1fae5;
+  white-space:pre-wrap;
+  font-size:12px;
+}
+.note,.idea,.warn{
+  border-radius:12px;
+  padding:12px 13px;
+  margin-top:10px;
+}
+.note{background:#152235;border:1px solid #24486d}
+.idea{background:#1f230f;border:1px solid #5c6420}
+.warn{background:#311313;border:1px solid #6a2a2a}
+.kpi{
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:14px;
+  height:100%;
+}
+.kpi .v{
+  font-size:20px;
+  font-weight:bold;
+  color:#fff;
+}
+hr.sep{
+  border:none;border-top:1px solid var(--line);margin:16px 0;
+}
+.code-title{
+  color:var(--gold);
+  font-size:13px;
+  font-weight:bold;
+  margin:10px 0 6px;
+}
+.toc a{color:var(--blue);text-decoration:none}
+.toc a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+  <h1>SkynetDogs — M29 Market Module Specification</h1>
+  <p><strong>Version:</strong> M29 v2 Extended Architecture</p>
+  <p><strong>Purpose:</strong> define the production-grade market intelligence stack for SkynetDogs so the system can interpret bookmaker and exchange pricing, estimate expected Betfair closing price, measure disagreement between internal model price and market price, and make smarter decisions about when to press, reduce, or avoid late overlays.</p>
+  <p class="muted">This specification upgrades the original market module from a basic price-movement layer into a multi-layer market intelligence architecture with strict timestamp discipline, reliability scoring, leakage controls, and long-run feedback loops.</p>
+  <div>
+    <span class="tag high">HIGH PRIORITY</span>
+    <span class="tag med">MEDIUM PRIORITY</span>
+    <span class="tag exp">EXPERIMENTAL</span>
+    <span class="tag new">NEW ARCHITECTURE</span>
+    <span class="tag req">LEAKAGE-SENSITIVE</span>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card col-8">
+    <h2>Executive Objective</h2>
+    <p>The Market Module must do <strong>four different jobs</strong>, not one:</p>
+    <ul>
+      <li><strong>Read the current market</strong> — opening, mid, late, close, exchange and bookmaker states.</li>
+      <li><strong>Interpret market quality</strong> — whether the market is informative, noisy, thin, defensive, distorted, or incomplete.</li>
+      <li><strong>Estimate expected Betfair close</strong> — create a modelled fair approximation of the likely Betfair late/closing probability before the race jumps.</li>
+      <li><strong>Assess model-vs-market disagreement</strong> — learn when SkynetDogs is ahead of the market and when the market knows more late.</li>
+    </ul>
+    <div class="idea"><strong>Strategic goal:</strong> the system should eventually know the difference between:
+      <ul>
+        <li>a genuine overlay where the market is wrong and we should keep betting up</li>
+        <li>a fake overlay where our model is stale and the late market has information we do not yet fully observe</li>
+        <li>a mixed case where edge is real but stake size should be reduced because market quality is unusually high against us</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card col-4">
+    <h2>Core Deliverables</h2>
+    <div class="kpi"><div class="v">1</div><div>Expected Betfair Closing Price model</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">2</div><div>Late overlay trust / avoid decision layer</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">3</div><div>Market quality and reliability score</div></div>
+    <div style="height:10px"></div>
+    <div class="kpi"><div class="v">4</div><div>Model-vs-market disagreement analytics</div></div>
+  </div>
+</div>
+
+<div class="card toc">
+  <h2>Contents</h2>
+  <table>
+    <tr><td><a href="#principles">1. Design principles</a></td><td><a href="#architecture">2. Module architecture</a></td></tr>
+    <tr><td><a href="#featuremap">3. Submodule feature map</a></td><td><a href="#pipeline">4. Data pipeline stages</a></td></tr>
+    <tr><td><a href="#ebcp">5. Expected Betfair Closing Price model</a></td><td><a href="#disagreement">6. Model-vs-market disagreement framework</a></td></tr>
+    <tr><td><a href="#betlogic">7. Late overlay decision logic</a></td><td><a href="#contracts">8. Data contracts / storage tables</a></td></tr>
+    <tr><td><a href="#leakage">9. Leakage controls</a></td><td><a href="#validation">10. Validation / diagnostics</a></td></tr>
+    <tr><td><a href="#build">11. Recommended build order</a></td><td><a href="#routing">12. Routing into consumers</a></td></tr>
+  </table>
+</div>
+
+<div class="card" id="principles">
+  <h2>1. Design Principles</h2>
+  <table>
+    <tr><th>Principle</th><th>Meaning</th><th>Implication</th></tr>
+    <tr><td>Timestamp truth</td><td>Every market feature must be valid at the decision timestamp.</td><td>No feature may use prices, results, or states from the future relative to the bet time.</td></tr>
+    <tr><td>Separate observation from interpretation</td><td>Raw price states and higher-level market judgement should be built separately.</td><td>Keep snapshot tables separate from reliability, bias, and divergence layers.</td></tr>
+    <tr><td>Market quality matters</td><td>Not all markets are equally informative.</td><td>Use reliability scores, liquidity gates, and confidence adjustment.</td></tr>
+    <tr><td>Exchange close is a target, not a religion</td><td>Betfair close is important but not always perfectly efficient.</td><td>Build an expected-BSP model, but still allow our model to disagree profitably.</td></tr>
+    <tr><td>Feedback loops need strict out-of-sample history</td><td>Divergence memory can leak badly if built on in-sample predictions.</td><td>All model-vs-market memory must use frozen historical prediction logs only.</td></tr>
+    <tr><td>Context changes interpretation</td><td>A steam move means different things in different races and meetings.</td><td>Condition market features on grade, card position, MBL, and liquidity.</td></tr>
+  </table>
+</div>
+
+<div class="card" id="architecture">
+  <h2>2. Upgraded M29 Architecture</h2>
+  <p>The module is now split into ten sublayers. This gives Heath a cleaner engineering target and prevents the market pipeline becoming a collection of ad hoc joins.</p>
+  <table>
+    <tr><th>Submodule</th><th>Name</th><th>Role</th><th>Priority</th></tr>
+    <tr><td>M29A</td><td>PriceFluctuationCore</td><td>Canonical market snapshots, phased probabilities, raw movement states</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29B</td><td>BookmakerDisagreementIntelligence</td><td>Cross-book dispersion, sharp-vs-soft views, price discovery completion</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29C</td><td>OverroundShapeIntelligence</td><td>Margin allocation and defensive price shaping by books</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29D</td><td>BetfairMicrostructureIntelligence</td><td>Volume, acceleration, lay pressure, exchange depth quality</td><td><span class="tag high">HIGH</span></td></tr>
+    <tr><td>M29E</td><td>MarketMemoryAndEntityBias</td><td>Trainer/bookmaker bias, kennel lag, state and entity pricing memory</td><td><span class="tag med">MEDIUM</span></td></tr>
+    <tr><td>M29F</td><td>ScheduleGradeMBLContext</td><td>Card position, grade, prizemoney, MBL timing and race quality context</td><td><span class="tag med">MEDIUM</span></td></tr>
+    <tr><td>M29G</td><td>ModelMarketDivergenceTracking</td><td>History of what happens when our model disagrees with market</td><td><span class="tag high req">HIGH</span></td></tr>
+    <tr><td>M29H</td><td>ScratchingMarketImpact</td><td>Repricing after scratchings and event shocks</td><td><span class="tag exp">EXPERIMENTAL</span></td></tr>
+    <tr><td>M29I</td><td>CrossCardBehaviouralMomentum</td><td>Same-card punter behaviour and race-to-race market psychology</td><td><span class="tag exp">EXPERIMENTAL</span></td></tr>
+    <tr><td>M29J</td><td>MarketQualityAndReliability</td><td>Global reliability wrapper and feature gating layer</td><td><span class="tag high">HIGH</span></td></tr>
+  </table>
+</div>
+
+<div class="card" id="featuremap">
+  <h2>3. Submodule Feature Map</h2>
+
+  <h3>M29A — PriceFluctuationCore</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Notes</th></tr>
+    <tr><td>open_prob / mid_prob / late_prob / close_prob</td><td>Canonical implied probability at each phase</td><td>Base price state layer</td></tr>
+    <tr><td>phase_to_jump_minutes</td><td>Minutes from snapshot to jump</td><td>Decision-time alignment</td></tr>
+    <tr><td>consensus_prob</td><td>Cross-book consensus implied probability</td><td>Can be simple mean or weighted mean</td></tr>
+    <tr><td>prob_move_open_to_late</td><td>Late probability minus open probability</td><td>Basic steam / drift feature</td></tr>
+    <tr><td>price_rank_in_race</td><td>Rank by implied probability within race</td><td>Use per phase</td></tr>
+  </table>
+
+  <h3>M29B — BookmakerDisagreementIntelligence</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>cross_book_std_phase</td><td>Std dev of implied probabilities across books at same phase</td><td>High dispersion = disagreement / information asymmetry</td></tr>
+    <tr><td>cross_book_range_phase</td><td>Max minus min implied probability</td><td>Robust simple dispersion measure</td></tr>
+    <tr><td>cross_book_iqr_phase</td><td>IQR of book probabilities</td><td>Less sensitive to outliers than range</td></tr>
+    <tr><td>outlier_book_flag</td><td>Book most detached from consensus</td><td>Can identify slow or unusually opinionated book</td></tr>
+    <tr><td>sharp_book_prob</td><td>Probability from historically sharpest bookmaker</td><td>Proxy for informed corporate price</td></tr>
+    <tr><td>soft_book_prob</td><td>Probability from historically softest bookmaker</td><td>Value/lag window indicator</td></tr>
+    <tr><td>consensus_vs_sharp_delta</td><td>Consensus minus sharp-book probability</td><td>Lagging consensus vs sharp opinion</td></tr>
+    <tr><td>dispersion_trend</td><td>Widening or narrowing disagreement into jump</td><td>Narrowing = discovery completion</td></tr>
+    <tr><td>dispersion_collapse_flag</td><td>Binary for sharp late convergence</td><td>Often indicates market agreement crystallising</td></tr>
+  </table>
+
+  <h3>M29C — OverroundShapeIntelligence</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>overround_total</td><td>Sum implied probs minus 1.0</td><td>Base margin measure</td></tr>
+    <tr><td>overround_concentration_fav</td><td>Share of total margin loaded onto favourite</td><td>Book protecting against fav</td></tr>
+    <tr><td>overround_concentration_top2</td><td>Share of margin on top two in market</td><td>Concentrated defensive shaping</td></tr>
+    <tr><td>overround_midfield_load</td><td>Share of margin on ranks 3-5</td><td>Midfield compression behaviour</td></tr>
+    <tr><td>overround_tail_load</td><td>Share of margin on ranks 6-8</td><td>Books punishing roughies / tail</td></tr>
+    <tr><td>margin_vs_benchmark</td><td>Book margin relative to similar race benchmark</td><td>Competitive or defensive pricing</td></tr>
+    <tr><td>favourite_implied_prob_vs_consensus</td><td>Fav price on book vs consensus fav price</td><td>Book-specific favourite opinion</td></tr>
+    <tr><td>overround_change_phase3_to_phase5</td><td>Margin compression or expansion late</td><td>Risk-taking vs hedging</td></tr>
+    <tr><td>overround_skew_index</td><td>Weighted skew in margin placement across rank buckets</td><td>Shape of defensive pricing</td></tr>
+  </table>
+
+  <h3>M29D — BetfairMicrostructureIntelligence</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>runner_volume_share_late</td><td>Runner matched volume share in final window</td><td>True money concentration</td></tr>
+    <tr><td>volume_share_vs_implied_prob</td><td>Volume share minus implied probability share</td><td>Above-market attention</td></tr>
+    <tr><td>volume_acceleration</td><td>Final 5 min volume growth vs prior interval</td><td>Late sharp interest</td></tr>
+    <tr><td>lay_pressure_index</td><td>Lay-side volume or queue pressure vs back-side</td><td>Market fading runner</td></tr>
+    <tr><td>field_volume_entropy</td><td>Entropy of field volume distribution</td><td>Open vs concentrated exchange view</td></tr>
+    <tr><td>betfair_total_race_volume</td><td>Total matched pre-jump volume</td><td>Signal quality proxy</td></tr>
+    <tr><td>bsp_vs_last_traded_delta</td><td>BSP implied prob minus last traded implied prob</td><td>Closing reconciliation / hidden late view</td></tr>
+    <tr><td>betfair_signal_quality_flag</td><td>Threshold gate for usable exchange features</td><td>Suppress thin markets</td></tr>
+    <tr><td>betfair_signal_reliability_score</td><td>Continuous exchange reliability score</td><td>Downweight noisy exchange signal</td></tr>
+  </table>
+
+  <h3>M29E — MarketMemoryAndEntityBias</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>trainer_book_bias</td><td>Rolling avg of book implied prob minus BSP implied prob for trainer × bookmaker</td><td>Persistent overbet/underbet bias</td></tr>
+    <tr><td>trainer_market_drift_pattern</td><td>Typical open-to-close drift for trainer's runners</td><td>Public or sharp-followed trainer tendency</td></tr>
+    <tr><td>trainer_volume_profile</td><td>Avg exchange volume share relative to expected chance</td><td>Public-following or informed-following signal</td></tr>
+    <tr><td>kennel_form_market_lag</td><td>Recent kennel performance minus recent market expectation</td><td>Market slow to update hot/cold kennels</td></tr>
+    <tr><td>trainer_state_market_familiarity</td><td>Trainer racing in home state or out of region</td><td>Local vs interstate pricing efficiency</td></tr>
+    <tr><td>book_state_specialisation_score</td><td>Book accuracy in state / grade segment</td><td>Some books stronger in certain markets</td></tr>
+  </table>
+
+  <h3>M29F — ScheduleGradeMBLContext</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>race_position_on_card</td><td>Race number divided by card length</td><td>Late races usually sharper</td></tr>
+    <tr><td>is_last_race</td><td>Is final race of meeting</td><td>Distinct betting behaviour possible</td></tr>
+    <tr><td>inter_race_gap_mins</td><td>Minutes since prior race same card</td><td>Momentum vs reset effect</td></tr>
+    <tr><td>concurrent_meetings_count</td><td>How many meetings run at same time</td><td>Attention dilution</td></tr>
+    <tr><td>day_of_week</td><td>Encoded day context</td><td>Population mix shifts</td></tr>
+    <tr><td>is_mbl_active_at_bet_time</td><td>Was MBL live at snapshot</td><td>Professional money window</td></tr>
+    <tr><td>minutes_since_mbl_activated</td><td>Elapsed time from MBL opening</td><td>First post-MBL minutes often sharpest</td></tr>
+    <tr><td>race_grade_encoded</td><td>Ordinal race grade or class</td><td>Market quality context</td></tr>
+    <tr><td>is_feature_race</td><td>Named feature / group race flag</td><td>Sharper population</td></tr>
+    <tr><td>prize_money_percentile</td><td>Relative purse percentile in state</td><td>Race importance proxy</td></tr>
+    <tr><td>mbl_limit_tier</td><td>Applicable MBL tier</td><td>Clean proxy for race significance / sharp participation</td></tr>
+    <tr><td>grade_market_accuracy_history</td><td>Historical market calibration by grade</td><td>Some grades priced better than others</td></tr>
+  </table>
+
+  <h3>M29G — ModelMarketDivergenceTracking <span class="tag req">Leakage-sensitive</span></h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>model_vs_open_delta</td><td>Model probability minus opening market probability</td><td>Early under/overpricing vs our model</td></tr>
+    <tr><td>model_vs_late_delta</td><td>Model minus late fixed probability</td><td>Did market move toward or away from model?</td></tr>
+    <tr><td>model_vs_expected_bfsp_delta</td><td>Model minus predicted Betfair closing probability</td><td>Key fair-value disagreement metric</td></tr>
+    <tr><td>model_vs_bsp_delta</td><td>Model minus actual BSP probability</td><td>Post-race audit benchmark</td></tr>
+    <tr><td>market_converged_to_model</td><td>Whether market moved toward our view late</td><td>Model leading market</td></tr>
+    <tr><td>divergence_persistence</td><td>Gap held from early to close</td><td>Persistent disagreement profile</td></tr>
+    <tr><td>historical_edge_at_divergence_band</td><td>Rolling ROI/strike rate in similar divergence band</td><td>Learn when disagreement is real edge</td></tr>
+    <tr><td>market_disagreed_but_model_right_rate</td><td>Historical hit rate when market opposed us</td><td>Confidence in contrarian late bets</td></tr>
+    <tr><td>market_agreed_and_model_wrong_rate</td><td>Historical warning state</td><td>Overconfidence dampener</td></tr>
+  </table>
+
+  <h3>M29H — ScratchingMarketImpact</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>had_scratching_in_race</td><td>Any scratchings before jump</td><td>Shock context flag</td></tr>
+    <tr><td>scratch_timing</td><td>Minutes from scratching to jump</td><td>Late scratches disrupt more</td></tr>
+    <tr><td>price_move_post_scratch</td><td>Runner repricing after scratch</td><td>Who inherits chance?</td></tr>
+    <tr><td>scratch_beneficiary_rank</td><td>Largest post-scratch shortener rank</td><td>Market's chosen beneficiary</td></tr>
+    <tr><td>model_vs_market_scratch_beneficiary</td><td>Did our model agree with market beneficiary?</td><td>Confirmation vs contrarian opportunity</td></tr>
+    <tr><td>post_scratch_overround_delta</td><td>Margin change after scratching</td><td>Books taking on or shedding risk</td></tr>
+  </table>
+
+  <h3>M29I — CrossCardBehaviouralMomentum</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Signal hypothesis</th></tr>
+    <tr><td>same_card_fav_win_streak</td><td>Consecutive favourites winning on same card</td><td>Potential favourite compression later on card</td></tr>
+    <tr><td>same_card_upset_count</td><td>Upsets so far on card</td><td>Punter overcorrection risk</td></tr>
+    <tr><td>same_card_avg_winner_sp</td><td>Average BSP of earlier winners</td><td>Cheap vs expensive card narrative</td></tr>
+    <tr><td>prior_race_volume_spike</td><td>Exchange volume spike in prior race</td><td>Engaged betting public indicator</td></tr>
+    <tr><td>favourite_drift_on_card</td><td>Earlier card favourite drift/steam pattern</td><td>Card-level preference regime</td></tr>
+  </table>
+
+  <h3>M29J — MarketQualityAndReliability</h3>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Purpose</th></tr>
+    <tr><td>market_quality_score</td><td>Composite score from book coverage, consensus stability, exchange depth, and context</td><td>Global trust score</td></tr>
+    <tr><td>book_count_available</td><td>Number of books quoted at snapshot</td><td>Coverage / data quality</td></tr>
+    <tr><td>book_count_top_tier</td><td>Number of calibrated reliable books active</td><td>Quality coverage</td></tr>
+    <tr><td>consensus_stability_score</td><td>How stable consensus has been in final windows</td><td>Price discovery completion</td></tr>
+    <tr><td>market_snapshot_completeness</td><td>Fraction of expected feeds present</td><td>Data completeness gate</td></tr>
+    <tr><td>late_market_depth_score</td><td>Composite late depth measure</td><td>Trust in final market info</td></tr>
+    <tr><td>price_discovery_completion_score</td><td>How finished the market appears pre-jump</td><td>Press / avoid late logic</td></tr>
+  </table>
+</div>
+
+<div class="card" id="pipeline">
+  <h2>4. Data Pipeline Stages</h2>
+  <table>
+    <tr><th>Stage</th><th>Name</th><th>Purpose</th><th>Main outputs</th></tr>
+    <tr><td>0</td><td>Canonical event spine</td><td>Establish race_id, runner_id, snapshot_ts, jump_ts, phase_id</td><td>Market spine table</td></tr>
+    <tr><td>1</td><td>Snapshot normalization</td><td>Convert all prices to canonical implied probabilities</td><td>bookmaker_snapshot_norm, exchange_snapshot_norm</td></tr>
+    <tr><td>2</td><td>Consensus / cross-book aggregation</td><td>Compute consensus and disagreement features</td><td>M29B outputs</td></tr>
+    <tr><td>3</td><td>Overround analytics</td><td>Measure total and shaped margin by book/race/phase</td><td>M29C outputs</td></tr>
+    <tr><td>4</td><td>Betfair microstructure build</td><td>Aggregate traded volume, pressure, acceleration, depth</td><td>M29D outputs</td></tr>
+    <tr><td>5</td><td>Context enrichment</td><td>Join race metadata, grade, MBL, card position</td><td>M29F outputs</td></tr>
+    <tr><td>6</td><td>Memory lookups</td><td>Join trainer/book bias and grade history tables</td><td>M29E + support for M29J</td></tr>
+    <tr><td>7</td><td>Shock transforms</td><td>Apply scratching/event shock deltas</td><td>M29H outputs</td></tr>
+    <tr><td>8</td><td>Card-state behavioural rollups</td><td>Compute same-card prior-race context</td><td>M29I outputs</td></tr>
+    <tr><td>9</td><td>Expected Betfair close model</td><td>Predict late/closing exchange fair probability</td><td>expected_bfsp_prob, expected_bfsp_price</td></tr>
+    <tr><td>10</td><td>Model-vs-market divergence</td><td>Compare internal price to expected and actual market states</td><td>M29G outputs</td></tr>
+    <tr><td>11</td><td>Quality gating / emission</td><td>Mask weak signals and emit raw+gated features</td><td>final M29 feature store</td></tr>
+  </table>
+
+  <div class="note"><strong>Implementation rule:</strong> each stage should write a persisted table or parquet artifact. Avoid one monolithic script that rebuilds everything in-memory. This module is too important and too leakage-sensitive for opaque pipelines.</div>
+</div>
+
+<div class="card" id="ebcp">
+  <h2>5. Expected Betfair Closing Price Model</h2>
+  <p>This is the most important strategic extension. The system should learn to estimate the likely Betfair closing probability <strong>before the race closes</strong>. This gives us a market-implied fair target to compare against our own model and the available bookmaker prices.</p>
+
+  <h3>5.1 Objective</h3>
+  <p>Train a model that maps the current information set at decision time <em>t</em> to:</p>
+  <pre>expected_bfsp_prob = E[ Betfair closing implied probability | info available at time t ]</pre>
+
+  <p>Equivalent outputs:</p>
+  <ul>
+    <li><code>expected_bfsp_prob</code></li>
+    <li><code>expected_bfsp_price = 1 / expected_bfsp_prob</code></li>
+    <li><code>expected_bfsp_residual = actual_bfsp_prob - expected_bfsp_prob</code> for audit only</li>
+  </ul>
+
+  <h3>5.2 Why it matters</h3>
+  <ul>
+    <li>It is a better late-market benchmark than raw open or mid fixed prices.</li>
+    <li>It lets us distinguish early stale overlays from genuine value.</li>
+    <li>It creates a market forecast target even when actual BSP is not yet known.</li>
+    <li>It supports stake moderation when expected close disagrees sharply with us in a high-quality market.</li>
+  </ul>
+
+  <h3>5.3 Candidate input families</h3>
+  <table>
+    <tr><th>Input family</th><th>Examples</th></tr>
+    <tr><td>Current bookmaker state</td><td>consensus_prob, sharp_book_prob, cross_book_std_phase, overround shape</td></tr>
+    <tr><td>Exchange state</td><td>last traded prob, lay_pressure_index, runner_volume_share_late, depth quality</td></tr>
+    <tr><td>Time-to-jump state</td><td>minutes_to_jump, post-MBL timing, phase id</td></tr>
+    <tr><td>Race quality context</td><td>grade, prizemoney percentile, feature race flag, MBL tier, concurrent meetings</td></tr>
+    <tr><td>Price path features</td><td>open-to-now move, move speed, volatility, dispersion_trend</td></tr>
+    <tr><td>Memory features</td><td>bookmaker calibration, grade-level market accuracy, trainer/bookmaker bias</td></tr>
+  </table>
+
+  <h3>5.4 Candidate modelling approaches</h3>
+  <table>
+    <tr><th>Approach</th><th>Use</th><th>Comment</th></tr>
+    <tr><td>Elastic net regression on logit probability</td><td>Baseline</td><td>Simple, fast, interpretable, good benchmark</td></tr>
+    <tr><td>Gradient boosting regressor</td><td>Primary practical candidate</td><td>Captures nonlinear interactions and missingness well</td></tr>
+    <tr><td>Quantile models</td><td>Uncertainty bands</td><td>Useful for late risk windows and stake moderation</td></tr>
+    <tr><td>Sequence model / survival style update</td><td>Advanced future version</td><td>Useful if dense snapshot history is available</td></tr>
+  </table>
+
+  <h3>5.5 Recommended target transforms</h3>
+  <pre>y = logit(actual_bfsp_prob)
+prediction = sigmoid(model_output)</pre>
+
+  <p>Alternative training targets can include:</p>
+  <ul>
+    <li>direct probability regression</li>
+    <li>log price</li>
+    <li>residual to current exchange price</li>
+  </ul>
+
+  <h3>5.6 Training protocol</h3>
+  <ul>
+    <li>Use strictly time-ordered splits.</li>
+    <li>Train separate models by decision window if needed:
+      <ul>
+        <li>T-60 to T-20</li>
+        <li>T-20 to T-5</li>
+        <li>T-5 to T-1</li>
+      </ul>
+    </li>
+    <li>Bucket by race type if interaction complexity is high:
+      <ul>
+        <li>sprint / middle / staying / straight</li>
+        <li>metro / provincial / country</li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="idea"><strong>Best practical architecture:</strong> one main expected-BFSP model plus calibration slices by time-to-jump and race class. Do not overfragment too early.</div>
+
+  <h3>5.7 Key outputs</h3>
+  <table>
+    <tr><th>Output</th><th>Meaning</th><th>Use</th></tr>
+    <tr><td>expected_bfsp_prob</td><td>Predicted closing exchange fair probability</td><td>Main benchmark</td></tr>
+    <tr><td>expected_bfsp_price</td><td>Inverse of predicted probability</td><td>Fair price reference</td></tr>
+    <tr><td>expected_bfsp_quantile_low/high</td><td>Predicted uncertainty interval</td><td>Risk-aware staking</td></tr>
+    <tr><td>expected_bfsp_confidence</td><td>Confidence in expected close estimate</td><td>Trust score for press/avoid logic</td></tr>
+  </table>
+</div>
+
+<div class="card" id="disagreement">
+  <h2>6. Model-vs-Market Disagreement Framework</h2>
+  <p>We do not just want to know that our price differs from market. We want to know <strong>what that type of disagreement has meant historically</strong>.</p>
+
+  <h3>6.1 Core deltas</h3>
+  <pre>
+model_prob
+market_open_prob
+market_late_prob
+expected_bfsp_prob
+actual_bfsp_prob        -- audit only
+
+model_vs_open_delta           = model_prob - market_open_prob
+model_vs_late_delta           = model_prob - market_late_prob
+model_vs_expected_bfsp_delta  = model_prob - expected_bfsp_prob
+model_vs_bsp_delta            = model_prob - actual_bfsp_prob   -- post-race analysis only
+  </pre>
+
+  <h3>6.2 Higher-level divergence states</h3>
+  <table>
+    <tr><th>State</th><th>Definition</th><th>Meaning</th></tr>
+    <tr><td>Model leads market</td><td>Positive delta early, late market converges toward us</td><td>Good contrarian signal, usually press-worthy</td></tr>
+    <tr><td>Market rejects model</td><td>Positive delta early, late market moves away from us</td><td>Possible stale edge or missing information</td></tr>
+    <tr><td>Mutual confirmation</td><td>Model and market both tighten same way</td><td>Strong confidence environment</td></tr>
+    <tr><td>Persistent stand-off</td><td>Gap remains through close</td><td>Either structural market inefficiency or model blind spot</td></tr>
+    <tr><td>Thin-market ambiguity</td><td>Large delta in low-quality market</td><td>Do not overreact; quality gate first</td></tr>
+  </table>
+
+  <h3>6.3 Historical memory tables</h3>
+  <p>Build rolling memory using frozen OOS predictions only:</p>
+  <pre>
+model_market_divergence_memory
+  model_version
+  asof_date
+  divergence_band
+  market_quality_bucket
+  grade_bucket
+  time_to_jump_bucket
+  n
+  roi
+  strike_rate
+  avg_bsp_residual
+  calibration_error
+  brier_delta
+  press_score
+  caution_score
+  </pre>
+
+  <div class="warn"><strong>Critical:</strong> this table must not be built from in-sample prediction outputs. It is one of the easiest places in the entire project to leak future information.</div>
+</div>
+
+<div class="card" id="betlogic">
+  <h2>7. Late Overlay Decision Logic</h2>
+  <p>The module should not just produce prices. It should support a structured decision framework for <strong>press / moderate / avoid</strong>.</p>
+
+  <h3>7.1 Core concept</h3>
+  <pre>
+available_bookmaker_prob
+expected_bfsp_prob
+model_prob
+market_quality_score
+expected_bfsp_confidence
+divergence_memory_press_score
+divergence_memory_caution_score
+  </pre>
+
+  <h3>7.2 Recommended interpretation logic</h3>
+  <table>
+    <tr><th>Case</th><th>Pattern</th><th>Suggested action</th></tr>
+    <tr><td>True late overlay</td><td>Book price > expected BFSP price and our model also positive vs expected BFSP, with good market quality</td><td>Press normally or aggressively depending on edge size</td></tr>
+    <tr><td>Model-only overlay</td><td>Book price looks big vs our model, but expected BFSP does not support it</td><td>Reduce stake, seek confirmation, or avoid</td></tr>
+    <tr><td>Market warning state</td><td>Expected BFSP shorter than available book, but high-quality market is moving against our model</td><td>Caution; likely late info in market</td></tr>
+    <tr><td>Thin-market pseudo overlay</td><td>Large edge but low market quality / thin exchange</td><td>Do not overreact; smaller stake or no-bet</td></tr>
+    <tr><td>Mutual edge</td><td>Our model, expected BFSP, and late market all support same side</td><td>Highest-confidence setup</td></tr>
+  </table>
+
+  <h3>7.3 Example gating score</h3>
+  <pre>
+press_score =
+    w1 * edge_vs_available_book
+  + w2 * edge_vs_expected_bfsp
+  + w3 * market_quality_score
+  + w4 * expected_bfsp_confidence
+  + w5 * historical_press_score
+  - w6 * caution_score
+  - w7 * low_liquidity_penalty
+  - w8 * market_rejection_penalty
+  </pre>
+
+  <p>This should eventually feed the staking layer, not replace it.</p>
+</div>
+
+<div class="card" id="contracts">
+  <h2>8. Data Contracts / Storage Tables</h2>
+
+  <h3>8.1 Required persistent tables</h3>
+  <table>
+    <tr><th>Table</th><th>Purpose</th><th>Key columns</th></tr>
+    <tr><td>market_snapshot_spine</td><td>Canonical race/runner/snapshot spine</td><td>race_id, runner_id, snapshot_ts, jump_ts, phase_id</td></tr>
+    <tr><td>bookmaker_snapshot_norm</td><td>Normalized corporate prices</td><td>bookmaker_id, decimal_odds, implied_prob</td></tr>
+    <tr><td>exchange_snapshot_norm</td><td>Normalized exchange state</td><td>runner traded volume, back/lay prices, queues, snapshot_ts</td></tr>
+    <tr><td>bookmaker_market_calibration</td><td>Rolling book sharpness and error table</td><td>bookmaker_id, period, bsp_corr_6m, sharp_rank</td></tr>
+    <tr><td>trainer_bookmaker_bias_rolling</td><td>Entity pricing memory</td><td>trainer_id, bookmaker_id, rolling error stats</td></tr>
+    <tr><td>grade_market_history_rolling</td><td>Market accuracy by class/grade</td><td>grade_bucket, roi, calibration stats</td></tr>
+    <tr><td>mbl_rules_table</td><td>MBL applicability and limits</td><td>state, track, race type, time windows, tiers</td></tr>
+    <tr><td>model_prediction_log</td><td>Frozen model predictions for OOS feedback</td><td>predicted_at_ts, model_version, model_prob</td></tr>
+    <tr><td>expected_bfsp_predictions</td><td>Expected exchange close forecasts</td><td>asof_ts, expected_bfsp_prob, confidence</td></tr>
+    <tr><td>model_market_divergence_memory</td><td>Historical profitability of disagreement states</td><td>divergence bands, ROI, strike, calibration</td></tr>
+  </table>
+
+  <h3>8.2 Example table schemata</h3>
+
+  <div class="code-title">bookmaker_market_calibration</div>
+  <pre>
+bookmaker_market_calibration
+  bookmaker_id
+  state
+  track_group
+  grade_bucket
+  distance_bucket
+  period_start
+  period_end
+  bsp_corr_6m
+  mean_abs_close_error
+  mean_signed_close_error
+  favourite_bias
+  longshot_bias
+  sharp_rank
+  reliability_score
+  </pre>
+
+  <div class="code-title">model_prediction_log</div>
+  <pre>
+model_prediction_log
+  race_id
+  runner_id
+  model_version
+  predicted_at_ts
+  decision_phase
+  model_win_prob
+  model_place_prob
+  model_rank
+  tier_assigned
+  feature_store_version
+  result_joined_flag
+  actual_finish_position    -- joined after race only
+  actual_win
+  actual_place
+  </pre>
+
+  <div class="code-title">expected_bfsp_predictions</div>
+  <pre>
+expected_bfsp_predictions
+  race_id
+  runner_id
+  asof_ts
+  decision_phase
+  expected_bfsp_prob
+  expected_bfsp_price
+  quantile_low
+  quantile_high
+  prediction_confidence
+  model_version
+  </pre>
+</div>
+
+<div class="card" id="leakage">
+  <h2>9. Leakage Controls</h2>
+  <table>
+    <tr><th>Leak risk</th><th>Description</th><th>Control</th></tr>
+    <tr><td>Using actual BSP in decision-time features</td><td>Would contaminate expected-close and overlay decisions</td><td>Actual BSP is audit-only before post-race joins</td></tr>
+    <tr><td>Using in-sample predictions in divergence history</td><td>Would massively inflate edge memory</td><td>Use frozen OOS prediction log only</td></tr>
+    <tr><td>Late snapshots attached to earlier decisions</td><td>Timestamp mismatch</td><td>All joins keyed on <= decision timestamp only</td></tr>
+    <tr><td>Rolling entity stats including future races</td><td>Common silent leakage source</td><td>All rolling tables must be as-of dated</td></tr>
+    <tr><td>Cross-card state using later races</td><td>Behavioural features can accidentally see the future</td><td>Only prior races on same card may be included</td></tr>
+    <tr><td>Scratch repricing built from post-bet snapshots</td><td>Shock features may drift into future state</td><td>Use the last snapshot available at decision time</td></tr>
+  </table>
+
+  <div class="warn"><strong>Non-negotiable rule:</strong> the Market Module should be versioned by <em>as-of timestamp</em>. If Heath cannot reproduce the exact feature state that existed at the original decision time, the backtest should not be trusted.</div>
+</div>
+
+<div class="card" id="validation">
+  <h2>10. Validation / Diagnostics</h2>
+
+  <h3>10.1 Expected BFSP model diagnostics</h3>
+  <table>
+    <tr><th>Metric</th><th>Meaning</th></tr>
+    <tr><td>MAE / RMSE on implied probability</td><td>How close expected BFSP is to actual BSP probability</td></tr>
+    <tr><td>MAE on price space</td><td>User-friendly pricing error</td></tr>
+    <tr><td>Calibration by decile</td><td>Whether predicted close probabilities are well calibrated</td></tr>
+    <tr><td>Error by time-to-jump bucket</td><td>Does the model improve as race nears?</td></tr>
+    <tr><td>Error by grade / state / track type</td><td>Find where expected-close model is weaker</td></tr>
+  </table>
+
+  <h3>10.2 Divergence analysis</h3>
+  <table>
+    <tr><th>Diagnostic</th><th>Question answered</th></tr>
+    <tr><td>ROI by model_vs_expected_bfsp decile</td><td>When we disagree with expected close, are we profitable?</td></tr>
+    <tr><td>Strike rate by market quality bucket</td><td>Does disagreement work more in weak markets?</td></tr>
+    <tr><td>Profit after severe market rejection</td><td>Are we overbetting where market moves away from us late?</td></tr>
+    <tr><td>Tier breakdown vs expected BFSP</td><td>Which internal tiers are systematically too optimistic/pessimistic?</td></tr>
+    <tr><td>Calibration after gating</td><td>Do market-quality filters improve decision sharpness?</td></tr>
+  </table>
+
+  <h3>10.3 Operational reports to build</h3>
+  <ul>
+    <li><strong>Expected Close Audit Report</strong> — actual vs predicted BFSP by day / state / grade.</li>
+    <li><strong>Divergence Profitability Report</strong> — ROI and strike by disagreement band.</li>
+    <li><strong>Late Market Warning Report</strong> — cases where high-quality market moved hard against us.</li>
+    <li><strong>Press vs Avoid Review</strong> — outcomes of press_score and caution_score regimes.</li>
+  </ul>
+</div>
+
+<div class="card" id="build">
+  <h2>11. Recommended Build Order</h2>
+  <table>
+    <tr><th>Order</th><th>Deliverable</th><th>Reason</th></tr>
+    <tr><td>1</td><td>M29A + M29B + M29C + M29J</td><td>Highest immediate value, mostly buildable from current market pipeline</td></tr>
+    <tr><td>2</td><td>M29F context layer</td><td>Cheap and improves interpretation of all market features</td></tr>
+    <tr><td>3</td><td>Expected BFSP model v1</td><td>Strategic centrepiece for fair late-price estimation</td></tr>
+    <tr><td>4</td><td>M29G divergence tracking</td><td>Start logging and compounding intelligence immediately</td></tr>
+    <tr><td>5</td><td>M29D Betfair microstructure depth</td><td>High value once snapshot depth/volume infrastructure is stable</td></tr>
+    <tr><td>6</td><td>M29E entity memory</td><td>Good uplift once trainer normalization is stable</td></tr>
+    <tr><td>7</td><td>M29H + M29I experimental layers</td><td>Validate after core architecture is working</td></tr>
+  </table>
+
+  <div class="note"><strong>Immediate instruction:</strong> even if everything else takes time, start persisting <code>model_prediction_log</code> and timestamped market snapshots now. These are the irreplaceable assets for the divergence and expected-close frameworks.</div>
+</div>
+
+<div class="card" id="routing">
+  <h2>12. Routing Into Consumers</h2>
+  <table>
+    <tr><th>Consumer</th><th>Use of M29 outputs</th></tr>
+    <tr><td>T3 / Meta model</td><td>Market quality, divergence, expected-close, and pressure-state context</td></tr>
+    <tr><td>Staking layer</td><td>press_score, caution_score, expected-close confidence, market rejection flags</td></tr>
+    <tr><td>Bet / no-bet filter</td><td>Suppress weak overlays in high-quality rejecting markets</td></tr>
+    <tr><td>Fraud / forgive logic</td><td>Identify suspicious market behaviours and distorted margin states</td></tr>
+    <tr><td>Performance analytics</td><td>Track when market knew more and when we outread the market</td></tr>
+  </table>
+
+  <div class="idea"><strong>Key commercial insight:</strong> this module is not only about betting into current prices. It is about building a proprietary market interpreter that learns:
+    <ul>
+      <li>when the market is behind us</li>
+      <li>when the market is smarter than us late</li>
+      <li>when a bookmaker overlay is real versus cosmetically large</li>
+      <li>how much to trust our edge in each race context</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Final Summary</h2>
+  <p>The upgraded M29 Market Module should be treated as a <strong>full market intelligence architecture</strong>, not a simple fluctuation feature pack. Its centrepiece is the ability to estimate <strong>expected Betfair closing price</strong> before the close, compare that to our own model price and the available bookmaker prices, and then decide when to press, when to reduce, and when to avoid.</p>
+  <p>That is exactly how SkynetDogs becomes <strong>sharper than the market most of the time</strong> while still protecting capital in the subset of races where the late market has information we have not yet fully absorbed.</p>
+</div>
+
+</div>
+</body>
+</html>

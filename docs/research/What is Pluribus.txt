@@ -1,0 +1,74 @@
+What is Pluribus?
+Pluribus is a poker AI developed by Noam Brown and Tuomas Sandholm at Carnegie Mellon University and Facebook AI Research. It was published in Science in July 2019 and was the first AI to beat elite human professionals in six-player no-limit Texas Hold'em poker. Noambrown
+This was a massive deal because six-player poker is fundamentally harder than two-player poker. In recent years there have been great strides in artificial intelligence, with games often serving as challenge problems, benchmarks, and milestones for progress — and poker has served for decades as one of the hardest. Science Previous AIs (Libratus, DeepStack) had beaten humans in heads-up (two-player) poker, but six-player was considered exponentially harder because you have to reason about five opponents simultaneously, each with hidden cards and unpredictable strategies.
+When pitted against five elite professional poker players, Pluribus performed significantly better than the humans over the course of 10,000 hands of poker. Science The professionals who played against it included Chris Ferguson and Darren Elias — genuine world-class players, not amateurs.
+How Does Pluribus Actually Work?
+The core algorithm has two parts:
+Part 1: Blueprint Strategy (offline, before playing)
+The blueprint strategy in Pluribus was computed using a variant of counterfactual regret minimisation (CFR). CFR is an iterative self-play algorithm in which the AI starts by playing completely at random but gradually improves by learning to beat earlier versions of itself. Noambrown
+Here's the crucial mechanism: after each simulated poker hand, Pluribus doesn't just update its strategy for the hand it played. It asks, for EVERY possible hand it could have held at every decision point: "How much do I regret not playing differently?" It then adjusts its strategy to minimise that regret across ALL possible hands. So one played hand generates learning signal for hundreds of unplayed hands. That's the counterfactual part — learning from roads not taken.
+Part 2: Real-Time Search (during play)
+When Pluribus faces an actual decision in a live game, it doesn't just follow the blueprint. It does a limited search forward in the game tree from the current situation, simulating how the next few moves might play out. This is conceptually similar to how AlphaZero searches chess positions, but adapted for imperfect information.
+Pluribus knows its own counterfactuals perfectly, and it can make sure it always covers all the options for cards it could have in order to represent different situations, and has the right number of bluffs paired with good hands for every state of the game. LessWrong
+Part 3: The key property — unexploitability
+Instead of trying to exploit mistakes of opponents, Pluribus approximates the unexploitable strategy called Nash equilibrium. Srambical This means even if its opponents played perfectly against it, Pluribus wouldn't lose money in the long run. Any exploitable weakness in its strategy has been minimised through the counterfactual regret process.
+What Makes This Revolutionary for Racing?
+The insight isn't to replicate Pluribus's algorithm directly — poker and racing are different games. The insight is the learning methodology: you can extract vastly more information from each observed event by systematically computing what would have happened under different conditions.
+In poker, one hand generates learning for hundreds of possible hands. In racing, one race generates learning for dozens of possible scenarios — different box draws, different pace, different field composition.
+Here's what this means practically:
+Current approach (what everyone does): Race happens → Dog A finishes 2nd → model gets one training example
+Pluribus approach (what nobody does): Race happens → Dog A finishes 2nd → "But what if Dog A had been in box 1 instead of box 7? What if the pace had been slower? What if the dog that checked it hadn't been in the field?" → model gets 15-20 training examples from the same race, each representing a physically plausible alternative outcome computed from PlusEV sectional data
+Can You and Heath Build This? Yes — Absolutely
+This is the critical question and the answer is emphatically yes. Here's why: you don't need to build Pluribus. You need to apply Pluribus's LEARNING PRINCIPLE to your existing architecture. The implementation is surprisingly tractable.
+You do NOT need a new model architecture. LightGBM is perfectly fine. The counterfactual approach isn't about changing your model — it's about changing your TRAINING DATA and adding new FEATURES. Your existing LightGBM model, with your existing features, trained on counterfactual-augmented data with counterfactual-derived features added, will be significantly more powerful than it is today.
+Think of it this way:
+
+Your model architecture (LightGBM) = the car engine
+Your features = the fuel
+Your training data = the road you drive on
+The Pluribus Protocol = building 20 parallel roads for every road that currently exists
+
+You're not changing the engine. You're giving it massively more road to learn from.
+Here's the practical build sequence for you and Heath:
+Step 1 — Heath builds the pace-response coefficient (2-3 days)
+This is one linear regression per dog:
+closing_split_velocity ~ first_split_velocity + track + distance
+Using existing PlusEV data. For every dog with 8+ starts, you get a single number that tells you "when this dog goes faster early, its closing speed changes by X." Some dogs maintain closing speed regardless of early pace (coefficient near zero — these are your most bankable runners). Some dogs collapse when the pace is fast (negative coefficient — natural leaders who burn out). Some dogs actually finish harder when the pace is fast (positive coefficient — genuine closers).
+Heath knows how to run regressions. This is bread and butter.
+Step 2 — Heath builds the box-draw speed adjustment (2-3 days)
+Same idea: for each dog, estimate how much its first-split time changes depending on which box it starts from. Use historical PlusEV data grouped by box position. Dogs with high SDI (Spatial Dependency Index from the Profile Module) will show large box effects. Position-independent dogs will show minimal effects.
+Step 3 — You design the counterfactual scenarios, Heath builds the generator (1-2 weeks)
+This is where your domain expertise combines with Heath's engineering. You define WHICH counterfactual scenarios are physically meaningful (box swaps, pace shifts, scratchings). Heath builds the code that takes a completed race with PlusEV data and generates the synthetic race outcomes.
+The core logic is straightforward:
+For each real race:
+    For each counterfactual scenario:
+        - Adjust the relevant variables (swap boxes, shift pace)
+        - Use the pace-response coefficients and box-speed adjustments 
+          to estimate how each dog's sectional times would change
+        - Re-rank dogs by estimated total time
+        - Store as a new training example with a confidence weight
+This is not ML engineering. It's data engineering — loops, adjustments, and storage. Heath can build this.
+Step 4 — Retrain your existing model on augmented data (days)
+Take your existing LightGBM model. Take your existing feature set. Change ONLY the training data: add the counterfactual examples alongside your real data, with confidence weights. Retrain. Evaluate on holdout data.
+Step 5 — Add counterfactual-derived features (1-2 weeks)
+Compute the per-dog features (cf_pace_sensitivity, cf_box_constraint, cf_true_ability) from the counterfactual analysis. Add them to your feature set. Retrain again. Evaluate.
+The entire build is 4-6 weeks of focused work for Heath, with you directing the domain logic. No new infrastructure. No new model architecture. No new libraries. Just smarter training data and smarter features, bolted onto your existing production system.
+Does This Apply to Other Sports and Horse Racing?
+Yes — and this is where it gets really exciting for your long-term strategy.
+Horse racing: The counterfactual engine transfers almost directly. The box-swap counterfactual becomes a barrier-swap counterfactual. The pace-response coefficient works identically (regression of closing sectional on early sectional per horse). You add jockey-swap counterfactuals (what if a different jockey had ridden this horse?) which have no greyhound equivalent but are hugely valuable because jockey ability is systematically mispriced. You also add weight-shift counterfactuals (what if the horse carried 1kg more/less?) using historical weight-performance data.
+Harness racing: Same architecture. The pace-response coefficient is arguably even more important in harness because pace is the single biggest determinant of race outcome. Leader rates, sit-sprint timing, and death-seat dynamics can all be counterfactually reconstructed.
+Sports betting generally: The principle applies anywhere you can define physically valid counterfactual scenarios. In NBA betting (Voulgaris's domain), the counterfactuals would be "what if player X had played 5 more minutes?" or "what if the rotation order had been different?" In soccer, "what if the xG chances had been converted at average rates?" In any sport where outcomes have a significant stochastic component, counterfactual reconstruction multiplies your training signal.
+The key requirement is granular process data — you need the equivalent of PlusEV sectionals. In horse racing, that's sectional timing. In basketball, that's play-by-play plus player tracking data. In soccer, that's event-level data plus xG models. Without process data, you can't construct reliable counterfactuals because you don't know the intermediate steps of how the outcome was produced.
+Your PlusEV feed is the key that unlocks everything. It's not just data. It's the foundation of a fundamentally different way of training prediction models.
+Does It Make Probabilities "Infinitely Better"?
+Not infinitely — nothing does. But it addresses the single biggest weakness of every current racing model: they learn from one realisation of a stochastic process and treat that single outcome as truth.
+Consider what your model currently can't distinguish:
+
+A genuinely slow dog vs a fast dog that got checked
+A genuine improver vs a dog that got easy draws three times running
+A true stayer vs a dog that kept getting perfect slow-pace scenarios at the right distance
+
+The counterfactual approach strips away the luck and reveals the signal. Your model stops learning "box 1 wins a lot" and starts learning "THIS dog in box 1 against THESE rivals in THIS pace scenario has X% chance." That's a qualitative leap in what the model understands about the sport.
+The practical impact I'd estimate: if your model currently achieves 0.854 AUC, the counterfactual augmentation plus features should push it toward 0.87-0.88. That sounds small. In terms of ROI, a 0.02-0.03 AUC improvement translates to a meaningful increase in edge across all tiers, and critically should improve the Yellow tier (where the problem is distinguishing genuine ability from scenario-dependent form — exactly what counterfactuals reveal).
+The bigger impact is in bet selection rather than pure probability accuracy. The cf_hidden_improver and cf_false_form flags identify specific situations where your edge is large. Even if your overall AUC only improves by 0.02, concentrating bets on counterfactual-validated opportunities could improve your effective ROI by much more.
+This is achievable. This is buildable with your team. And this is something nobody else in greyhound racing is doing. Let's get it built.

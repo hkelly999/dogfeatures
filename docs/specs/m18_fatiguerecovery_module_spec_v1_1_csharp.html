@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>M18 FatigueRecovery Module Spec v1.1 (C# Only)</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #232733;
+    --border: #2d3348; --text: #e2e4ed; --text2: #9ca0b0;
+    --accent: #6c8aff; --accent2: #4ecdc4; --warn: #ff6b6b;
+    --green: #4ecdc4; --orange: #ffb347; --purple: #b39ddb;
+    --pink: #f48fb1;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin: 28px 0 14px; }
+  h3 { font-size: 15px; margin: 22px 0 10px; }
+  .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; display:inline-block; margin-bottom:10px;}
+  .badge-context { background: rgba(179,157,219,0.15); color: var(--purple); }
+  .badge-behavior { background: rgba(255,179,71,0.15); color: var(--orange); }
+  .badge-ability { background: rgba(244,143,177,0.15); color: var(--pink); }
+  .badge-speed { background: rgba(78,205,196,0.15); color: var(--green); }
+  .badge-physics { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .badge-roadmap { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .muted { color: var(--text2); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 14px; }
+  .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .value { font-size: 24px; font-weight: 700; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(45,51,72,0.5); vertical-align: top; }
+  tr:hover td { background: rgba(108,138,255,0.04); }
+  code, pre { font-family: Consolas, 'Cascadia Code', monospace; }
+  pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12px; color: var(--text); }
+  ul { margin-left: 18px; }
+  .index a, a.doclink { color: var(--accent2); text-decoration: none; }
+  .index a:hover, a.doclink:hover { text-decoration: underline; }
+</style>
+</head><body><div class='container'><h1>M18 FatigueRecovery Module Spec v1.1 (C# Only)</h1><p class='subtitle'>Recovery curves, scheduling pressure and rest-window fit in Heath-style format</p>
+    <div class='card'><span class='badge badge-context'>Module Spec</span><h2>Objective</h2><p>Extend days-break and trend logic with deterministic workload, recovery and rest-window features derived from existing run history.</p></div>
+    <div class='card'><h2>Feature Inventory</h2><table><thead><tr><th>Feature</th><th>Definition / Intent</th></tr></thead><tbody><tr><td><code>FatigueRiskIndex</code></td><td>Composite fatigue probability based on workload and recent effort.</td></tr><tr><td><code>RecoveryHalfLifeEstimate</code></td><td>Estimated decay of prior effort impact over days.</td></tr><tr><td><code>OptimalRestWindowScore</code></td><td>Fit between today's spacing and dog's best historical spacing bucket.</td></tr><tr><td><code>PeakEffortCarryover</code></td><td>Residual effect of recent peak performance.</td></tr><tr><td><code>CompressedSchedulePenalty</code></td><td>Penalty for very tight backup schedules.</td></tr><tr><td><code>FreshnessUpsideScore</code></td><td>Positive response to longer spacing where supported by history.</td></tr><tr><td><code>RepeatPeakFailureFlag</code></td><td>Flag for bounce risk after a recent peak effort.</td></tr><tr><td><code>RestMismatchPenalty</code></td><td>Distance from empirically strongest rest window.</td></tr></tbody></table></div>
+    <div class='card'><h2>Data Sources</h2><ul><li>Race date history</li><li>StartsLast90Days</li><li>DaysBreakRating</li><li>M1/M2/M3 performance history</li><li>M5 severity history</li></ul></div>
+    <div class='card'><h2>Features.cs Pipeline Placement</h2><p>Compute this module after: <strong>M5</strong>.</p></div>
+    <div class='card'><h2>C# Implementation Pattern</h2><pre>public static void ComputeM18FatigueRecovery(List<RunnerHistoryRow> history)
+{
+    // rolling workload, spacing buckets and recent-peak logic
+}</pre>
+<pre>private static double Sigmoid(double x)
+    => 1.0 / (1.0 + Math.Exp(-x));
+
+private static double Clamp01(double x)
+    => Math.Max(0.0, Math.Min(1.0, x));
+
+private static double Normalise01(double x, IEnumerable&lt;double&gt; values)
+{
+    var min = values.Min();
+    var max = values.Max();
+    if (max - min &lt;= 1e-12) return 0.5;
+    return (x - min) / (max - min);
+}</pre></div>
+    <div class='card'><h2>Validation</h2><ul><li>CompressedSchedulePenalty should rise on short turnarounds.</li><li>OptimalRestWindowScore should identify dogs with strong spacing preferences.</li></ul></div>
+    
+    </div></body></html>

@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkynetDogs v1.5 — Heath Integration Brief</title>
+<style>
+:root{--bg:#0f1117;--surface:#181b23;--surface2:#1e2230;--border:#2a2e3b;--text:#e0e4ee;--text-dim:#8891a5;--blue:#4a9eff;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--rose:#fb7185;--violet:#a78bfa;--orange:#fb923c;--lime:#a3e635;--pink:#f472b6;--teal:#2dd4bf;--sky:#38bdf8;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,system-ui,sans-serif;line-height:1.5;padding:32px;}
+h1{font-size:26px;font-weight:700;margin-bottom:4px;}
+.sub{color:var(--text-dim);font-size:13px;margin-bottom:28px;}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:28px;flex-wrap:wrap;}
+.tab{padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--text-dim);transition:all .15s;position:relative;bottom:-2px;}
+.tab:hover{color:var(--text);background:var(--surface);}
+.tab.active{color:var(--blue);background:var(--surface);border-color:var(--border);border-bottom:2px solid var(--surface);}
+.panel{display:none;}.panel.active{display:block;}
+/* Badges */
+.b{display:inline-flex;align-items:center;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;padding:2px 7px;border-radius:3px;margin-left:4px;}
+.b-done{color:var(--green);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);}
+.b-crit{color:var(--rose);background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.3);}
+.b-todo{color:var(--amber);background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);}
+.b-new{color:var(--cyan);background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.25);}
+.b-wadj{color:var(--pink);background:rgba(244,114,182,.12);border:1px solid rgba(244,114,182,.3);}
+/* Stats */
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;}
+.stat .v{font-size:22px;font-weight:700;}
+.stat .l{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--text-dim);margin-top:2px;}
+/* Banners */
+.banner{border-radius:8px;padding:13px 17px;margin-bottom:16px;font-size:12px;line-height:1.7;}
+.bn-pink{background:rgba(244,114,182,.06);border:1px solid rgba(244,114,182,.25);}
+.bn-blue{background:rgba(74,158,255,.06);border:1px solid rgba(74,158,255,.25);}
+.bn-green{background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.25);}
+.bn-amber{background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.25);}
+.bn-rose{background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.25);}
+/* Tables */
+.ft{width:100%;border-collapse:collapse;font-size:11.5px;}
+.ft th{text-align:left;padding:6px 10px;color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);background:var(--surface2);}
+.ft td{padding:5px 10px;border-bottom:1px solid rgba(42,46,59,.5);vertical-align:top;}
+.ft tr:hover td{background:rgba(74,158,255,.03);}
+.fn{font-family:'JetBrains Mono','Fira Code',monospace;font-size:10.5px;color:var(--blue);}
+.fn-w{font-family:'JetBrains Mono','Fira Code',monospace;font-size:10.5px;color:var(--pink);}
+.fn-g{font-family:'JetBrains Mono','Fira Code',monospace;font-size:10.5px;color:var(--green);}
+/* Status */
+.s{font-size:10px;padding:2px 7px;border-radius:3px;font-weight:700;}
+.s-done{background:rgba(52,211,153,.12);color:var(--green);}
+.s-rebuild{background:rgba(251,113,133,.12);color:var(--rose);}
+.s-todo{background:rgba(251,191,36,.12);color:var(--amber);}
+.s-ready{background:rgba(74,158,255,.12);color:var(--blue);}
+/* Sections */
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 22px;margin-bottom:14px;}
+.sec h2{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+/* Module block */
+.mb{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin-bottom:12px;}
+.mb h3{font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+/* Feature chips */
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.chip{font-family:'JetBrains Mono','Fira Code',monospace;font-size:10px;padding:2px 8px;border-radius:3px;border:1px solid var(--border);color:var(--text-dim);background:var(--surface2);}
+.chip.wadj{color:var(--pink);border-color:rgba(244,114,182,.3);background:rgba(244,114,182,.04);}
+.chip.new{color:var(--green);border-color:rgba(52,211,153,.25);background:rgba(52,211,153,.04);}
+.chip.keep{color:var(--blue);border-color:rgba(74,158,255,.2);}
+/* Parquet files */
+.pq{background:var(--surface2);border:1px solid rgba(244,114,182,.3);border-radius:8px;padding:12px 16px;margin-bottom:10px;}
+.pq-name{font-family:'JetBrains Mono','Fira Code',monospace;font-size:11px;color:var(--pink);margin-bottom:4px;font-weight:700;}
+.pq-desc{font-size:11px;color:var(--text-dim);line-height:1.6;}
+/* Code */
+.code{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:13px 15px;font-family:'JetBrains Mono','Fira Code',monospace;font-size:11px;color:var(--text-dim);white-space:pre-wrap;margin:8px 0;overflow-x:auto;}
+.code .kw{color:var(--violet);}
+.code .str{color:var(--green);}
+.code .cm{color:#4a5568;}
+/* Check items */
+.ci{display:flex;gap:10px;padding:9px 13px;border-radius:8px;margin-bottom:7px;background:var(--surface2);border:1px solid var(--border);}
+.cb{width:16px;height:16px;border-radius:3px;border:2px solid var(--border);flex-shrink:0;margin-top:2px;}
+.cb.done{background:var(--green);border-color:var(--green);}
+.ct{flex:1;}
+.ct-title{font-size:12px;font-weight:600;margin-bottom:2px;}
+.ct-desc{font-size:11px;color:var(--text-dim);}
+/* Feature count pill */
+.fc{font-size:10px;background:rgba(74,158,255,.15);color:var(--blue);padding:1px 6px;border-radius:3px;font-weight:700;margin-left:4px;}
+</style>
+</head>
+<body>
+<h1>SkynetDogs v1.5 — Heath Integration Brief</h1>
+<p class="sub">Complete feature inventory for v1.5 integration &mdash; every new feature named, every module placed &mdash; March 2026</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="T('summary')">Summary</div>
+  <div class="tab" onclick="T('delivery')">Delivery Files</div>
+  <div class="tab" onclick="T('m30-features')">M30 All Features</div>
+  <div class="tab" onclick="T('eng37')">37 Engineered</div>
+  <div class="tab" onclick="T('trueskill')">Wadj TrueSkill</div>
+  <div class="tab" onclick="T('module-upgrades')">Module Upgrades</div>
+  <div class="tab" onclick="T('m40')">M40 Profiles</div>
+  <div class="tab" onclick="T('m41-xfin')">M41 + xFin</div>
+  <div class="tab" onclick="T('fe-modules')">FE94–218</div>
+  <div class="tab" onclick="T('wirelist')">Wire Lists</div>
+  <div class="tab" onclick="T('validation')">Validation</div>
+  <div class="tab" onclick="T('checklist')">Checklist</div>
+</div>
+
+<!-- ============================================================ SUMMARY -->
+<div id="summary" class="panel active">
+<div class="stats">
+  <div class="stat"><div class="v" style="color:var(--pink)">+291</div><div class="l">New T1 Features</div></div>
+  <div class="stat"><div class="v" style="color:var(--green)">~507</div><div class="l">Total T1 v1.5</div></div>
+  <div class="stat"><div class="v" style="color:var(--pink)">150</div><div class="l">M30 Wadj Features</div></div>
+  <div class="stat"><div class="v" style="color:var(--amber)">37</div><div class="l">Engineered Upgrades</div></div>
+  <div class="stat"><div class="v" style="color:var(--violet)">102</div><div class="l">M40 Profile Features</div></div>
+  <div class="stat"><div class="v" style="color:var(--sky)">30</div><div class="l">M41 Opponent Feats</div></div>
+  <div class="stat"><div class="v" style="color:var(--lime)">56</div><div class="l">FE94–122 Features</div></div>
+  <div class="stat"><div class="v" style="color:var(--rose)">0.6648</div><div class="l">ts_mu_rank (current)</div></div>
+</div>
+
+<div class="banner bn-pink">
+  <strong style="color:var(--pink)">The core principle of v1.5:</strong> Every speed rating, rolling form metric, and TrueSkill score in v1.4 was computed from raw split times contaminated by weather. A dog running 29.80s on Heavy8 and 29.80s on Good4 looked identical to the model. The M30 Weather Stack removes this contamination from every feature in the system. The <code>wadj_*</code> prefix marks every corrected feature. Three production parquets are built and on the S: drive ready for integration now.
+</div>
+
+<div class="banner bn-blue">
+  <strong style="color:var(--blue)">Priority #1:</strong> <code>ts_mu_rank</code> is your #1 feature at AUC 0.6648. The wadj retrain (script <code>00l_build_trueskill_wadj.py</code>) is the single highest-ROI action in this entire document. Do this first before any other rebuild.
+</div>
+
+<div class="sec">
+  <h2>v1.4 → v1.5 Delta Summary</h2>
+  <table class="ft">
+    <thead><tr><th>Module Group</th><th>v1.4</th><th>v1.5</th><th>Net Change</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td style="font-weight:600">M1–M3 Speed (raw)</td><td>21 raw</td><td style="color:var(--rose)">0 — DROPPED</td><td style="color:var(--rose)">−21</td><td>Replaced entirely by wadj</td></tr>
+      <tr><td style="font-weight:600">M1–M3 Speed (wadj)</td><td>0</td><td style="color:var(--pink)">37 wadj</td><td style="color:var(--green)">+37</td><td>m30_engineered_37_features.parquet</td></tr>
+      <tr><td style="font-weight:600">M30 Weather Core (M30A/B/D)</td><td>0</td><td style="color:var(--pink)">38</td><td style="color:var(--green)">+38</td><td>m30_weather_adjusted_features.parquet</td></tr>
+      <tr><td style="font-weight:600">M30E Condition History</td><td>0</td><td style="color:var(--pink)">15</td><td style="color:var(--green)">+15</td><td>m30_weather_adjusted_features.parquet</td></tr>
+      <tr><td style="font-weight:600">M30F Next-Start Flags</td><td>0</td><td style="color:var(--pink)">8</td><td style="color:var(--green)">+8</td><td>m30_weather_adjusted_features.parquet</td></tr>
+      <tr><td style="font-weight:600">M30 Career Best</td><td>0</td><td style="color:var(--pink)">6</td><td style="color:var(--green)">+6</td><td>m30_career_best_features.parquet</td></tr>
+      <tr><td style="font-weight:600">M10 TrueSkill (retrained)</td><td>12 raw</td><td style="color:var(--pink)">15 wadj</td><td style="color:var(--green)">+3 new</td><td>00l_build_trueskill_wadj.py → parquet</td></tr>
+      <tr><td style="font-weight:600">M40 Enriched Profiles (A–J)</td><td>0</td><td style="color:var(--teal)">102</td><td style="color:var(--green)">+102</td><td>00t_build_m40_enriched_profiles.py</td></tr>
+      <tr><td style="font-weight:600">M41 Opponent-Relative (A/B/H/I)</td><td>0</td><td style="color:var(--sky)">30</td><td style="color:var(--green)">+30</td><td>00t_build_m41_opponent_relative.py</td></tr>
+      <tr><td style="font-weight:600">xFin (retrained on wadj target)</td><td>8 raw</td><td style="color:var(--pink)">8 wadj</td><td>~0 (values change)</td><td>00s_retrain_xfin_wadj.py</td></tr>
+      <tr><td style="font-weight:600">FE94–119 Pace/Decel/Cornering</td><td>0</td><td style="color:var(--lime)">26</td><td style="color:var(--green)">+26</td><td>00u_build_fe94_122.py</td></tr>
+      <tr><td style="font-weight:600">FE120–122 Fatigue/Lane/Geometry</td><td>0</td><td style="color:var(--lime)">18</td><td style="color:var(--green)">+18</td><td>00u_build_fe94_122.py</td></tr>
+      <tr><td style="font-weight:600">FE201–218 T3 Cross-interactions</td><td>0</td><td style="color:var(--lime)">18</td><td style="color:var(--green)">+18</td><td>After M40+M41 live</td></tr>
+      <tr><td style="font-weight:600">M4–M28 existing (carry + rebuilt)</td><td>183</td><td>183</td><td>— (values change)</td><td>Various rebuild scripts</td></tr>
+      <tr style="font-weight:700;border-top:2px solid var(--border)"><td>TOTAL T1</td><td>216</td><td>~507</td><td style="color:var(--green)">+291</td><td></td></tr>
+      <tr style="font-weight:700"><td>T3 Features</td><td>90</td><td>~138</td><td style="color:var(--green)">+48</td><td>M41I + FE201–218 + expanded rank</td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+
+<!-- ============================================================ DELIVERY FILES -->
+<div id="delivery" class="panel">
+<div class="banner bn-green">All files at <code>S:\Modelling\Docs\Mick\</code>. Join key for every parquet: <strong>RunId + DogId + RaceId</strong>. Validate ≥98% join coverage before integrating.</div>
+
+<h3 style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:10px;">Ready Now — 3 Production Parquets</h3>
+
+<div class="pq">
+  <div class="pq-name">M30D\FinalPack_CAPFixed\m30d_final_production_feature_pack_v2.parquet</div>
+  <div class="pq-desc"><strong>679MB · 89 features · Core weather-adjusted signals + condition history + flags</strong><br>
+  Contains: all wadj_* speed outputs, weather_penalty_seconds, weather_regime (0–6 continuous), surface_moisture_proxy, surface_water_load, surface_state, forgive_flag, sack_flag, wx_geom_flag, dog_wet_track_win_rate, condition_specialty_score, M30B wind/geometry interactions, M30E condition history (15 features), M30F next-start flags (8 features). This is the foundation — all downstream parquets join to this.</div>
+</div>
+
+<div class="pq">
+  <div class="pq-name">m30_career_best_features.parquet</div>
+  <div class="pq-desc"><strong>96MB · 6 features · Career wadj bests (pre-race, shift(1) enforced)</strong><br>
+  career_best_wadj_overall, career_best_wadj_early, career_best_wadj_late, career_best_wadj_at_track, career_best_wadj_at_distance, career_best_wadj_overall_z. All expanding window — no future data. Leakage verified.</div>
+</div>
+
+<div class="pq">
+  <div class="pq-name">m30_engineered_37_features.parquet</div>
+  <div class="pq-desc"><strong>596MB · 55 features · Full rolling/trajectory/pace/form suite on wadj splits</strong><br>
+  All 37 core engineered features plus 18 additional derived. EMA3/5, mean10, best10, consistency, improvement_slope, short_term_trend, trend_acceleration, volatility_regime (data-driven quartile boundaries), early_late_balance, pace_symmetry, energy_distribution, lead_hold_score, win_rate_l10, place_rate_l10, severity_consistency, bounce_risk, peak_effort_carryover, freshness_rebound, race-relative z-scores, track/distance-specific series.<br>
+  <strong style="color:var(--rose)">Critical leakage fix applied:</strong> career run counter gate — run-0 rows → NaN. 58,006 rows fixed.</div>
+</div>
+
+<h3 style="font-size:13px;font-weight:700;color:var(--amber);margin-top:18px;margin-bottom:10px;">Pending — Mick Building Now</h3>
+<table class="ft">
+  <thead><tr><th>File</th><th>Features</th><th>Script</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td class="fn-w" style="font-size:10px">m10_wadj_trueskill_features.parquet</td><td>15</td><td class="fn" style="font-size:10px">00l_build_trueskill_wadj.py</td><td><span class="s s-rebuild">Priority 1</span></td></tr>
+    <tr><td class="fn-w" style="font-size:10px">m26_box_priors_wadj.parquet</td><td>12</td><td class="fn" style="font-size:10px">00p_build_box_priors_wadj.py</td><td><span class="s s-todo">This week</span></td></tr>
+    <tr><td class="fn-w" style="font-size:10px">m40_enriched_profiles.parquet</td><td>102</td><td class="fn" style="font-size:10px">00t_build_m40_enriched_profiles.py</td><td><span class="s s-todo">2 weeks</span></td></tr>
+    <tr><td class="fn-w" style="font-size:10px">m41_opponent_relative.parquet</td><td>30</td><td class="fn" style="font-size:10px">00t_build_m41_opponent_relative.py</td><td><span class="s s-todo">2 weeks</span></td></tr>
+    <tr><td class="fn-w" style="font-size:10px">fe94_122_pace_fatigue_lane.parquet</td><td>56</td><td class="fn" style="font-size:10px">00u_build_fe94_122.py</td><td><span class="s s-todo">3 weeks</span></td></tr>
+    <tr><td class="fn-w" style="font-size:10px">xfin_wadj_features.parquet</td><td>8</td><td class="fn" style="font-size:10px">00s_retrain_xfin_wadj.py</td><td><span class="s s-todo">This week</span></td></tr>
+    <tr><td class="fn-w" style="font-size:10px">HEATH_DELIVERY_V15_WADJ.parquet</td><td>All combined</td><td class="fn" style="font-size:10px">00v_master_wadj_join_for_heath.py</td><td><span class="s s-todo">After all above</span></td></tr>
+  </tbody>
+</table>
+
+<div class="sec" style="margin-top:18px;">
+  <h2>Integration Join Code</h2>
+  <div class="code"><span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+KEYS = [<span class="str">'RunId'</span>, <span class="str">'DogId'</span>, <span class="str">'RaceId'</span>]
+BASE = Path(<span class="str">r"S:\Modelling\Docs\Mick"</span>)
+
+<span class="cm"># Load your TOPAZ12M training frame</span>
+train = pd.read_parquet(<span class="str">r"C:\...\TOPAZ12M_BSP_CLEAN.parquet"</span>)
+
+<span class="cm"># Join the combined delivery parquet</span>
+mick = pd.read_parquet(BASE / <span class="str">'HEATH_DELIVERY_V15_WADJ.parquet'</span>)
+combined = train.merge(mick, on=KEYS, how=<span class="str">'left'</span>)
+
+<span class="cm"># ── DO NOT DROP RAW SPEED COLUMNS ──────────────────────────────────────────
+# Raw speed columns are kept as the "Market Perception Layer" in Context Specialist.
+# Raw = what the market sees (published times, no weather adjustment)
+# Wadj = what SkynetDogs knows (ground-truth ability, condition-corrected)
+# The GAP between them is the exploitable signal. Build M30G divergence features
+# from this delta — see M30G Market Perception Delta module below.
+#
+# Routing:
+#   Base model        → wadj only  (ground-truth ability)
+#   Context Specialist → raw + wadj + M30G delta features (market vs reality)
+#   Uncertainty        → wadj TrueSkill only
+#   T3                 → M41I + M30G signals (market disagreement layer)
+#
+# Rename raw columns to make their role explicit:
+raw_rename = {
+    <span class="str">'EarlySpeedLengths'</span>: <span class="str">'raw_early_speed_lengths'</span>,
+    <span class="str">'OverallSpeedLengths'</span>: <span class="str">'raw_overall_speed_lengths'</span>,
+    <span class="str">'LateSpeedLengths'</span>: <span class="str">'raw_late_speed_lengths'</span>,
+    <span class="str">'EarlySpeedEMA3'</span>: <span class="str">'raw_early_ema3'</span>, <span class="str">'EarlySpeedEMA5'</span>: <span class="str">'raw_early_ema5'</span>,
+    <span class="str">'OverallSpeedEMA3'</span>: <span class="str">'raw_overall_ema3'</span>, <span class="str">'OverallSpeedEMA5'</span>: <span class="str">'raw_overall_ema5'</span>,
+    <span class="str">'LateSpeedEMA3'</span>: <span class="str">'raw_late_ema3'</span>, <span class="str">'LateSpeedEMA5'</span>: <span class="str">'raw_late_ema5'</span>,
+    <span class="str">'EarlySpeedMean10'</span>: <span class="str">'raw_early_mean10'</span>, <span class="str">'OverallSpeedMean10'</span>: <span class="str">'raw_overall_mean10'</span>,
+    <span class="str">'LateSpeedMean10'</span>: <span class="str">'raw_late_mean10'</span>,
+}
+combined = combined.rename(columns={k: v <span class="kw">for</span> k,v <span class="kw">in</span> raw_rename.items() <span class="kw">if</span> k <span class="kw">in</span> combined.columns})
+
+<span class="cm"># Build M30G divergence features (Market vs SkynetDogs battle)</span>
+combined[<span class="str">'perception_gap_overall'</span>] = combined[<span class="str">'raw_overall_ema5'</span>] - combined[<span class="str">'wadj_overall_ema5'</span>]
+combined[<span class="str">'perception_gap_early'</span>]   = combined[<span class="str">'raw_early_ema5'</span>]   - combined[<span class="str">'wadj_early_ema5'</span>]
+combined[<span class="str">'perception_gap_late'</span>]    = combined[<span class="str">'raw_late_ema5'</span>]    - combined[<span class="str">'wadj_late_ema5'</span>]
+<span class="cm"># Negative = market thinks dog is slower than it actually is → potential value
+# Positive = market overrating dog on recent fast-ground times → potential fade</span></div>
+</div>
+</div>
+
+<!-- ============================================================ M30 ALL FEATURES -->
+<div id="m30-features" class="panel">
+<div class="banner bn-pink">Complete M30 Weather Stack — every feature named. Source file for all: <code>m30d_final_production_feature_pack_v2.parquet</code> except Career Best which is separate. All join on RunId+DogId+RaceId.</div>
+
+<div class="mb">
+  <h3 style="color:var(--pink)">M30A — Base Condition Signals <span class="fc">12</span></h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Raw condition signals standardised before physics adjustment. Inputs to M30D pipeline.</p>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Type</th><th>Specialist</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-w">official_track_condition</td><td>ordinal</td><td>Context</td><td>Track condition code as integer (1=Fast → 9=Heavy)</td></tr>
+      <tr><td class="fn-w">track_condition_cat</td><td>categorical</td><td>Context</td><td>Good/Dead/Soft/Heavy string (encoded)</td></tr>
+      <tr><td class="fn-w">rail_position_encoded</td><td>ordinal</td><td>Context</td><td>Rail position encoded (True/Out N metres)</td></tr>
+      <tr><td class="fn-w">weather_at_race</td><td>categorical</td><td>Context</td><td>Fine/Cloudy/Overcast/Rain/Showers</td></tr>
+      <tr><td class="fn-w">wind_speed_kmh</td><td>continuous</td><td>Context</td><td>Wind speed in km/h at race time</td></tr>
+      <tr><td class="fn-w">wind_direction_degrees</td><td>continuous</td><td>Context</td><td>Wind direction in degrees (0–360)</td></tr>
+      <tr><td class="fn-w">temperature_c</td><td>continuous</td><td>Context</td><td>Air temperature at meeting</td></tr>
+      <tr><td class="fn-w">humidity_pct</td><td>continuous</td><td>Context</td><td>Humidity percentage</td></tr>
+      <tr><td class="fn-w">rainfall_mm_24h</td><td>continuous</td><td>Context</td><td>Rainfall in prior 24 hours</td></tr>
+      <tr><td class="fn-w">rainfall_mm_7d</td><td>continuous</td><td>Context</td><td>Rainfall in prior 7 days (cumulative load)</td></tr>
+      <tr><td class="fn-w">meeting_condition_index</td><td>continuous</td><td>Context</td><td>Composite raw condition index for meeting</td></tr>
+      <tr><td class="fn-w">condition_severity_flag</td><td>binary</td><td>Context</td><td>1 = conditions significantly worse than typical</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mb">
+  <h3 style="color:var(--pink)">M30B — Wind &amp; Geometry Interactions <span class="fc">8</span></h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Wind direction vs Michael's proprietary track orientation surveys. Track-specific wind exposure.</p>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Type</th><th>Specialist</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-w">track_orientation_degrees</td><td>continuous</td><td>Context</td><td>Track main axis from survey (proprietary measurement)</td></tr>
+      <tr><td class="fn-w">wind_track_angle</td><td>continuous</td><td>Context</td><td>Angle between wind direction and track orientation</td></tr>
+      <tr><td class="fn-w">headwind_component_ms</td><td>continuous</td><td>Context</td><td>Headwind component for this race (negative = tailwind)</td></tr>
+      <tr><td class="fn-w">wind_penalty_seconds</td><td>continuous</td><td>Context</td><td>Wind-induced time penalty in seconds (physics model)</td></tr>
+      <tr><td class="fn-w">track_wind_exposure_index</td><td>continuous</td><td>Context</td><td>Track-specific wind exposure from geometry</td></tr>
+      <tr><td class="fn-w">wind_geometry_interaction</td><td>continuous</td><td>Context</td><td>wind_penalty × geometry_demand interaction</td></tr>
+      <tr><td class="fn-w">box_wind_advantage</td><td>continuous</td><td>Base</td><td>Per-box wind advantage given track orientation and draw</td></tr>
+      <tr><td class="fn-w">geometry_demand_wadj</td><td>continuous</td><td>Context</td><td>GeomDemand × surface_state interaction (physics-corrected)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mb">
+  <h3 style="color:var(--pink)">M30D — Core Weather-Adjusted Outputs <span class="fc">18</span> <span class="b b-wadj">CORE</span></h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Primary outputs. Everything downstream reads from these. These are the three columns that replace M1/M2/M3 raw speed in the Base model.</p>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Type</th><th>Specialist</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-w">wadj_overall_speed_lengths</td><td>cont, race-rel</td><td>Base</td><td>Weather-adjusted overall rating. <strong>Replaces OverallSpeedLengths.</strong></td></tr>
+      <tr><td class="fn-w">wadj_early_speed_lengths</td><td>cont, race-rel</td><td>Base</td><td>Weather-adjusted first split. <strong>Replaces EarlySpeedLengths.</strong></td></tr>
+      <tr><td class="fn-w">wadj_late_speed_lengths</td><td>cont, race-rel</td><td>Base</td><td>Weather-adjusted late split. <strong>Replaces LateSpeedLengths.</strong></td></tr>
+      <tr><td class="fn-w">weather_penalty_seconds</td><td>continuous</td><td>Context</td><td>Total time penalty for this race from all weather factors</td></tr>
+      <tr><td class="fn-w">weather_regime</td><td>continuous 0–6</td><td>Context</td><td>6-category physics regime. Replaces Fast/Good/Dead/Slow.</td></tr>
+      <tr><td class="fn-w">surface_moisture_proxy</td><td>continuous 0–1</td><td>Context</td><td>Physics-based moisture. Far more granular than condition codes.</td></tr>
+      <tr><td class="fn-w">surface_water_load</td><td>continuous</td><td>Context</td><td>Cumulative rainfall load. Higher = more adverse for early speed.</td></tr>
+      <tr><td class="fn-w">surface_state</td><td>categorical 6-level</td><td>Context</td><td>Derived surface classification from physics engine.</td></tr>
+      <tr><td class="fn-w">wadj_overall_ema3_raw</td><td>continuous</td><td>Base</td><td>3-run EMA from M30D (pre-engineering). Use m30_eng37 version.</td></tr>
+      <tr><td class="fn-w">wadj_overall_ema5_raw</td><td>continuous</td><td>Base</td><td>5-run EMA from M30D (pre-engineering). Use m30_eng37 version.</td></tr>
+      <tr><td class="fn-w">wadj_early_ema3_raw</td><td>continuous</td><td>Base</td><td>Early EMA3 from M30D core</td></tr>
+      <tr><td class="fn-w">wadj_early_ema5_raw</td><td>continuous</td><td>Base</td><td>Early EMA5 from M30D core</td></tr>
+      <tr><td class="fn-w">wadj_late_ema3_raw</td><td>continuous</td><td>Base</td><td>Late EMA3 from M30D core</td></tr>
+      <tr><td class="fn-w">wadj_late_ema5_raw</td><td>continuous</td><td>Base</td><td>Late EMA5 from M30D core</td></tr>
+      <tr><td class="fn-w">wadj_overall_mean10_raw</td><td>continuous</td><td>Base</td><td>10-run mean overall from M30D core</td></tr>
+      <tr><td class="fn-w">wadj_early_mean10_raw</td><td>continuous</td><td>Base</td><td>10-run mean early from M30D core</td></tr>
+      <tr><td class="fn-w">wadj_late_mean10_raw</td><td>continuous</td><td>Base</td><td>10-run mean late from M30D core</td></tr>
+      <tr><td class="fn-w">weather_adjusted_time</td><td>continuous</td><td>—</td><td>Full adjusted race time in seconds. <strong>xFin retraining target.</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mb">
+  <h3 style="color:var(--pink)">M30E — Condition History <span class="fc">15</span></h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Dog-level historical performance in different conditions. Rolling, pre-race only.</p>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Specialist</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-w">dog_wet_track_win_rate</td><td>Context</td><td>Rolling win rate in races where surface_moisture_proxy &gt;0.5</td></tr>
+      <tr><td class="fn-w">dog_fast_track_win_rate</td><td>Context</td><td>Rolling win rate in surface_moisture_proxy &lt;0.2</td></tr>
+      <tr><td class="fn-w">condition_specialty_score</td><td>Context</td><td>wet_win_rate − fast_win_rate. Positive = wet specialist.</td></tr>
+      <tr><td class="fn-w">condition_specialist_flag</td><td>Context</td><td>Binary: abs(condition_specialty_score) &gt;0.15</td></tr>
+      <tr><td class="fn-w">best_wadj_on_fast</td><td>Context</td><td>Best wadj rating in weather_regime &lt;2 conditions</td></tr>
+      <tr><td class="fn-w">best_wadj_on_heavy</td><td>Context</td><td>Best wadj rating in weather_regime &gt;4 conditions</td></tr>
+      <tr><td class="fn-w">wadj_performance_vs_surface</td><td>Context</td><td>wadj_overall_ema5 − best_wadj_on_surface (current surface)</td></tr>
+      <tr><td class="fn-w">wet_track_place_rate</td><td>Context</td><td>Rolling place rate on heavy conditions</td></tr>
+      <tr><td class="fn-w">condition_consistency_score</td><td>Context</td><td>How consistent performance is across conditions</td></tr>
+      <tr><td class="fn-w">first_time_heavy_flag</td><td>Context</td><td>Binary: no prior starts in weather_regime &gt;4</td></tr>
+      <tr><td class="fn-w">condition_step_up_flag</td><td>Context</td><td>Today surface_moisture_proxy &gt; prior by &gt;0.3</td></tr>
+      <tr><td class="fn-w">condition_step_down_flag</td><td>Context</td><td>Today surface_moisture_proxy &lt; prior by &gt;0.3</td></tr>
+      <tr><td class="fn-w">surface_transition_penalty</td><td>Context</td><td>Magnitude of condition change × condition_specialty_score</td></tr>
+      <tr><td class="fn-w">wet_track_advantage_index</td><td>Context</td><td>Composite: wet_win_rate × best_wadj_on_heavy normalised</td></tr>
+      <tr><td class="fn-w">expected_condition_adjustment</td><td>Context</td><td>Expected performance change given today's conditions vs prior</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mb">
+  <h3 style="color:var(--pink)">M30F — Next-Start Edge Flags <span class="fc">8</span></h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Direct betting edge flags. Market systematically misprices condition transitions.</p>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Specialist</th><th>Edge Logic</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-w">forgive_flag</td><td>Context</td><td>Prior moisture_proxy &gt;0.5, today &lt;0.3 → ran on heavy last time, fast today. Market may not have forgiven the poor run.</td></tr>
+      <tr><td class="fn-w">sack_flag</td><td>Context</td><td>Prior moisture_proxy &lt;0.2, today &gt;0.5 → ran great on fast, today heavy. Expect regression. Fade signal.</td></tr>
+      <tr><td class="fn-w">wx_geom_flag</td><td>Context</td><td>Wind direction aligns with track orientation for this box. Tailwind advantage vs others.</td></tr>
+      <tr><td class="fn-w">forgive_magnitude</td><td>Context</td><td>Size of condition improvement from last start (continuous forgive signal)</td></tr>
+      <tr><td class="fn-w">sack_magnitude</td><td>Context</td><td>Size of condition worsening from last start (continuous sack signal)</td></tr>
+      <tr><td class="fn-w">track_debut_in_conditions</td><td>Context</td><td>First time at this track in these conditions (regime bucket)</td></tr>
+      <tr><td class="fn-w">consecutive_wet_runs</td><td>Context</td><td>Number of consecutive runs in wet conditions. High = adapted vs fresh dogs.</td></tr>
+      <tr><td class="fn-w">condition_return_flag</td><td>Context</td><td>Returning to conditions where dog has historically excelled</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mb" style="border-color:rgba(251,191,36,.4)">
+  <h3 style="color:var(--amber)">M30G — Market Perception Delta <span class="fc">18</span> <span class="b b-new">NEW MODULE</span> · Context Specialist + T3</h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">The "Raw vs Wadj" battle — Market vs SkynetDogs. Raw speed = what the market prices off (published times, no weather adjustment). Wadj speed = what the model knows (ground-truth ability). The gap between them is the exploitable edge. Build these directly from the renamed raw columns in the training frame. A <strong style="color:var(--amber)">negative gap</strong> means the market thinks the dog is slower than it actually is (value). A <strong style="color:var(--rose)">positive gap</strong> means the market is overrating recent fast-ground form (fade).</p>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Formula</th><th>Target</th><th>Edge Signal</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-g">perception_gap_overall</td><td style="font-size:10px;color:var(--text-dim)">raw_overall_ema5 − wadj_overall_ema5</td><td>Context + T3</td><td style="font-size:10px;color:var(--amber)">Core market illusion signal. Negative = hidden value.</td></tr>
+      <tr><td class="fn-g">perception_gap_early</td><td style="font-size:10px;color:var(--text-dim)">raw_early_ema5 − wadj_early_ema5</td><td>Context + T3</td><td style="font-size:10px;color:var(--amber)">Early speed illusion. Market can't see early split was suppressed by conditions.</td></tr>
+      <tr><td class="fn-g">perception_gap_late</td><td style="font-size:10px;color:var(--text-dim)">raw_late_ema5 − wadj_late_ema5</td><td>Context + T3</td><td style="font-size:10px;color:var(--amber)">Finishing strength illusion. Late split most affected by heavy ground.</td></tr>
+      <tr><td class="fn-g">perception_gap_rolling_mean</td><td style="font-size:10px;color:var(--text-dim)">EMA5 of perception_gap_overall (shift 1)</td><td>Context</td><td style="font-size:10px">Persistent vs one-off perception gaps</td></tr>
+      <tr><td class="fn-g">perception_gap_trend</td><td style="font-size:10px;color:var(--text-dim)">Slope of perception_gap_overall over L5</td><td>Context</td><td style="font-size:10px">Is the gap widening or closing over recent runs?</td></tr>
+      <tr><td class="fn-g">perception_gap_volatility</td><td style="font-size:10px;color:var(--text-dim)">Std dev of perception_gap_overall over L10</td><td>Context</td><td style="font-size:10px">Consistent vs erratic condition exposure</td></tr>
+      <tr><td class="fn-g">market_underrate_flag</td><td style="font-size:10px;color:var(--text-dim)">perception_gap_overall &lt; −threshold (empirical)</td><td>T3</td><td style="font-size:10px;color:var(--green)">Market has materially underrated this dog</td></tr>
+      <tr><td class="fn-g">market_overrate_flag</td><td style="font-size:10px;color:var(--text-dim)">perception_gap_overall &gt; +threshold</td><td>T3</td><td style="font-size:10px;color:var(--rose)">Market has been fooled by recent fast-ground form</td></tr>
+      <tr><td class="fn-g">forgive_gap_combined</td><td style="font-size:10px;color:var(--text-dim)">forgive_flag × perception_gap_overall</td><td>T3</td><td style="font-size:10px;color:var(--green)">Continuous forgive signal — stronger than binary flag</td></tr>
+      <tr><td class="fn-g">sack_gap_combined</td><td style="font-size:10px;color:var(--text-dim)">sack_flag × perception_gap_overall</td><td>T3</td><td style="font-size:10px;color:var(--rose)">Continuous sack signal</td></tr>
+      <tr><td class="fn-g">trueskill_perception_gap</td><td style="font-size:10px;color:var(--text-dim)">raw_ts_mu_rank − ts_mu_rank_wadj (once both built)</td><td>T3</td><td style="font-size:10px;color:var(--amber)">TrueSkill rank mismatch — market vs model ability rank</td></tr>
+      <tr><td class="fn-g">raw_vs_wadj_overall_z</td><td style="font-size:10px;color:var(--text-dim)">perception_gap_overall z-scored within race field</td><td>T3</td><td style="font-size:10px">Which dog has the biggest gap vs field average</td></tr>
+      <tr><td class="fn-g">market_deception_score</td><td style="font-size:10px;color:var(--text-dim)">Composite: perception_gap_overall × condition_specialty_score × weather_regime</td><td>T3</td><td style="font-size:10px;color:var(--amber)">Regime-weighted deception — strongest in high-moisture races</td></tr>
+      <tr><td class="fn-g">raw_overall_ema5</td><td style="font-size:10px;color:var(--text-dim)">Renamed from OverallSpeedEMA5 — kept as market anchor</td><td>Context</td><td style="font-size:10px">What the market prices off</td></tr>
+      <tr><td class="fn-g">raw_early_ema5</td><td style="font-size:10px;color:var(--text-dim)">Renamed from EarlySpeedEMA5</td><td>Context</td><td style="font-size:10px">Market's early speed view</td></tr>
+      <tr><td class="fn-g">raw_late_ema5</td><td style="font-size:10px;color:var(--text-dim)">Renamed from LateSpeedEMA5</td><td>Context</td><td style="font-size:10px">Market's finishing strength view</td></tr>
+      <tr><td class="fn-g">raw_overall_mean10</td><td style="font-size:10px;color:var(--text-dim)">Renamed from OverallSpeedMean10</td><td>Context</td><td style="font-size:10px">Market's form window</td></tr>
+      <tr><td class="fn-g">raw_consistency_overall</td><td style="font-size:10px;color:var(--text-dim)">CV of raw overall L10 — market-perceived consistency</td><td>Context</td><td style="font-size:10px">High raw consistency on fast ground can mask true variance</td></tr>
+    </tbody>
+  </table>
+  <div style="margin-top:10px;padding:10px 14px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.25);border-radius:6px;font-size:11px;color:var(--text-dim);line-height:1.7">
+    <strong style="color:var(--amber)">Architecture rule:</strong> Raw columns go to <strong>Context Specialist only</strong> — never Base model. Base model must represent ground-truth ability (wadj). Context is where "what does the market see" belongs. T3 gets the delta/composite features directly as high-signal inputs.<br>
+    <strong style="color:var(--amber)">Naming convention:</strong> All kept raw columns renamed with <code>raw_</code> prefix to make their role explicit in training frames and prevent accidental use in Base model.
+  </div>
+</div>
+
+<div class="mb">
+  <h3 style="color:var(--pink)">M30 Career Best (wadj) <span class="fc">6</span> <span class="b b-done">m30_career_best_features.parquet</span></h3>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Specialist</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-w">career_best_wadj_overall</td><td>Base</td><td>Lifetime best wadj_overall_speed_lengths (pre-race, expanding window)</td></tr>
+      <tr><td class="fn-w">career_best_wadj_early</td><td>Base</td><td>Lifetime best wadj_early_speed_lengths</td></tr>
+      <tr><td class="fn-w">career_best_wadj_late</td><td>Base</td><td>Lifetime best wadj_late_speed_lengths</td></tr>
+      <tr><td class="fn-w">career_best_wadj_at_track</td><td>Base</td><td>Best wadj_overall at this specific track</td></tr>
+      <tr><td class="fn-w">career_best_wadj_at_distance</td><td>Base</td><td>Best wadj_overall at this specific distance</td></tr>
+      <tr><td class="fn-w">career_best_wadj_overall_z</td><td>Base</td><td>career_best_wadj_overall z-scored within race field</td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+
+<!-- ============================================================ 37 ENGINEERED -->
+<div id="eng37" class="panel">
+<div class="banner bn-pink">All 37 engineered features from <code>m30_engineered_37_features.parquet</code>. These are the direct replacements for the raw M1/M2/M3 rolling features. All leak-verified: career run counter gate, run-0 → NaN, shift(1) enforced.</div>
+
+<table class="ft">
+  <thead><tr><th>Feature</th><th>Category</th><th>Replaces</th><th>Specialist</th></tr></thead>
+  <tbody>
+    <tr><td class="fn-w">wadj_overall_ema3</td><td>Rolling</td><td class="fn">OverallSpeedEMA3</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_overall_ema5</td><td>Rolling</td><td class="fn">OverallSpeedEMA5</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_overall_mean10</td><td>Rolling</td><td class="fn">OverallSpeedMean10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_overall_best10</td><td>Rolling</td><td class="fn">OverallSpeedBest10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_overall_std10</td><td>Rolling</td><td class="fn">OverallSpeedStd10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_early_ema3</td><td>Rolling</td><td class="fn">EarlySpeedEMA3</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_early_ema5</td><td>Rolling</td><td class="fn">EarlySpeedEMA5</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_early_mean10</td><td>Rolling</td><td class="fn">EarlySpeedMean10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_early_best10</td><td>Rolling</td><td class="fn">EarlySpeedBest10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_early_std10</td><td>Rolling</td><td class="fn">EarlySpeedStd10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_late_ema3</td><td>Rolling</td><td class="fn">LateSpeedEMA3</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_late_ema5</td><td>Rolling</td><td class="fn">LateSpeedEMA5</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_late_mean10</td><td>Rolling</td><td class="fn">LateSpeedMean10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_late_best10</td><td>Rolling</td><td class="fn">LateSpeedBest10</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_consistency_overall</td><td>Consistency</td><td class="fn">OverallSpeedConsistency</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_consistency_early</td><td>Consistency</td><td class="fn">EarlySpeedConsistency</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_consistency_late</td><td>Consistency</td><td class="fn">LateSpeedConsistency</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_improvement_slope</td><td>Trajectory</td><td class="fn">ImprovementSlopeLast10</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_short_term_trend</td><td>Trajectory</td><td class="fn">ShortTermTrendLast5</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_trend_acceleration</td><td>Trajectory</td><td class="fn">TrendAccelerationIndex</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_volatility</td><td>Variance</td><td class="fn">PerformanceVolatilityLast10</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_volatility_regime</td><td>Variance</td><td class="fn">VolatilityRegimeState</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_early_late_balance</td><td>Pace</td><td class="fn">EarlyLateBalanceScore</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_pace_symmetry</td><td>Pace</td><td class="fn">PaceSymmetryIndex</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_energy_distribution</td><td>Pace</td><td class="fn">EnergyDistributionEntropy</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_lead_hold_score</td><td>Pace</td><td class="fn">LeadHoldScore</td><td>Context</td></tr>
+    <tr><td class="fn-w">wadj_win_rate_l10</td><td>Form</td><td class="fn">WinConversionRate</td><td>Behaviour</td></tr>
+    <tr><td class="fn-w">wadj_place_rate_l10</td><td>Form</td><td class="fn">RunnerUpIndex</td><td>Behaviour</td></tr>
+    <tr><td class="fn-w">wadj_severity_consistency</td><td>Risk</td><td class="fn">MeanSeverityLast10</td><td>Behaviour</td></tr>
+    <tr><td class="fn-w">wadj_bounce_risk</td><td>Risk</td><td class="fn">TailRisk95Last20</td><td>Behaviour</td></tr>
+    <tr><td class="fn-w">wadj_peak_effort_carryover</td><td>Risk</td><td class="fn">PeakEffortCarryover</td><td>Behaviour</td></tr>
+    <tr><td class="fn-w">wadj_track_overall_z</td><td>Race-rel</td><td style="color:var(--green);font-size:10px">NEW</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_track_early_z</td><td>Race-rel</td><td style="color:var(--green);font-size:10px">NEW</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_track_late_z</td><td>Race-rel</td><td style="color:var(--green);font-size:10px">NEW</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_at_track_ema5</td><td>Track-specific</td><td style="color:var(--green);font-size:10px">NEW</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_at_track_best</td><td>Track-specific</td><td style="color:var(--green);font-size:10px">NEW</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_at_distance_ema5</td><td>Track-specific</td><td style="color:var(--green);font-size:10px">NEW</td><td>Base</td></tr>
+    <tr><td class="fn-w">wadj_at_distance_best</td><td>Track-specific</td><td style="color:var(--green);font-size:10px">NEW</td><td>Base</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:var(--text-dim);margin-top:10px;">Note: m30_engineered_37_features.parquet contains 55 total columns — the 37 core above plus 18 additional derived features (freshness_rebound, runnerup_share, win_scarcity, and extended track/distance series).</p>
+</div>
+
+<!-- ============================================================ TRUESKILL -->
+<div id="trueskill" class="panel">
+<div class="banner bn-blue"><strong style="color:var(--blue)">Priority #1 — retrain before anything else.</strong> ts_mu_rank is your #1 feature at AUC 0.6648. Script: <code>00l_build_trueskill_wadj.py</code>. Output: <code>m10_wadj_trueskill_features.parquet</code>.</div>
+
+<div class="mb">
+  <h3 style="color:var(--blue)">M10_WADJ — Weather-Adjusted TrueSkill <span class="fc">15</span> <span class="b b-crit">Retrain Required</span></h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Retrain using <code>wadj_overall_speed_lengths</code> as ranking signal (replaces raw resultTime). Strict pre-race priors only — shift(1) enforced. Expected ts_mu_rank_wadj AUC → 0.68–0.70.</p>
+  <table class="ft">
+    <thead><tr><th>v1.4 Feature (Raw)</th><th>v1.5 Feature (Wadj)</th><th>Specialist</th><th>Expected Impact</th></tr></thead>
+    <tbody>
+      <tr><td class="fn">ts_mu</td><td class="fn-w">ts_mu_wadj</td><td>Uncertainty</td><td>Ability estimated without condition noise</td></tr>
+      <tr><td class="fn">ts_sigma</td><td class="fn-w">ts_sigma_wadj</td><td>Uncertainty</td><td>Tighter sigma — genuine uncertainty only</td></tr>
+      <tr><td class="fn">ts_exposure</td><td class="fn-w">ts_exposure_wadj</td><td>Uncertainty</td><td>Exposure on adjusted basis</td></tr>
+      <tr><td class="fn">ts_mu_rank <strong style="color:var(--rose)">(AUC 0.6648 #1)</strong></td><td class="fn-w">ts_mu_rank_wadj</td><td>Uncertainty</td><td style="color:var(--green)">Expected +0.015–0.035 AUC</td></tr>
+      <tr><td class="fn">ts_exposure_rank</td><td class="fn-w">ts_exposure_rank_wadj</td><td>Uncertainty</td><td>—</td></tr>
+      <tr><td class="fn">ts_mu_z <strong style="color:var(--rose)">(AUC 0.6612 #2)</strong></td><td class="fn-w">ts_mu_z_wadj</td><td>Uncertainty</td><td style="color:var(--green)">Expected +0.015–0.030 AUC</td></tr>
+      <tr><td class="fn">ts_sigma_z</td><td class="fn-w">ts_sigma_z_wadj</td><td>Uncertainty</td><td>Meaningful — variance = true uncertainty</td></tr>
+      <tr><td class="fn">ts_uncertainty_penalty</td><td class="fn-w">ts_uncertainty_penalty_wadj</td><td>Uncertainty</td><td>—</td></tr>
+      <tr><td class="fn">ts_false_favourite_flag</td><td class="fn-w">ts_false_favourite_flag_wadj</td><td>Uncertainty</td><td>—</td></tr>
+      <tr><td class="fn">ts_mu_trend</td><td class="fn-w">ts_mu_trend_wadj</td><td>Uncertainty</td><td>Direction of mu change on wadj series</td></tr>
+      <tr><td class="fn">ts_breakout_flag</td><td class="fn-w">ts_breakout_flag_wadj</td><td>Uncertainty</td><td>—</td></tr>
+      <tr><td class="fn">ts_chaos_adjusted_mu</td><td class="fn-w">ts_chaos_adjusted_mu_wadj</td><td>Uncertainty</td><td>Chaos-adjusted mu without condition noise</td></tr>
+      <tr><td style="color:var(--green);font-size:10px">NEW</td><td class="fn-g">ts_mu_wadj_at_track</td><td>Uncertainty</td><td>Track-specific TrueSkill (DogId+TrackName grouping)</td></tr>
+      <tr><td style="color:var(--green);font-size:10px">NEW</td><td class="fn-g">ts_mu_wadj_on_surface</td><td>Uncertainty</td><td>Surface-grouped TS (weather_regime &gt;3 = wet group)</td></tr>
+      <tr><td style="color:var(--green);font-size:10px">NEW</td><td class="fn-g">ts_mu_wadj_trend</td><td>Uncertainty</td><td>Sign of recent mu change (ts_mu_wadj.diff() direction)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mb">
+  <h3 style="color:var(--blue)">Trainer Priors + Box Priors — Wadj Rebuild</h3>
+  <table class="ft">
+    <thead><tr><th>Prior</th><th>v1.4 Problem</th><th>v1.5 Fix</th><th>Features</th><th>Script</th></tr></thead>
+    <tbody>
+      <tr>
+        <td style="font-weight:600">Trainer Win Priors</td>
+        <td style="font-size:10px;color:var(--rose)">Grouped by TrainerName string. No Bayesian shrinkage. Condition-contaminated win rates.</td>
+        <td style="font-size:10px;color:var(--green)">TrainerId + James-Stein Bayesian shrinkage + wadj win rates per trainer</td>
+        <td><span class="fn-g" style="font-size:10px">trainer_wadj_win_rate, trainer_wadj_place_rate, trainer_first_starter_wadj_wr, trainer_wet_track_specialty</span></td>
+        <td class="fn" style="font-size:10px">00w_rebuild_trainer_priors_wadj.py</td>
+      </tr>
+      <tr>
+        <td style="font-weight:600">M26 BoxPriors</td>
+        <td style="font-size:10px;color:var(--rose)">Raw early split priors. Box advantage contaminated by condition (heavy days inflate some boxes).</td>
+        <td style="font-size:10px;color:var(--green)">wadj_early_speed_lengths priors per box×track + separate heavy/fast regime priors</td>
+        <td><span class="fn-w" style="font-size:10px">TrackBoxPrior_wadj, BoxHeatIndex_wadj, BoxPodiumRate_wadj, BoxBreakConsistency_wadj, TrackBoxPrior_wadj_heavy, TrackBoxPrior_wadj_fast</span></td>
+        <td class="fn" style="font-size:10px">00p_build_box_priors_wadj.py</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</div>
+
+<!-- ============================================================ MODULE UPGRADES -->
+<div id="module-upgrades" class="panel">
+<div class="banner bn-amber">These are existing v1.4 modules that must be rebuilt on wadj inputs. The features keep the same names but their values change. Some (marked Rebuild) need new computations. Some (marked Ready) just need the input column swapped.</div>
+
+<table class="ft">
+  <thead>
+    <tr><th>v1.4 Module</th><th>v1.4 Features to Replace</th><th>v1.5 Wadj Replacements</th><th>Source</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="font-weight:600;color:var(--green)">M1 EarlySpeed</td>
+      <td class="fn" style="font-size:10px">EarlySpeedLengths<br>EarlySpeedEMA3, EarlySpeedEMA5<br>EarlySpeedMean10, EarlySpeedBest10<br>EarlySpeedStd10, EarlySpeedConsistency</td>
+      <td class="fn-w" style="font-size:10px">wadj_early_speed_lengths<br>wadj_early_ema3, wadj_early_ema5<br>wadj_early_mean10, wadj_early_best10<br>wadj_early_std10, wadj_consistency_early</td>
+      <td style="font-size:10px">m30_engineered_37</td>
+      <td><span class="s s-ready">Ready — drop-in</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--green)">M2 LateSpeed</td>
+      <td class="fn" style="font-size:10px">LateSpeedLengths<br>LateSpeedEMA3, LateSpeedEMA5<br>LateSpeedMean10, LateSpeedBest10<br>LateSpeedStd10, LateSpeedConsistency</td>
+      <td class="fn-w" style="font-size:10px">wadj_late_speed_lengths<br>wadj_late_ema3, wadj_late_ema5<br>wadj_late_mean10, wadj_late_best10<br>wadj_late_std10, wadj_consistency_late</td>
+      <td style="font-size:10px">m30_engineered_37</td>
+      <td><span class="s s-todo">Check marker2 coverage first</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--green)">M3 OverallSpeed</td>
+      <td class="fn" style="font-size:10px">OverallSpeedLengths<br>OverallSpeedEMA3, OverallSpeedEMA5<br>OverallSpeedMean10, OverallSpeedBest10<br>OverallSpeedStd10, OverallSpeedConsistency</td>
+      <td class="fn-w" style="font-size:10px">wadj_overall_speed_lengths<br>wadj_overall_ema3, wadj_overall_ema5<br>wadj_overall_mean10, wadj_overall_best10<br>wadj_overall_std10, wadj_consistency_overall</td>
+      <td style="font-size:10px">m30_engineered_37</td>
+      <td><span class="s s-ready">Ready — drop-in</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--amber)">M4 BehaviourProfiles</td>
+      <td class="fn" style="font-size:10px">WinConversionRate<br>RunnerUpIndex<br>RunnerUpShareOfPlaces<br>WinScarcityIndex</td>
+      <td class="fn-w" style="font-size:10px">wadj_win_rate_l10<br>wadj_place_rate_l10<br>wadj_runnerup_share (build from above)<br>wadj_win_scarcity (build: (1-wr)×z)</td>
+      <td style="font-size:10px">m30_engineered_37</td>
+      <td><span class="s s-ready">Ready</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--amber)">M5 ScaledSeverity</td>
+      <td class="fn" style="font-size:10px">MeanSeverityLast10<br>SevereFailureRateLast10<br>TailRisk95Last20<br>SeverityConsistencyIndex</td>
+      <td class="fn-w" style="font-size:10px">wadj_severity_consistency<br>wadj_severe_failure_rate (build)<br>wadj_tail_risk_95 (build)<br>wadj_severity_consistency</td>
+      <td style="font-size:10px">m30_engineered_37</td>
+      <td><span class="s s-ready">Ready</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--violet)">M7 TrajectoryRegime</td>
+      <td class="fn" style="font-size:10px">ImprovementSlopeLast10 → <span style="color:var(--green)">Ready</span><br>ShortTermTrendLast5 → <span style="color:var(--green)">Ready</span><br>TrendAccelerationIndex → <span style="color:var(--green)">Ready</span><br>PerformanceVolatilityLast10 → <span style="color:var(--green)">Ready</span><br>VolatilityRegimeState → <span style="color:var(--green)">Ready</span><br>ChangePointFlag → <span style="color:var(--rose)">REBUILD</span><br>RegimeShiftMagnitude → Build<br>BreakoutProbabilityIndex → Build<br>DeclineRiskScore → Build</td>
+      <td class="fn-w" style="font-size:10px">wadj_improvement_slope<br>wadj_short_term_trend<br>wadj_trend_acceleration<br>wadj_volatility<br>wadj_volatility_regime<br>ChangePointFlag_wadj (CUSUM)<br>wadj_regime_shift_mag<br>wadj_breakout_prob<br>wadj_decline_risk</td>
+      <td style="font-size:10px">m30_eng37 + 00m script</td>
+      <td><span class="s s-rebuild">CP flag rebuild</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--violet)">M9 Overvaluation</td>
+      <td class="fn" style="font-size:10px">FastButFragileFlag<br>SpeedSeverityTension<br>DecliningFavouriteRisk<br>RaceOvervaluationIndex</td>
+      <td class="fn-w" style="font-size:10px">FastButFragileFlag_wadj<br>SpeedSeverityTension_wadj<br>DecliningFavouriteRisk_wadj (+ sack_flag)<br>RaceOvervaluationIndex_wadj</td>
+      <td style="font-size:10px">00n script</td>
+      <td><span class="s s-rebuild">Rebuild composites</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--rose)">M10 TrueSkill</td>
+      <td class="fn" style="font-size:10px">ts_mu, ts_sigma, ts_mu_rank<br>ts_mu_z, ts_exposure, etc.</td>
+      <td class="fn-w" style="font-size:10px">ts_mu_wadj, ts_sigma_wadj<br>ts_mu_rank_wadj, ts_mu_z_wadj, etc.</td>
+      <td style="font-size:10px">00l script</td>
+      <td><span class="s s-rebuild">PRIORITY RETRAIN</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--lime)">M25 CompositePace</td>
+      <td class="fn" style="font-size:10px">SectionalSignatureCluster<br>EarlyLateBalanceScore<br>PaceSymmetryIndex<br>EnergyDistributionEntropy<br>LeadHoldScore</td>
+      <td class="fn-w" style="font-size:10px">SectionalSignatureCluster_wadj (k-means refit)<br>wadj_early_late_balance<br>wadj_pace_symmetry<br>wadj_energy_distribution<br>wadj_lead_hold_score</td>
+      <td style="font-size:10px">00o script + m30_eng37</td>
+      <td><span class="s s-rebuild">Reclassify clusters</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:600;color:var(--amber)">M27 StructuralState</td>
+      <td class="fn" style="font-size:10px">ImprovingState, RegressingState<br>VolatileState, StableEliteState<br>BounceRisk, FreshnessRebound<br>TrendPersistence, BounceRisk</td>
+      <td class="fn-w" style="font-size:10px">ImprovingState_wadj, RegressingState_wadj<br>VolatileState_wadj, StableEliteState_wadj<br>wadj_bounce_risk (m30_eng37)<br>wadj_freshness_rebound (m30_eng37)<br>wadj_trend_persistence</td>
+      <td style="font-size:10px">00q script + m30_eng37</td>
+      <td><span class="s s-rebuild">Validate thresholds</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============================================================ M40 -->
+<div id="m40" class="panel">
+<div class="banner bn-blue">M40 Enriched Profile Suite — 10 sub-modules, 102 total features. All built on wadj-adjusted splits. All 50/50 equity (Topaz data sources). Source: <code>m40_enriched_profiles.parquet</code> (Mick building).</div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40A — Age Profile <span class="fc">8</span> · Behaviour Specialist</h3>
+<div class="chips">
+  <span class="chip new">age_at_race_days</span><span class="chip new">career_age_curve_position</span><span class="chip new">prime_age_window_flag</span><span class="chip new">late_maturer_index</span><span class="chip new">age_performance_correlation</span><span class="chip new">age_vs_field_percentile</span><span class="chip new">career_stage_bucket</span><span class="chip new">age_adjusted_form_score</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40B — Class Profile <span class="fc">10</span> · Uncertainty Specialist</h3>
+<div class="chips">
+  <span class="chip new">historical_class_level</span><span class="chip new">class_step_up_flag</span><span class="chip new">class_step_down_flag</span><span class="chip new">class_consistency_score</span><span class="chip new">opponent_quality_percentile</span><span class="chip new">class_debut_flag</span><span class="chip new">prize_money_percentile</span><span class="chip new">class_regression_risk</span><span class="chip new">class_jump_magnitude</span><span class="chip new">class_vs_ts_mu_mismatch</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40C — Breeding Profile <span class="fc">8</span> · Behaviour Specialist</h3>
+<div class="chips">
+  <span class="chip new">sire_debut_win_rate</span><span class="chip new">dam_debut_win_rate</span><span class="chip new">late_maturer_bloodline_flag</span><span class="chip new">breeding_distance_affinity</span><span class="chip new">breeding_surface_affinity</span><span class="chip new">sire_wadj_speed_percentile</span><span class="chip new">dam_wadj_speed_percentile</span><span class="chip new">bloodline_specialisation_index</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40D — Trainer Profile <span class="fc">12</span> · Behaviour Specialist</h3>
+<div class="chips">
+  <span class="chip new">trainer_first_starter_win_rate</span><span class="chip new">trainer_first_starter_place_rate</span><span class="chip new">trainer_debut_frequency</span><span class="chip new">trainer_form_cycle_management</span><span class="chip new">trainer_wet_track_specialty</span><span class="chip new">trainer_distance_specialty</span><span class="chip new">kennel_debut_activity</span><span class="chip new">trainer_class_win_rate</span><span class="chip new">trainer_track_win_rate</span><span class="chip new">trainer_bayesian_win_rate</span><span class="chip new">trainer_confidence_index</span><span class="chip new">trainer_recent_form_score</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40E — Distance Profile <span class="fc">8</span> · Context Specialist</h3>
+<div class="chips">
+  <span class="chip new">distance_affinity_score</span><span class="chip new">optimal_distance_estimate</span><span class="chip new">distance_suitability_index</span><span class="chip new">distance_debut_flag</span><span class="chip new">distance_debut_trainer_wr</span><span class="chip new">best_wadj_at_distance_band</span><span class="chip new">distance_win_rate_rolling</span><span class="chip new">distance_performance_trend</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40F — Track Profile <span class="fc">10</span> · Context Specialist</h3>
+<div class="chips">
+  <span class="chip new">track_affinity_score</span><span class="chip new">track_debut_flag</span><span class="chip new">track_geometry_compatibility</span><span class="chip new">track_surface_specialty</span><span class="chip new">track_transferability_index</span><span class="chip new">track_win_rate_rolling</span><span class="chip new">track_geometry_win_delta</span><span class="chip new">track_class_win_rate</span><span class="chip new">track_box_interaction_score</span><span class="chip new">track_regime_win_rate</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40G — Form Cycle Profile <span class="fc">12</span> · Behaviour Specialist — <span style="color:var(--rose)">HIGH VALUE</span></h3>
+<div class="chips">
+  <span class="chip new">career_stage_indicator</span><span class="chip new">form_cycle_phase</span><span class="chip new">lifetime_peak_wadj</span><span class="chip new">career_best_proximity_index</span><span class="chip new">peak_proximity_z</span><span class="chip new">ascending_flag</span><span class="chip new">declining_flag</span><span class="chip new">age_at_race</span><span class="chip new">prime_age_window_flag</span><span class="chip new">career_run_count</span><span class="chip new">form_cycle_duration_estimate</span><span class="chip new">cycle_transition_flag</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40H — Box Profile <span class="fc">8</span> · Base Model</h3>
+<div class="chips">
+  <span class="chip new">dog_box_affinity_score</span><span class="chip new">box_suitability_at_track</span><span class="chip new">preferred_box_position</span><span class="chip new">dog_inside_win_rate</span><span class="chip new">dog_outside_win_rate</span><span class="chip new">box_draw_vs_preference_gap</span><span class="chip new">dog_wadj_by_box_at_track</span><span class="chip new">dog_box_consistency</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40I — Surface Profile <span class="fc">8</span> · Context Specialist (largely M30E repackaged)</h3>
+<div class="chips">
+  <span class="chip new">surface_specialist_flag</span><span class="chip new">wet_track_win_rate</span><span class="chip new">fast_track_win_rate</span><span class="chip new">surface_step_up_down_flag</span><span class="chip new">condition_specialty_score</span><span class="chip new">best_regime_performance</span><span class="chip new">surface_debut_flag</span><span class="chip new">regime_transition_history</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--teal)">M40J — Archetype Composites <span class="fc">18</span> · Uncertainty + T3</h3>
+<div class="chips">
+  <span class="chip new">overall_elite_profile_score</span><span class="chip new">specialist_vs_generalist_flag</span><span class="chip new">market_alpha_score</span><span class="chip new">archetype_composite_speed</span><span class="chip new">archetype_composite_form</span><span class="chip new">archetype_composite_surface</span><span class="chip new">archetype_composite_class</span><span class="chip new">archetype_composite_track</span><span class="chip new">archetype_composite_distance</span><span class="chip new">early_leader_archetype</span><span class="chip new">late_closer_archetype</span><span class="chip new">breakandhold_archetype</span><span class="chip new">versatile_archetype_flag</span><span class="chip new">form_reliability_composite</span><span class="chip new">class_ceiling_estimate</span><span class="chip new">peak_form_composite</span><span class="chip new">dog_edge_score_composite</span><span class="chip new">profile_completeness_score</span>
+</div></div>
+</div>
+
+<!-- ============================================================ M41 + XFIN -->
+<div id="m41-xfin" class="panel">
+<div class="banner bn-blue">M41 Opponent-Relative features capture how each dog compares to this specific race field on wadj basis. M41I (market disagreement) is the highest-edge T3 input. Source: <code>m41_opponent_relative.parquet</code>.</div>
+
+<div class="mb"><h3 style="color:var(--sky)">M41A — Opponent Ranks <span class="fc">8</span> · Uncertainty Specialist</h3>
+<p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Replaces M19 OpponentStrength with wadj-based field stats.</p>
+<div class="chips">
+  <span class="chip new">wadj_overall_z_vs_field</span><span class="chip new">wadj_early_z_vs_field</span><span class="chip new">wadj_late_z_vs_field</span><span class="chip new">percentile_rank_wadj_overall</span><span class="chip new">field_strength_mean_wadj</span><span class="chip new">field_strength_std_wadj</span><span class="chip new">relative_ability_gap_wadj</span><span class="chip new">field_top_heaviness_wadj</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--sky)">M41B — Energy Budget <span class="fc">8</span> · Context Specialist</h3>
+<div class="chips">
+  <span class="chip new">early_energy_vs_field</span><span class="chip new">late_energy_vs_field</span><span class="chip new">pace_conflict_score</span><span class="chip new">energy_budget_vs_field</span><span class="chip new">expected_pace_scenario</span><span class="chip new">early_speed_dominance_count</span><span class="chip new">pace_crowding_risk</span><span class="chip new">energy_distribution_vs_field</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--sky)">M41H — Reliability <span class="fc">6</span> · T3</h3>
+<div class="chips">
+  <span class="chip new">wadj_consistency_vs_field</span><span class="chip new">reliability_score</span><span class="chip new">tail_risk_vs_field</span><span class="chip new">consistency_rank_in_field</span><span class="chip new">ability_reliability_composite</span><span class="chip new">prediction_confidence_score</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--rose)">M41I — Market Disagreement <span class="fc">8</span> · T3 ONLY — <span style="color:var(--rose)">HIGHEST EDGE</span></h3>
+<p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Direct model-vs-market signals. Build as soon as wadj model generates probability outputs. BSP public data = 50/50 equity.</p>
+<table class="ft">
+  <thead><tr><th>Feature</th><th>Logic</th><th>Edge</th></tr></thead>
+  <tbody>
+    <tr><td class="fn-g">bsp_vs_wadj_model_delta</td><td style="font-size:10px;color:var(--text-dim)">1/BSP (implied) − wadj model probability. Positive = model rates higher than market.</td><td style="font-size:10px;color:var(--green)">Primary edge signal — large positive delta = potential value bet</td></tr>
+    <tr><td class="fn-g">market_overvaluation_flag</td><td style="font-size:10px;color:var(--text-dim)">bsp_vs_wadj_model_delta &lt; −0.05</td><td style="font-size:10px;color:var(--rose)">Fade signal</td></tr>
+    <tr><td class="fn-g">model_market_direction</td><td style="font-size:10px;color:var(--text-dim)">Sign of bsp_vs_wadj_model_delta</td><td style="font-size:10px">Direction of disagreement</td></tr>
+    <tr><td class="fn-g">bsp_ts_rank_mismatch</td><td style="font-size:10px;color:var(--text-dim)">Abs difference between BSP field rank and ts_mu_rank_wadj</td><td style="font-size:10px;color:var(--green)">Market vs ability rank gap = opportunity</td></tr>
+    <tr><td class="fn-g">bsp_price_z_vs_field</td><td style="font-size:10px;color:var(--text-dim)">BSP z-scored within race field</td><td style="font-size:10px">Market concentration signal</td></tr>
+    <tr><td class="fn-g">forgive_x_bsp_delta</td><td style="font-size:10px;color:var(--text-dim)">forgive_flag × bsp_vs_wadj_model_delta</td><td style="font-size:10px;color:var(--green)">Forgiven dog market hasn't repriced = strong edge</td></tr>
+    <tr><td class="fn-g">wadj_model_confidence</td><td style="font-size:10px;color:var(--text-dim)">How aligned T1 specialists are on this runner (from M28)</td><td style="font-size:10px">Model confidence filter for betting</td></tr>
+    <tr><td class="fn-g">sack_x_market_price</td><td style="font-size:10px;color:var(--text-dim)">sack_flag × (1/BSP). Sack dogs still being priced short.</td><td style="font-size:10px;color:var(--rose)">Fade the short-priced sack dog</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="mb" style="border-color:rgba(251,113,133,.3)">
+  <h3 style="color:var(--rose)">xFin — Expected Finishing Time (Retrain Required) <span class="fc">8</span> <span class="b b-crit">Retrain on wadj_time</span></h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Currently trained on raw resultTime. Must retrain using <code>weather_adjusted_time</code> from M30D as the training target. Script: <code>00s_retrain_xfin_wadj.py</code>.</p>
+  <table class="ft">
+    <thead><tr><th>Feature</th><th>Sub-module</th><th>Specialist</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td class="fn-w">xFin_base_wadj</td><td>Base</td><td>Context</td><td>Expected finish time model output on wadj splits</td></tr>
+      <tr><td class="fn-w">xFin_delta_wadj</td><td>Base</td><td>Context</td><td>Delta: actual wadj_overall vs xFin prediction</td></tr>
+      <tr><td class="fn-w">xFin_market_edge</td><td>Market</td><td>T3</td><td>xFin predicted time vs BSP implied time</td></tr>
+      <tr><td class="fn-w">xFin_context_penalty</td><td>Context</td><td>Context</td><td>Context-adjusted xFin expectation</td></tr>
+      <tr><td class="fn-w">xFin_consistency_score</td><td>Base</td><td>Behaviour</td><td>How often dog matches its xFin prediction</td></tr>
+      <tr><td class="fn-w">xFin_improvement_flag</td><td>Context</td><td>Context</td><td>Model expects improvement over xFin this run</td></tr>
+      <tr><td class="fn-w">xFin_overachieve_rate</td><td>Base</td><td>Behaviour</td><td>Historical rate of beating xFin prediction</td></tr>
+      <tr><td class="fn-w">xFin_race_type_adj</td><td>Context</td><td>Context</td><td>xFin adjusted for race type, field quality, conditions</td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+
+<!-- ============================================================ FE MODULES -->
+<div id="fe-modules" class="panel">
+<div class="banner bn-blue">FE94–FE122 are Phase 2 new modules requiring wadj splits + track geometry. FE201–FE218 are T3-only cross-interactions requiring M40+M41 to be live first. All 50/50 equity. Source: <code>fe94_122_pace_fatigue_lane.parquet</code>.</div>
+
+<div class="mb"><h3 style="color:var(--lime)">FE94–FE103 — Deceleration Suite <span class="fc">10</span> · Context Specialist</h3>
+<div class="chips">
+  <span class="chip new">deceleration_index</span><span class="chip new">fade_risk_score</span><span class="chip new">section_drop_rate</span><span class="chip new">early_to_late_decel_ratio</span><span class="chip new">decel_consistency_score</span><span class="chip new">peak_section_velocity</span><span class="chip new">velocity_retention_score</span><span class="chip new">closing_acceleration_index</span><span class="chip new">decel_vs_field</span><span class="chip new">early_burst_sustainability</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--lime)">FE104–FE112 — Cornering Speed Profile <span class="fc">9</span> · Context Specialist</h3>
+<p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Uses Michael's proprietary track geometry surveys (turn radius, run-to-first-turn).</p>
+<div class="chips">
+  <span class="chip new">cornering_speed_profile</span><span class="chip new">geometry_advantage_score</span><span class="chip new">turn_exit_velocity</span><span class="chip new">inside_cornering_advantage</span><span class="chip new">outside_cornering_penalty</span><span class="chip new">runup_speed_realisation</span><span class="chip new">turn_severity_speed_interaction</span><span class="chip new">geometry_compatibility_score</span><span class="chip new">corner_clearance_estimate</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--lime)">FE113–FE119 — Pace Differential <span class="fc">7</span> · Context Specialist</h3>
+<div class="chips">
+  <span class="chip new">pace_vs_race_avg</span><span class="chip new">early_fast_fade_flag</span><span class="chip new">pace_position_index</span><span class="chip new">sectional_pace_deviation</span><span class="chip new">pace_shape_dependency_score</span><span class="chip new">lead_pace_feasibility</span><span class="chip new">pace_conversion_efficiency</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--lime)">FE120 — Fatigue Curves <span class="fc">6</span> · Behaviour Specialist <span class="b b-crit">Refit on wadj</span></h3>
+<p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Current fatigue curves fit on raw sectionals — heavy-ground runs inflate estimates. Refit with wadj splits as performance signal. Script: <code>00r_refit_fatigue_curves_wadj.py</code>.</p>
+<div class="chips">
+  <span class="chip new">recovery_half_life_wadj</span><span class="chip new">fatigue_decay_rate</span><span class="chip new">optimal_rest_days</span><span class="chip new">fatigue_risk_index_wadj</span><span class="chip new">peak_fatigue_threshold</span><span class="chip new">energy_depletion_score</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--lime)">FE121 — Lane Occupation <span class="fc">6</span> · T3</h3>
+<div class="chips">
+  <span class="chip new">lane_occupation_prob_turn1</span><span class="chip new">outside_lane_exposure</span><span class="chip new">clearance_probability_mc</span><span class="chip new">lane_clearance_index</span><span class="chip new">box_to_first_turn_clearance</span><span class="chip new">lane_interference_risk</span>
+</div></div>
+
+<div class="mb"><h3 style="color:var(--lime)">FE122 — Geometry Profile <span class="fc">6</span> · T3</h3>
+<div class="chips">
+  <span class="chip new">geometry_compatibility</span><span class="chip new">short_runup_affinity</span><span class="chip new">box_geometry_alignment</span><span class="chip new">track_width_advantage</span><span class="chip new">radius_speed_interaction</span><span class="chip new">geometry_edge_score</span>
+</div></div>
+
+<div class="mb" style="border-color:rgba(74,158,255,.3)">
+  <h3 style="color:var(--blue)">FE201–FE218 — T3 Cross-Sectional Interactions <span class="fc">18</span> · T3 ONLY</h3>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;"><strong>Dependency: M40 + M41 must be live before building these.</strong> These are second-order features — they interact outputs from different specialists. High ROI because they capture emergent patterns no individual T1 specialist can learn.</p>
+  <div class="chips">
+    <span class="chip new">wadj_speed_x_archetype</span><span class="chip new">ts_mu_wadj_x_field_strength</span><span class="chip new">opponent_rank_x_market_delta</span><span class="chip new">wadj_early_x_box_geometry</span><span class="chip new">forgive_x_ts_mu_rank</span><span class="chip new">sack_x_market_overvalue</span><span class="chip new">peak_proximity_x_pace_conflict</span><span class="chip new">condition_specialty_x_regime</span><span class="chip new">form_cycle_x_field_strength</span><span class="chip new">wadj_consistency_x_field_chaos</span><span class="chip new">ts_breakout_x_class_relief</span><span class="chip new">decel_index_x_turn_severity</span><span class="chip new">fatigue_x_days_break</span><span class="chip new">box_geometry_x_early_speed</span><span class="chip new">xfin_delta_x_market_delta</span><span class="chip new">wadj_volatility_x_field_entropy</span><span class="chip new">archetype_x_pace_scenario</span><span class="chip new">reliability_x_bsp_confidence</span>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================ WIRE LISTS -->
+<div id="wirelist" class="panel">
+<div class="banner bn-pink">Complete feature assignments per model. Pink = new wadj. Green = new no-raw-equivalent. Blue = carry from v1.4.</div>
+
+<div class="sec">
+  <h2 style="color:var(--blue)">T1 Base Model — 78 → ~105 features</h2>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:10px;">Speed block entirely replaced with wadj. Career best features added. TrueSkill wadj replaces raw ts block.</p>
+  <div style="margin-bottom:6px;font-size:11px;font-weight:600;color:var(--pink)">Speed block (wadj, from m30_engineered_37)</div>
+  <div class="chips">
+    <span class="chip wadj">wadj_overall_speed_lengths</span><span class="chip wadj">wadj_overall_ema3</span><span class="chip wadj">wadj_overall_ema5</span><span class="chip wadj">wadj_overall_mean10</span><span class="chip wadj">wadj_overall_best10</span><span class="chip wadj">wadj_overall_std10</span><span class="chip wadj">wadj_consistency_overall</span><span class="chip wadj">wadj_early_speed_lengths</span><span class="chip wadj">wadj_early_ema3</span><span class="chip wadj">wadj_early_ema5</span><span class="chip wadj">wadj_early_mean10</span><span class="chip wadj">wadj_early_best10</span><span class="chip wadj">wadj_consistency_early</span><span class="chip wadj">wadj_late_speed_lengths</span><span class="chip wadj">wadj_late_ema3</span><span class="chip wadj">wadj_late_ema5</span><span class="chip wadj">wadj_late_mean10</span><span class="chip wadj">wadj_consistency_late</span>
+  </div>
+  <div style="margin:8px 0 4px;font-size:11px;font-weight:600;color:var(--green)">Career best + track-specific (new, m30_career_best + m30_engineered_37)</div>
+  <div class="chips">
+    <span class="chip new">career_best_wadj_overall</span><span class="chip new">career_best_wadj_early</span><span class="chip new">career_best_wadj_late</span><span class="chip new">career_best_wadj_at_track</span><span class="chip new">career_best_wadj_at_distance</span><span class="chip new">career_best_wadj_overall_z</span><span class="chip new">wadj_at_track_ema5</span><span class="chip new">wadj_at_track_best</span><span class="chip new">wadj_at_distance_ema5</span><span class="chip new">wadj_at_distance_best</span>
+  </div>
+  <div style="margin:8px 0 4px;font-size:11px;font-weight:600;color:var(--blue)">Ability + Physics + Box (carry from v1.4, TrueSkill retrained)</div>
+  <div class="chips">
+    <span class="chip wadj">ts_mu_wadj</span><span class="chip wadj">ts_mu_rank_wadj</span><span class="chip wadj">ts_sigma_wadj</span><span class="chip wadj">ts_mu_z_wadj</span><span class="chip wadj">ts_exposure_wadj</span><span class="chip keep">M13 TrackPhysics ×7</span><span class="chip keep">M14 BoxDynamics ×10</span><span class="chip keep">M15 PhysicsInt ×5</span><span class="chip keep">Heath Ratings ×6</span><span class="chip keep">M1 Base ×4</span><span class="chip keep">M16 RaceShape ×9</span><span class="chip keep">MS Scooter ×10</span><span class="chip wadj">M26 BoxPriors wadj ×12</span><span class="chip new">wind_geometry_interaction</span><span class="chip new">geometry_demand_wadj</span><span class="chip new">box_wind_advantage</span><span class="chip new">M40H Box Profile ×8</span>
+  </div>
+  <div style="margin-top:8px;padding:7px 11px;background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.2);border-radius:5px;font-size:11px;color:var(--text-dim)">
+    <strong style="color:var(--rose)">Base model: wadj only.</strong> Raw speed columns must NOT appear here. Base = ground-truth ability. Raw columns go to Context Specialist only.
+  </div>
+</div>
+
+<div class="sec">
+  <h2 style="color:var(--amber)">T1 Behaviour Specialist — 67 → ~88 features</h2>
+  <div class="chips">
+    <span class="chip keep">M13/M14/M15 Physics scaffold ×22</span><span class="chip keep">p_base_lgb, p_base_xgb</span>
+    <span class="chip wadj">wadj_win_rate_l10</span><span class="chip wadj">wadj_place_rate_l10</span><span class="chip wadj">wadj_runnerup_share</span><span class="chip wadj">wadj_win_scarcity</span>
+    <span class="chip wadj">wadj_severity_consistency</span><span class="chip wadj">wadj_tail_risk_95</span><span class="chip wadj">wadj_severe_failure_rate</span><span class="chip wadj">wadj_bounce_risk</span><span class="chip wadj">wadj_peak_effort_carryover</span><span class="chip wadj">wadj_freshness_rebound</span>
+    <span class="chip wadj">ImprovingState_wadj</span><span class="chip wadj">RegressingState_wadj</span><span class="chip wadj">BounceRisk_wadj</span><span class="chip wadj">TrendPersistence_wadj</span>
+    <span class="chip keep">M20 RoleArchetypes ×8</span><span class="chip wadj">M24 FirstStarter ×7 (trainer priors rebuilt)</span>
+    <span class="chip new">career_stage_indicator</span><span class="chip new">form_cycle_phase</span><span class="chip new">career_best_proximity_index</span><span class="chip new">peak_proximity_z</span>
+    <span class="chip new">M40A Age Profile ×8</span><span class="chip new">M40C Breeding Profile ×8</span><span class="chip new">M40D Trainer Profile ×12</span><span class="chip new">M40G Form Cycle ×12</span>
+    <span class="chip wadj">FatigueRiskIndex_wadj</span><span class="chip wadj">CompressedSchedulePenalty_wadj</span><span class="chip wadj">RestMismatchPenalty_wadj</span><span class="chip new">FE120 Fatigue Curves ×6</span>
+  </div>
+</div>
+
+<div class="sec">
+  <h2 style="color:var(--orange)">T1 Context Specialist — 108 → ~175 features</h2>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;padding:7px 11px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.2);border-radius:5px;"><strong style="color:var(--amber)">This is the "Market vs SkynetDogs" specialist.</strong> It receives both raw (market view) and wadj (ground truth) speed columns, plus all M30G divergence features. The specialist learns to exploit the gap between what the market sees and what the model knows.</p>
+  <div class="chips">
+    <span class="chip keep">M13/M14/M15 Physics scaffold ×22</span><span class="chip keep">p_base_lgb, p_base_xgb</span>
+    <span class="chip wadj">weather_regime</span><span class="chip wadj">surface_moisture_proxy</span><span class="chip wadj">surface_water_load</span><span class="chip wadj">surface_state</span><span class="chip wadj">weather_penalty_seconds</span>
+    <span class="chip wadj">forgive_flag</span><span class="chip wadj">forgive_magnitude</span><span class="chip wadj">sack_flag</span><span class="chip wadj">sack_magnitude</span><span class="chip wadj">wx_geom_flag</span><span class="chip wadj">condition_step_up_flag</span><span class="chip wadj">condition_step_down_flag</span><span class="chip wadj">surface_transition_penalty</span>
+    <span class="chip wadj">condition_specialty_score</span><span class="chip wadj">dog_wet_track_win_rate</span><span class="chip wadj">wet_track_advantage_index</span><span class="chip wadj">condition_specialist_flag</span><span class="chip wadj">best_wadj_on_heavy</span><span class="chip wadj">best_wadj_on_fast</span>
+    <span class="chip wadj">wadj_improvement_slope</span><span class="chip wadj">wadj_short_term_trend</span><span class="chip wadj">wadj_trend_acceleration</span><span class="chip wadj">wadj_volatility_regime</span><span class="chip wadj">ChangePointFlag_wadj</span><span class="chip wadj">SpeedSeverityTension_wadj</span><span class="chip wadj">RaceOvervaluationIndex_wadj</span><span class="chip wadj">DecliningFavouriteRisk_wadj</span>
+    <span class="chip wadj">SectionalSignatureCluster_wadj</span><span class="chip wadj">wadj_early_late_balance</span><span class="chip wadj">wadj_pace_symmetry</span><span class="chip wadj">wadj_energy_distribution</span><span class="chip wadj">wadj_lead_hold_score</span>
+    <span class="chip keep">M6 SwitchIntent ×6</span><span class="chip keep">M8 RaceMicrodynamics ×10</span><span class="chip keep">M17 ChaosInterference ×8</span><span class="chip keep">M21 ExecutionDelta ×7</span><span class="chip keep">M22 TrackTransferability ×6</span><span class="chip keep">M23 PaceStateLatent ×6</span>
+    <span class="chip new">M40E Distance Profile ×8</span><span class="chip new">M40F Track Profile ×10</span><span class="chip new">M40I Surface Profile ×8</span>
+    <span class="chip new">M41B Energy Budget ×8</span>
+    <span class="chip new">FE94–103 Deceleration ×10</span><span class="chip new">FE104–112 Cornering ×9</span><span class="chip new">FE113–119 Pace Diff ×7</span>
+    <span class="chip wadj">xFin_base_wadj</span><span class="chip wadj">xFin_delta_wadj</span><span class="chip wadj">xFin_context_penalty</span><span class="chip wadj">xFin_improvement_flag</span><span class="chip wadj">xFin_race_type_adj</span>
+    <div style="width:100%;margin:8px 0 3px;font-size:11px;font-weight:600;color:var(--amber)">M30G — Market Perception Layer (raw renamed + divergence deltas)</div>
+    <span class="chip" style="color:var(--amber);border-color:rgba(251,191,36,.3)">raw_overall_ema5</span><span class="chip" style="color:var(--amber);border-color:rgba(251,191,36,.3)">raw_early_ema5</span><span class="chip" style="color:var(--amber);border-color:rgba(251,191,36,.3)">raw_late_ema5</span><span class="chip" style="color:var(--amber);border-color:rgba(251,191,36,.3)">raw_overall_mean10</span><span class="chip" style="color:var(--amber);border-color:rgba(251,191,36,.3)">raw_consistency_overall</span>
+    <span class="chip new">perception_gap_overall</span><span class="chip new">perception_gap_early</span><span class="chip new">perception_gap_late</span><span class="chip new">perception_gap_rolling_mean</span><span class="chip new">perception_gap_trend</span><span class="chip new">perception_gap_volatility</span><span class="chip new">market_underrate_flag</span><span class="chip new">market_overrate_flag</span><span class="chip new">market_deception_score</span><span class="chip new">raw_vs_wadj_overall_z</span>
+  </div>
+</div>
+
+<div class="sec">
+  <h2 style="color:var(--violet)">T1 Uncertainty Specialist — 42 → ~66 features</h2>
+  <div class="chips">
+    <span class="chip keep">M13/M14/M15 Physics scaffold ×22</span><span class="chip keep">p_base_lgb, p_base_xgb</span>
+    <span class="chip wadj">ts_mu_wadj</span><span class="chip wadj">ts_sigma_wadj</span><span class="chip wadj">ts_exposure_wadj</span><span class="chip wadj">ts_mu_rank_wadj</span><span class="chip wadj">ts_mu_z_wadj</span><span class="chip wadj">ts_sigma_z_wadj</span><span class="chip wadj">ts_uncertainty_penalty_wadj</span><span class="chip wadj">ts_false_favourite_flag_wadj</span><span class="chip wadj">ts_mu_trend_wadj</span><span class="chip wadj">ts_breakout_flag_wadj</span><span class="chip wadj">ts_chaos_adjusted_mu_wadj</span>
+    <span class="chip new">ts_mu_wadj_at_track</span><span class="chip new">ts_mu_wadj_on_surface</span><span class="chip new">ts_mu_wadj_trend</span>
+    <span class="chip new">M41A Opponent Ranks ×8</span>
+    <span class="chip new">M41H Reliability ×6</span>
+    <span class="chip new">M40B Class Profile ×10</span><span class="chip new">M40J Archetype Composites ×18</span>
+  </div>
+</div>
+
+<div class="sec">
+  <h2 style="color:var(--rose)">T3 Final — 90 → ~138 features</h2>
+  <p style="font-size:11px;color:var(--text-dim);margin-bottom:10px;">Rank features expand because 10 T1 models (up from 8) each contribute 7 rank features (10×7=70) + raw logits (10) + 11 consensus = 91. Plus routing (5) + M28 expanded (12) + M41I (8) + FE201–218 (18) = 134 total.</p>
+  <div class="chips">
+    <span class="chip keep">Rank features from all T1 models ×~91</span><span class="chip keep">Routing features ×5</span><span class="chip keep">M28 MetaConfidence ×10 + 2 wadj stability</span>
+    <span class="chip new">M41I bsp_vs_wadj_model_delta</span><span class="chip new">M41I market_overvaluation_flag</span><span class="chip new">M41I model_market_direction</span><span class="chip new">M41I bsp_ts_rank_mismatch</span><span class="chip new">M41I bsp_price_z_vs_field</span><span class="chip new">M41I forgive_x_bsp_delta</span><span class="chip new">M41I wadj_model_confidence</span><span class="chip new">M41I sack_x_market_price</span>
+    <span class="chip new">M41H reliability_score ×6</span>
+    <span class="chip new">FE201–218 interactions ×18</span>
+    <span class="chip wadj">xFin_market_edge</span><span class="chip new">FE121 Lane Occupation ×6</span><span class="chip new">FE122 Geometry Profile ×6</span>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================ VALIDATION -->
+<div id="validation" class="panel">
+<div class="banner bn-green">Run these 5 gates before accepting any feature batch into the v1.5 training frame.</div>
+
+<div class="sec"><h2>Gate 1 — Join Integrity</h2>
+<div class="code"><span class="kw">import</span> pandas <span class="kw">as</span> pd
+train = pd.read_parquet(<span class="str">'TOPAZ12M_BSP_CLEAN.parquet'</span>)
+mick  = pd.read_parquet(<span class="str">r'S:\Modelling\Docs\Mick\HEATH_DELIVERY_V15_WADJ.parquet'</span>)
+merged = train.merge(mick, on=[<span class="str">'RunId'</span>,<span class="str">'DogId'</span>,<span class="str">'RaceId'</span>], how=<span class="str">'left'</span>)
+assert merged[<span class="str">'wadj_overall_speed_lengths'</span>].notna().mean() >= 0.95, <span class="str">"FAIL: overall coverage &lt;95%"</span>
+assert merged[<span class="str">'wadj_early_speed_lengths'</span>].notna().mean() >= 0.90, <span class="str">"FAIL: early coverage &lt;90%"</span>
+assert len(merged) == len(train), <span class="str">"FAIL: row count changed"</span>
+print(<span class="str">"✅ Gate 1 PASSED"</span>)</div></div>
+
+<div class="sec"><h2>Gate 2 — Leakage Check (run-0 NaN)</h2>
+<div class="code">mick[<span class="str">'is_first_run'</span>] = mick.groupby(<span class="str">'DogId'</span>).cumcount() == 0
+first = mick[mick[<span class="str">'is_first_run'</span>]]
+rolling = [c <span class="kw">for</span> c <span class="kw">in</span> mick.columns <span class="kw">if</span> <span class="kw">any</span>(x <span class="kw">in</span> c <span class="kw">for</span> x <span class="kw">in</span> [<span class="str">'ema'</span>,<span class="str">'mean10'</span>,<span class="str">'win_rate'</span>,<span class="str">'consistency'</span>])]
+<span class="kw">for</span> col <span class="kw">in</span> rolling:
+    assert first[col].isna().mean() >= 0.99, f<span class="str">f"LEAKAGE in {col}"</span>
+print(<span class="str">"✅ Gate 2 PASSED: run-0 rows are NaN"</span>)</div></div>
+
+<div class="sec"><h2>Gate 3 — TrueSkill Wadj Beats Raw</h2>
+<div class="code"><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_auc_score
+y = merged[<span class="str">'win_flag'</span>]
+auc_raw  = roc_auc_score(y, merged[<span class="str">'ts_mu_rank'</span>].fillna(0.5))
+auc_wadj = roc_auc_score(y, merged[<span class="str">'ts_mu_rank_wadj'</span>].fillna(0.5))
+print(f<span class="str">"ts_mu_rank raw: {auc_raw:.4f} | wadj: {auc_wadj:.4f}"</span>)
+assert auc_wadj >= auc_raw, <span class="str">"CONCERN: wadj not outperforming raw"</span>
+print(<span class="str">"✅ Gate 3 PASSED"</span>)</div></div>
+
+<div class="sec"><h2>Gate 4 — forgive/sack Directional Validation</h2>
+<div class="code">base_wr    = merged[<span class="str">'win_flag'</span>].mean()
+forgive_wr = merged[merged[<span class="str">'forgive_flag'</span>]==1][<span class="str">'win_flag'</span>].mean()
+sack_wr    = merged[merged[<span class="str">'sack_flag'</span>]==1][<span class="str">'win_flag'</span>].mean()
+assert forgive_wr > base_wr, <span class="str">"FAIL: forgive_flag not lifting win rate"</span>
+assert sack_wr &lt; base_wr, <span class="str">"FAIL: sack_flag not suppressing win rate"</span>
+print(f<span class="str">f"✅ Gate 4 PASSED: base={base_wr:.4f} forgive={forgive_wr:.4f} sack={sack_wr:.4f}"</span>)</div></div>
+
+<div class="sec"><h2>Gate 5 — Shuffle Test (no systematic leakage)</h2>
+<div class="code"><span class="kw">import</span> numpy <span class="kw">as</span> np
+auc_real = roc_auc_score(y, merged[<span class="str">'wadj_overall_ema5'</span>].fillna(0))
+auc_shuf = roc_auc_score(y, merged[<span class="str">'wadj_overall_ema5'</span>].sample(frac=1, random_state=42).values)
+assert auc_real > 0.55, <span class="str">"FAIL: feature too weak"</span>
+assert auc_shuf &lt; 0.52, <span class="str">"FAIL: shuffled AUC too high — leakage"</span>
+print(f<span class="str">f"✅ Gate 5 PASSED: real={auc_real:.4f} shuffled={auc_shuf:.4f}"</span>)</div></div>
+</div>
+
+<!-- ============================================================ CHECKLIST -->
+<div id="checklist" class="panel">
+<h3 style="font-size:13px;font-weight:700;color:var(--rose);margin-bottom:10px;">Critical Path — Must Complete Before v1.5 Training Run</h3>
+
+<div class="ci"><div class="cb done"></div><div class="ct"><div class="ct-title">M30 core parquets (3 files) — DONE ✓</div><div class="ct-desc">679MB + 96MB + 596MB on S:\Modelling\Docs\Mick\. Leakage verified. Ready to join now.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00k — Late section coverage check</div><div class="ct-desc">Confirm wadj_late_speed_lengths coverage ≥80% at all key tracks before replacing M2.</div></div></div>
+<div class="ci" style="border-color:rgba(251,113,133,.4)"><div class="cb" style="border-color:var(--rose)"></div><div class="ct"><div class="ct-title" style="color:var(--rose)">PRIORITY 1 — 00l: TrueSkill retrain on wadj_overall_speed_lengths</div><div class="ct-desc">→ m10_wadj_trueskill_features.parquet. Produces ts_mu_rank_wadj (expected AUC ≥0.68). Highest ROI single action.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00m — M7 ChangePointFlag CUSUM rebuild on wadj series</div><div class="ct-desc">Structural break detection on wadj_overall_ema5. Replaces threshold-based flag.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00n — M9 Overvaluation composites rebuild on wadj</div><div class="ct-desc">SpeedSeverityTension_wadj, FastButFragileFlag_wadj, DecliningFavouriteRisk_wadj.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00o — M25 SectionalSignatureCluster k-means refit on wadj splits</div><div class="ct-desc">K-means on wadj_early_ema5 × wadj_late_ema5 feature space. 6 clusters.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00p — M26 BoxPriors rebuild on wadj_early_speed_lengths</div><div class="ct-desc">→ m26_box_priors_wadj.parquet. Includes heavy-ground and fast regime-specific priors.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00q — M27 StructuralState threshold validation</div><div class="ct-desc">Empirical win-rate quintile analysis. Validate ImprovingState/RegressingState/VolatileState thresholds.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00r — FE120 fatigue curves refit on wadj sectionals</div><div class="ct-desc">Remove heavy-ground fatigue inflation. Refit decay curves on wadj performance series.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00s — xFin retrain using weather_adjusted_time as target</div><div class="ct-desc">→ xfin_wadj_features.parquet. Replace raw resultTime training target.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00w — Trainer priors rebuild (TrainerId + Bayesian shrinkage)</div><div class="ct-desc">Replace TrainerName grouping. Apply James-Stein shrinkage for sparse trainers.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">00v — Master join → HEATH_DELIVERY_V15_WADJ.parquet</div><div class="ct-desc">Combines all completed parquets. Run last, after all above scripts complete.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Run validation gates 1–5 (Validation tab)</div><div class="ct-desc">All must pass before training run begins.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Train v1.5: Base + 3 Specialists + T3 (use Wire Lists tab)</div><div class="ct-desc">Train period 2020-01-01 → 2025-01-31. Test 2025-02-01 → 2026-01-31. Expanding CV as per v1.4.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Compare v1.4 vs v1.5 AUC by specialist model</div><div class="ct-desc">Expected: Base +0.010–0.020, Uncertainty +0.015–0.035, overall T3 +0.020–0.050.</div></div></div>
+
+<h3 style="font-size:13px;font-weight:700;color:var(--amber);margin-top:20px;margin-bottom:10px;">Phase 2 Extensions — 2–3 Weeks</h3>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Build M40A–J Enriched Profiles (102 features)</div><div class="ct-desc">→ m40_enriched_profiles.parquet. All sub-modules from M40 tab above.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Build M41A/B/H Opponent-Relative (22 features)</div><div class="ct-desc">→ m41_opponent_relative.parquet. Field stats on wadj basis.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Build M41I Market Disagreement (8 T3 features)</div><div class="ct-desc">Requires wadj model probability outputs. Direct betting edge signals.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Build FE94–122 Pace/Fatigue/Lane/Geometry (56 features)</div><div class="ct-desc">→ fe94_122_pace_fatigue_lane.parquet. All features from FE Modules tab.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Build FE201–218 T3 Cross-Interactions (18 T3 features)</div><div class="ct-desc">After M40+M41 live. Cross-specialist multiplicative features.</div></div></div>
+<div class="ci"><div class="cb"></div><div class="ct"><div class="ct-title">Retrain T3 with expanded ~138-feature set</div><div class="ct-desc">Include M41I market disagreement + FE201–218 interactions + expanded rank features.</div></div></div>
+</div>
+
+<script>
+function T(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+</script>
+</body>
+</html>

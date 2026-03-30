@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SkynetDogs xFin Final Module Pack</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121933; --panel2:#0f1730; --text:#e8eefc; --muted:#aab6d3;
+    --line:#28345f; --accent:#63a4ff; --accent2:#7ee0c3; --warn:#ffd166; --good:#7ee787;
+    --bad:#ff7b72; --code:#0a0f1f;
+  }
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#0a1022,#0e1530 40%,#0b1020);color:var(--text);line-height:1.45}
+  .wrap{max-width:1200px;margin:0 auto;padding:28px}
+  h1,h2,h3{margin:0 0 12px 0}
+  h1{font-size:34px;letter-spacing:.2px}
+  h2{font-size:24px;color:var(--accent2);margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
+  h3{font-size:18px;color:var(--accent);margin-top:18px}
+  p,li{color:var(--text)}
+  .hero{background:linear-gradient(135deg,#12204a,#0f1730 55%,#102847);border:1px solid var(--line);border-radius:18px;padding:26px 28px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+  .sub{color:var(--muted);font-size:15px;margin-top:8px}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+  .kpi{font-size:28px;font-weight:700;color:var(--accent2)}
+  .label{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin-top:10px;background:var(--panel2);border:1px solid var(--line)}
+  th,td{border:1px solid var(--line);padding:10px 9px;vertical-align:top;font-size:14px}
+  th{background:#16214a;color:#dff1ff;text-align:left}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#17213f;color:#d5e6ff;font-size:12px;margin-right:6px}
+  pre{white-space:pre-wrap;word-break:break-word;background:var(--code);color:#dbe7ff;border:1px solid var(--line);border-radius:14px;padding:16px;font-size:13px;overflow:auto}
+  code{font-family:Consolas,Menlo,monospace}
+  .good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  ul{margin-top:8px}
+  .footer{margin:30px 0 10px;color:var(--muted);font-size:13px}
+  @media (max-width: 900px){.span-4,.span-6,.span-8,.span-12{grid-column:span 12}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <h1>SkynetDogs — xFin Final Module Pack</h1>
+    <div class="sub">Heath-style architecture handoff for the final xFin feature family, including production feature definitions, maths, C# implementation guide, and export logic.</div>
+    <div style="margin-top:14px">
+      <span class="pill">Module: xFin</span>
+      <span class="pill">Status: Final Winner</span>
+      <span class="pill">Build Type: Public + Contextual + FE100 Enriched</span>
+      <span class="pill">Primary Consumer: Core Win Model / Overlay Layer</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card span-4"><div class="label">Winning Specification</div><div class="kpi">Phase B + FE100</div><div class="muted">Barrier + weather_penalty_seconds + lead_probability_heath + fe100_effected_score</div></div>
+    <div class="card span-4"><div class="label">Core Objective</div><div class="kpi">Expected Finish</div><div class="muted">Convert price/probability and context into a calibrated runner-level expected finishing position.</div></div>
+    <div class="card span-4"><div class="label">Commercial Edge</div><div class="kpi">xFin vs Market</div><div class="muted">The highest-value output is the continuous disagreement between contextual xFin and market xFin.</div></div>
+  </div>
+
+  <h2>1. Executive Summary</h2>
+  <p>xFin is the <strong>expected finish framework</strong> for SkynetDogs. It began as a simple transformation from win probability to expected finishing position, then evolved through:</p>
+  <ul>
+    <li><strong>Phase A calibration</strong> — empirical mapping from probability to expected finishing position by field size.</li>
+    <li><strong>Phase B contextualization</strong> — barrier, weather, pace, and interference adjustments learned from residual structure.</li>
+    <li><strong>FE100 enrichment</strong> — sparse but valuable trouble / chaos signal for the subset of matched races.</li>
+  </ul>
+  <p>The final xFin module is now a legitimate feature family. It should be treated as both:</p>
+  <ul>
+    <li>a <strong>ranking layer</strong> for expected finishing position, and</li>
+    <li>a <strong>market disagreement layer</strong> via <code>xfin_context_vs_market</code>.</li>
+  </ul>
+
+  <h2>2. Final Winning Build</h2>
+  <table>
+    <tr><th>Layer</th><th>Chosen Input</th><th>Reason</th></tr>
+    <tr><td>Barrier</td><td><code>boxNumber</code></td><td>Clean, complete, structurally important for finish expectation.</td></tr>
+    <tr><td>Weather</td><td><code>weather_penalty_seconds</code></td><td>Dense, interpretable, stronger than raw weather primitives for this module.</td></tr>
+    <tr><td>Pace</td><td><code>lead_probability_heath</code></td><td>Best current runner-level pace/position control proxy for xFin.</td></tr>
+    <tr><td>Interference</td><td><code>fe100_effected_score</code></td><td>Best current runner-level FE100 signal; slightly outperformed race chaos index.</td></tr>
+    <tr><td>Output File</td><td><code>xfin_phase_b_context_barrier_weather_leadprob_fe100.parquet</code></td><td>Current strongest xFin build.</td></tr>
+  </table>
+
+  <h2>3. Inputs Required</h2>
+  <table>
+    <tr><th>Field</th><th>Description</th><th>Source</th></tr>
+    <tr><td><code>race_id</code></td><td>Race key</td><td>M30D / baseline export universe</td></tr>
+    <tr><td><code>runner_id</code></td><td>Runner key</td><td>M30D / baseline export universe</td></tr>
+    <tr><td><code>dogId</code></td><td>Runner dog identifier</td><td>M30D</td></tr>
+    <tr><td><code>meetingDate</code></td><td>Race date</td><td>M30D</td></tr>
+    <tr><td><code>finish_pos</code></td><td>Observed finish position</td><td>M30D / Topaz layer</td></tr>
+    <tr><td><code>model_win_prob</code></td><td>Heath baseline probability</td><td>Baseline probability export</td></tr>
+    <tr><td><code>market_win_prob</code></td><td>Implied market win probability</td><td>SP / market transform</td></tr>
+    <tr><td><code>boxNumber</code></td><td>Barrier / trap</td><td>M30D</td></tr>
+    <tr><td><code>weather_penalty_seconds</code></td><td>Weather severity summary</td><td>M30D weather module</td></tr>
+    <tr><td><code>lead_probability_heath</code></td><td>Runner-level pace control proxy</td><td>Baseline probability export</td></tr>
+    <tr><td><code>fe100_effected_score</code></td><td>Runner-level interference/trouble score</td><td>FE100 fallback join</td></tr>
+  </table>
+
+  <h2>4. Maths</h2>
+  <h3>4.1 Raw Phase A expected finish</h3>
+  <p>For a runner with model win probability <code>p</code> in field size <code>F</code>:</p>
+  <pre><code>xfin_raw = 1 + (1 - p) * (F - 1)</code></pre>
+  <p class="muted">This is the simple first-pass mapping. It is useful structurally but not sufficiently calibrated as an absolute expected-finish estimator.</p>
+
+  <h3>4.2 Empirical Phase A calibration</h3>
+  <p>For each field size bucket, historical win probabilities are binned and mapped to observed mean finish:</p>
+  <pre><code>xfin_base_cal = E[finish_pos | model_win_prob bin, field_size]
+xfin_market_cal = E[finish_pos | market_win_prob bin, field_size]</code></pre>
+  <p>This solved the major bias issue seen in raw xFin. Residual centering improved materially after this calibration step.</p>
+
+  <h3>4.3 Residual definitions</h3>
+  <pre><code>xfin_residual_cal = finish_pos - xfin_base_cal
+xfin_market_residual_cal = finish_pos - xfin_market_cal
+xfin_edge_vs_market_cal = xfin_market_cal - xfin_base_cal</code></pre>
+  <p>Interpretation:</p>
+  <ul>
+    <li><strong>Negative edge</strong> = xFin expects a better finish than market.</li>
+    <li><strong>Positive edge</strong> = market expects a better finish than xFin.</li>
+  </ul>
+
+  <h3>4.4 Contextual adjustment learning</h3>
+  <p>For each context bucket, mean calibrated residual is learned:</p>
+  <pre><code>adj_context(bucket) = mean(xfin_residual_cal | bucket)</code></pre>
+  <p>Implemented for:</p>
+  <ul>
+    <li>Barrier bucket</li>
+    <li>Weather bucket</li>
+    <li>Pace bucket</li>
+    <li>Interference bucket</li>
+  </ul>
+
+  <h3>4.5 Final contextual xFin</h3>
+  <pre><code>xfin_context_adjustment_total = clip(
+    clip(xfin_barrier_adjustment) +
+    clip(xfin_weather_adjustment) +
+    clip(xfin_pace_adjustment) +
+    clip(xfin_interference_adjustment),
+    -clip_total, +clip_total)
+
+xfin_context = xfin_base_cal + xfin_context_adjustment_total</code></pre>
+  <p>Where each component is individually clipped and then the total adjustment is clipped again. Lower xFin = better expected finish.</p>
+
+  <h3>4.6 Context vs market</h3>
+  <pre><code>xfin_context_vs_market = xfin_market_cal - xfin_context</code></pre>
+  <p>This is the most commercially useful continuous output. It performed well in bucket tests and should be retained as a key model / overlay feature.</p>
+
+  <h2>5. Final Feature Catalogue</h2>
+  <table>
+    <tr><th>Feature</th><th>Definition</th><th>Interpretation</th></tr>
+    <tr><td><code>xfin_base_cal</code></td><td>Calibrated expected finish from baseline model probability</td><td>Core expected finish estimate from model side</td></tr>
+    <tr><td><code>xfin_market_cal</code></td><td>Calibrated expected finish from market probability</td><td>Market-implied expected finish</td></tr>
+    <tr><td><code>xfin_residual_cal</code></td><td><code>finish_pos - xfin_base_cal</code></td><td>How much actual finish beat / missed calibrated expectation</td></tr>
+    <tr><td><code>xfin_market_residual_cal</code></td><td><code>finish_pos - xfin_market_cal</code></td><td>Same concept on market side</td></tr>
+    <tr><td><code>xfin_edge_vs_market_cal</code></td><td><code>xfin_market_cal - xfin_base_cal</code></td><td>Model vs market finish disagreement</td></tr>
+    <tr><td><code>xfin_rank_cal</code></td><td>Within-race rank of <code>xfin_base_cal</code></td><td>Expected finishing order from model side</td></tr>
+    <tr><td><code>xfin_market_rank_cal</code></td><td>Within-race rank of <code>xfin_market_cal</code></td><td>Expected finishing order from market side</td></tr>
+    <tr><td><code>xfin_rank_edge_cal</code></td><td><code>xfin_market_rank_cal - xfin_rank_cal</code></td><td>Rank disagreement vs market</td></tr>
+    <tr><td><code>xfin_residual_last_3</code></td><td>Rolling mean of prior 3 residuals</td><td>Recent over/under-performance signal</td></tr>
+    <tr><td><code>xfin_residual_last_5</code></td><td>Rolling mean of prior 5 residuals</td><td>Medium-short residual memory</td></tr>
+    <tr><td><code>xfin_residual_last_10</code></td><td>Rolling mean of prior 10 residuals</td><td>Longer-run residual tendency</td></tr>
+    <tr><td><code>xfin_residual_sd_last_10</code></td><td>Rolling SD of prior 10 residuals</td><td>Residual volatility / instability</td></tr>
+    <tr><td><code>xfin_residual_pos_rate_last_10</code></td><td>Positive residual frequency over last 10</td><td>How often the dog runs worse than xFin expected</td></tr>
+    <tr><td><code>xfin_residual_neg_rate_last_10</code></td><td>Negative residual frequency over last 10</td><td>How often the dog beats xFin expectation</td></tr>
+    <tr><td><code>xfin_residual_trend</code></td><td>Slope of recent residual window</td><td>Improving or deteriorating vs expectation</td></tr>
+    <tr><td><code>xfin_residual_acceleration</code></td><td>Difference between recent and prior residual windows</td><td>Momentum change in expectation gap</td></tr>
+    <tr><td><code>xfin_overperform_streak</code></td><td>Consecutive negative residual streak</td><td>Beating xFin expectation repeatedly</td></tr>
+    <tr><td><code>xfin_underperform_streak</code></td><td>Consecutive positive residual streak</td><td>Missing xFin expectation repeatedly</td></tr>
+    <tr><td><code>xfin_barrier_adjustment</code></td><td>Mean residual effect from barrier bucket</td><td>How trap position shifts expected finish</td></tr>
+    <tr><td><code>xfin_weather_adjustment</code></td><td>Mean residual effect from weather bucket</td><td>Weather-driven adjustment to xFin</td></tr>
+    <tr><td><code>xfin_pace_adjustment</code></td><td>Mean residual effect from pace bucket</td><td>Pace-control adjustment via lead probability</td></tr>
+    <tr><td><code>xfin_interference_adjustment</code></td><td>Mean residual effect from FE100 trouble bucket</td><td>Sparse trouble/chaos adjustment</td></tr>
+    <tr><td><code>xfin_context_adjustment_total</code></td><td>Clipped sum of context adjustments</td><td>Total contextual push to expected finish</td></tr>
+    <tr><td><code>xfin_context</code></td><td><code>xfin_base_cal + xfin_context_adjustment_total</code></td><td>Final contextual expected finish</td></tr>
+    <tr><td><code>xfin_context_residual</code></td><td><code>finish_pos - xfin_context</code></td><td>Post-context residual</td></tr>
+    <tr><td><code>xfin_context_vs_market</code></td><td><code>xfin_market_cal - xfin_context</code></td><td>Final contextual disagreement vs market</td></tr>
+    <tr><td><code>xfin_context_rank</code></td><td>Within-race rank of <code>xfin_context</code></td><td>Final contextual finishing order</td></tr>
+    <tr><td><code>fe100_effected_score</code></td><td>Joined FE100 runner-level trouble score</td><td>Best current interference input</td></tr>
+    <tr><td><code>fe100_race_chaos_index</code></td><td>Joined FE100 race-level chaos score</td><td>Useful secondary chaos regime signal</td></tr>
+  </table>
+
+  <h2>6. Recommended Production Feature Export</h2>
+  <p>For model integration, keep the export lean. Recommended final export columns:</p>
+  <pre><code>race_id
+runner_id
+dogId
+meetingDate
+finish_pos
+xfin_base_cal
+xfin_market_cal
+xfin_residual_cal
+xfin_edge_vs_market_cal
+xfin_rank_cal
+xfin_market_rank_cal
+xfin_rank_edge_cal
+xfin_residual_last_3
+xfin_residual_last_5
+xfin_residual_last_10
+xfin_residual_sd_last_10
+xfin_residual_pos_rate_last_10
+xfin_residual_neg_rate_last_10
+xfin_residual_trend
+xfin_residual_acceleration
+xfin_overperform_streak
+xfin_underperform_streak
+xfin_barrier_adjustment
+xfin_weather_adjustment
+xfin_pace_adjustment
+xfin_interference_adjustment
+xfin_context_adjustment_total
+xfin_context
+xfin_context_residual
+xfin_context_vs_market
+xfin_context_rank
+fe100_effected_score
+fe100_race_chaos_index</code></pre>
+
+  <h2>7. C# Runner Fields</h2>
+  <pre><code>public sealed class Runner
+{
+    public string RaceId { get; set; }
+    public string RunnerId { get; set; }
+    public string DogId { get; set; }
+    public DateTime MeetingDate { get; set; }
+    public int FinishPosition { get; set; }
+
+    public double ModelWinProb { get; set; }
+    public double MarketWinProb { get; set; }
+    public int BoxNumber { get; set; }
+    public double WeatherPenaltySeconds { get; set; }
+    public double LeadProbabilityHeath { get; set; }
+    public double Fe100EffectedScore { get; set; }
+
+    public double XFinBaseCal { get; set; }
+    public double XFinMarketCal { get; set; }
+    public double XFinResidualCal { get; set; }
+    public double XFinMarketResidualCal { get; set; }
+    public double XFinEdgeVsMarketCal { get; set; }
+    public double XFinRankCal { get; set; }
+    public double XFinMarketRankCal { get; set; }
+    public double XFinRankEdgeCal { get; set; }
+
+    public double XFinResidualLast3 { get; set; }
+    public double XFinResidualLast5 { get; set; }
+    public double XFinResidualLast10 { get; set; }
+    public double XFinResidualSdLast10 { get; set; }
+    public double XFinResidualPosRateLast10 { get; set; }
+    public double XFinResidualNegRateLast10 { get; set; }
+    public double XFinResidualTrend { get; set; }
+    public double XFinResidualAcceleration { get; set; }
+    public double XFinOverperformStreak { get; set; }
+    public double XFinUnderperformStreak { get; set; }
+
+    public double XFinBarrierAdjustment { get; set; }
+    public double XFinWeatherAdjustment { get; set; }
+    public double XFinPaceAdjustment { get; set; }
+    public double XFinInterferenceAdjustment { get; set; }
+    public double XFinContextAdjustmentTotal { get; set; }
+    public double XFinContext { get; set; }
+    public double XFinContextResidual { get; set; }
+    public double XFinContextVsMarket { get; set; }
+    public double XFinContextRank { get; set; }
+}</code></pre>
+
+  <h2>8. C# Module Skeleton</h2>
+  <pre><code>public static class Features_XFin
+{
+    public static void ComputeXFinFinal(List&lt;Runner&gt; runners)
+    {
+        foreach (var r in runners)
+        {
+            r.XFinMarketResidualCal = r.FinishPosition - r.XFinMarketCal;
+            r.XFinEdgeVsMarketCal   = r.XFinMarketCal - r.XFinBaseCal;
+        }
+
+        foreach (var race in runners.GroupBy(r =&gt; r.RaceId))
+        {
+            foreach (var x in race.OrderBy(r =&gt; r.XFinBaseCal).Select((r, i) =&gt; new { r, i }))
+                x.r.XFinRankCal = x.i + 1;
+
+            foreach (var x in race.OrderBy(r =&gt; r.XFinMarketCal).Select((r, i) =&gt; new { r, i }))
+                x.r.XFinMarketRankCal = x.i + 1;
+        }
+
+        foreach (var r in runners)
+        {
+            r.XFinRankEdgeCal = r.XFinMarketRankCal - r.XFinRankCal;
+
+            // Context total = clipped sum of individual adjustments
+            var adj =
+                Clip(r.XFinBarrierAdjustment, -0.75, 0.75) +
+                Clip(r.XFinWeatherAdjustment, -0.75, 0.75) +
+                Clip(r.XFinPaceAdjustment, -0.75, 0.75) +
+                Clip(r.XFinInterferenceAdjustment, -0.75, 0.75);
+
+            r.XFinContextAdjustmentTotal = Clip(adj, -1.50, 1.50);
+            r.XFinContext = r.XFinBaseCal + r.XFinContextAdjustmentTotal;
+            r.XFinContextResidual = r.FinishPosition - r.XFinContext;
+            r.XFinContextVsMarket = r.XFinMarketCal - r.XFinContext;
+        }
+
+        foreach (var race in runners.GroupBy(r =&gt; r.RaceId))
+        {
+            foreach (var x in race.OrderBy(r =&gt; r.XFinContext).Select((r, i) =&gt; new { r, i }))
+                x.r.XFinContextRank = x.i + 1;
+        }
+    }
+
+    private static double Clip(double x, double lo, double hi)
+    {
+        if (double.IsNaN(x)) return 0.0;
+        if (x &lt; lo) return lo;
+        if (x &gt; hi) return hi;
+        return x;
+    }
+}</code></pre>
+
+  <h2>9. Final Export Script (Python)</h2>
+  <p>This is the lean production export script that writes only the final winning xFin columns for model integration.</p>
+  <pre><code>#!/usr/bin/env python3
+
+import argparse
+from pathlib import Path
+import pandas as pd
+
+FINAL_COLS = [
+    "race_id","runner_id","dogId","meetingDate","finish_pos",
+    "xfin_base_cal","xfin_market_cal","xfin_residual_cal","xfin_edge_vs_market_cal",
+    "xfin_rank_cal","xfin_market_rank_cal","xfin_rank_edge_cal",
+    "xfin_residual_last_3","xfin_residual_last_5","xfin_residual_last_10",
+    "xfin_residual_sd_last_10","xfin_residual_pos_rate_last_10","xfin_residual_neg_rate_last_10",
+    "xfin_residual_trend","xfin_residual_acceleration",
+    "xfin_overperform_streak","xfin_underperform_streak",
+    "xfin_barrier_adjustment","xfin_weather_adjustment","xfin_pace_adjustment",
+    "xfin_interference_adjustment","xfin_context_adjustment_total",
+    "xfin_context","xfin_context_residual","xfin_context_vs_market","xfin_context_rank",
+    "fe100_effected_score","fe100_race_chaos_index"
+]
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--in_file", required=True)
+    ap.add_argument("--out_file", required=True)
+    args = ap.parse_args()
+
+    df = pd.read_parquet(args.in_file)
+    cols = [c for c in FINAL_COLS if c in df.columns]
+    out = df[cols].copy()
+
+    Path(args.out_file).parent.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(args.out_file, index=False)
+
+    print({
+        "ok": True,
+        "rows_out": len(out),
+        "cols_out": len(out.columns),
+        "out_file": args.out_file,
+        "columns": out.columns.tolist(),
+    })
+
+if __name__ == "__main__":
+    main()</code></pre>
+
+  <h3>Recommended Command</h3>
+  <pre><code>python scripts/export_xfin_final_features.py \
+  --in_file "data/features/xfin/xfin_phase_b_context_barrier_weather_leadprob_fe100.parquet" \
+  --out_file "data/features/xfin/xfin_final_feature_export.parquet"</code></pre>
+
+  <h2>10. Validation Summary</h2>
+  <table>
+    <tr><th>Build</th><th>Correlation vs Finish</th><th>Comment</th></tr>
+    <tr><td>Phase A calibrated</td><td>0.477495</td><td>Major improvement over raw xFin; valid base layer.</td></tr>
+    <tr><td>Phase B (barrier + weather + lead probability)</td><td>0.478281</td><td>Best non-FE100 contextual build.</td></tr>
+    <tr><td>Phase B + FE100 effected score</td><td class="good">0.478294</td><td>Current winner. Small whole-universe uplift, stronger matched-subset performance.</td></tr>
+  </table>
+
+  <h2>11. Final Recommendation</h2>
+  <p>The xFin module should now be treated as <strong>production-worthy</strong> and routed into the main SkynetDogs modelling stack as a dedicated expected-finish and market-disagreement family.</p>
+  <ul>
+    <li><strong>Primary production output:</strong> <code>xfin_context</code></li>
+    <li><strong>Primary commercial edge output:</strong> <code>xfin_context_vs_market</code></li>
+    <li><strong>Most important sparse enrichment:</strong> <code>fe100_effected_score</code></li>
+  </ul>
+  <p>Future upgrades should focus on:</p>
+  <ul>
+    <li>proper track-bias join</li>
+    <li>richer race-shape / field-composition features</li>
+    <li>counterfactual / simulation integration</li>
+  </ul>
+
+  <div class="footer">Prepared for Heath integration — xFin Final Module Pack.</div>
+</div>
+</body>
+</html>

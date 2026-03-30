@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkynetDogs V3 — Integration Brief</title>
+<style>
+:root{--bg:#0f1117;--surface:#181b23;--surface2:#1e2230;--border:#2a2e3b;--text:#e0e4ee;--dim:#8891a5;--blue:#4a9eff;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--rose:#fb7185;--violet:#a78bfa;--orange:#fb923c;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,sans-serif;line-height:1.6;padding:32px;max-width:1200px;margin:0 auto;}
+h1{font-size:26px;font-weight:700;color:#fff;margin-bottom:4px;}
+.meta{color:var(--dim);font-size:13px;margin-bottom:32px;}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:28px;flex-wrap:wrap;}
+.tab{padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;background:transparent;color:var(--dim);transition:all .15s;position:relative;bottom:-2px;}
+.tab:hover{color:var(--text);background:var(--surface);}
+.tab.active{color:var(--blue);background:var(--surface);border-color:var(--border);border-bottom:2px solid var(--surface);}
+.panel{display:none;animation:fadeIn .2s ease;}.panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;}
+.card h3{font-size:13px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;}
+/* Stats row */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;}
+.stat-val{font-size:22px;font-weight:800;color:var(--cyan);}
+.stat-lbl{font-size:11px;color:var(--dim);margin-top:2px;}
+/* Leaderboard table */
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:8px 12px;background:var(--surface2);color:var(--dim);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);}
+td{padding:9px 12px;border-bottom:1px solid var(--border);}
+tr:hover td{background:var(--surface2);}
+.auc-high{color:var(--cyan);font-weight:700;}
+.auc-mid{color:var(--green);font-weight:600;}
+.auc-ok{color:var(--text);}
+/* Badges */
+.badge{display:inline-block;font-size:9px;font-weight:800;padding:2px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:.5px;margin-left:4px;}
+.new{background:rgba(34,211,238,.15);color:var(--cyan);border:1px solid rgba(34,211,238,.3);}
+.warn{background:rgba(251,191,36,.15);color:var(--amber);border:1px solid rgba(251,191,36,.3);}
+.danger{background:rgba(251,113,133,.15);color:var(--rose);border:1px solid rgba(251,113,133,.3);}
+.ok{background:rgba(52,211,153,.15);color:var(--green);border:1px solid rgba(52,211,153,.3);}
+/* Routing boxes */
+.route{border-left:3px solid var(--blue);padding:10px 14px;background:var(--surface2);border-radius:0 6px 6px 0;margin:8px 0;font-size:13px;}
+.route.base{border-color:var(--green);}
+.route.context{border-color:var(--violet);}
+.route.t3{border-color:var(--cyan);}
+.route.debut{border-color:var(--orange);}
+.route.uncertainty{border-color:var(--dim);}
+.route-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.base .route-label{color:var(--green);}
+.context .route-label{color:var(--violet);}
+.t3 .route-label{color:var(--cyan);}
+.debut .route-label{color:var(--orange);}
+.uncertainty .route-label{color:var(--dim);}
+.cols{font-family:'Fira Mono','Consolas',monospace;font-size:12px;color:var(--text);line-height:2;}
+/* Alert */
+.alert{border-radius:8px;padding:14px 16px;margin-bottom:16px;font-size:13px;}
+.alert-danger{background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.3);color:var(--rose);}
+.alert-warn{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:var(--amber);}
+.alert-info{background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.3);color:var(--blue);}
+.alert-ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--green);}
+.alert-title{font-weight:700;margin-bottom:4px;}
+/* Module grid */
+.mod-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;}
+.mod{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.mod-name{font-weight:700;font-size:13px;margin-bottom:6px;}
+.mod-meta{font-size:11px;color:var(--dim);margin-bottom:8px;}
+.mod-feat{font-family:monospace;font-size:11px;color:var(--cyan);line-height:1.8;}
+/* Code blocks */
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px;font-family:'Fira Mono',monospace;font-size:12px;overflow-x:auto;margin:10px 0;}
+.star{color:var(--amber);}
+hr{border:none;border-top:1px solid var(--border);margin:20px 0;}
+</style>
+</head>
+<body>
+<h1>🐕 SkynetDogs V3 — Integration Brief</h1>
+<div class="meta">HEATH_DELIVERY_V15_WADJ_v3.parquet &nbsp;|&nbsp; 338 columns &nbsp;|&nbsp; 1,271,031 rows &nbsp;|&nbsp; 28 modules &nbsp;|&nbsp; Built March 2026</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="T('overview',this)">Overview</div>
+  <div class="tab" onclick="T('leaderboard',this)">AUC Leaderboard</div>
+  <div class="tab" onclick="T('routing',this)">Routing Guide</div>
+  <div class="tab" onclick="T('modules',this)">New Modules</div>
+  <div class="tab" onclick="T('debut',this)">🐾 Debut Module</div>
+  <div class="tab" onclick="T('leakage',this)">⚠️ Leakage Flags</div>
+  <div class="tab" onclick="T('files',this)">Files</div>
+</div>
+
+<!-- OVERVIEW -->
+<div id="overview" class="panel active">
+  <div class="stats">
+    <div class="stat"><div class="stat-val">338</div><div class="stat-lbl">Columns (+154 vs v2)</div></div>
+    <div class="stat"><div class="stat-val">28</div><div class="stat-lbl">Modules (+19 vs v2)</div></div>
+    <div class="stat"><div class="stat-val">1.27M</div><div class="stat-lbl">Clean rows</div></div>
+    <div class="stat"><div class="stat-val">0.7132</div><div class="stat-lbl">Top feature AUC</div></div>
+    <div class="stat"><div class="stat-val">0.6939</div><div class="stat-lbl">Debut composite AUC</div></div>
+    <div class="stat"><div class="stat-val">1,437MB</div><div class="stat-lbl">File size</div></div>
+  </div>
+
+  <div class="alert alert-ok">
+    <div class="alert-title">✅ All integrity gates passed</div>
+    Row count: 1,271,031 | Duplicate RunIds: 0 | Winner check: PASS | Column collisions: 0
+  </div>
+
+  <div class="alert alert-warn">
+    <div class="alert-title">⚠️ Integrity filter — CRITICAL</div>
+    V3 is pre-filtered by <code>valid_run_ids.parquet</code>. The raw B3 has 2.17M rows — the extra 907k are trials, scratched dogs, dead heats, reserve dogs (Rug 9/10 that didn't gain a start), and sub-4-field races. <strong>Train ONLY on the 1.27M clean rows.</strong> Filter rule: box 1-8, field 4-8, exactly 1 winner per race.
+  </div>
+
+  <div class="card">
+    <h3>What's new in V3 vs V2</h3>
+    <table>
+      <tr><th>Module</th><th>Key Feature</th><th>Holdout AUC</th><th>Coverage</th><th>Notes</th></tr>
+      <tr><td><b>Field Quality</b> <span class="badge new">NEW</span></td><td><code>ts_vs_opponents</code></td><td class="auc-high">0.7043</td><td>97%</td><td>#1 all-dogs signal</td></tr>
+      <tr><td><b>Sibling Form</b> <span class="badge new">NEW</span></td><td><code>sib_form_vs_field</code></td><td class="auc-mid">0.6347</td><td>100%</td><td>Current kennel form</td></tr>
+      <tr><td><b>Sectional Priors</b> <span class="badge new">NEW</span></td><td><code>mk1_pos_ema10</code></td><td class="auc-mid">0.6170</td><td>95%</td><td>Pace archetype</td></tr>
+      <tr><td><b>Form Sequence</b> <span class="badge new">NEW</span></td><td><code>frm_form_vs_field</code></td><td class="auc-mid">0.6306</td><td>97%</td><td>Position history</td></tr>
+      <tr><td><b>Trainer×Track</b> <span class="badge new">NEW</span></td><td><code>tt_win_rate_vs_field</code></td><td class="auc-mid">0.6431</td><td>97%</td><td>Venue specialist</td></tr>
+      <tr><td><b>Owner×Trainer</b> <span class="badge new">NEW</span></td><td><code>ot_win_rate_vs_field</code></td><td class="auc-mid">0.6446</td><td>98%</td><td>Elite stable</td></tr>
+      <tr><td><b>Litter Priors</b> <span class="badge new">NEW</span></td><td><code>lit_win_rate_vs_field</code></td><td class="auc-mid">0.6444</td><td>98%</td><td>Genetic signal</td></tr>
+      <tr><td><b>Owner Priors</b> <span class="badge new">NEW</span></td><td><code>own_win_rate_vs_field</code></td><td class="auc-mid">0.6412</td><td>98%</td><td>Owner quality</td></tr>
+      <tr><td><b>Win Streak</b> <span class="badge new">NEW</span></td><td><code>wk_form_vs_field</code></td><td class="auc-ok">0.6043</td><td>98%</td><td>Form momentum</td></tr>
+      <tr><td><b>Debut Module</b> <span class="badge new">NEW</span></td><td><code>dbt_composite</code></td><td class="auc-high">0.6939*</td><td>4.6%†</td><td>*debut dogs only †by design</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leaderboard" class="panel">
+  <div class="alert alert-info">
+    <div class="alert-title">📌 Sign convention note</div>
+    xFin features (xfin_wadj_field_z, xfin_wadj_rank, xfin_predicted_rank) are stored as predicted rank — lower = better dog. When computing AUC use <code>inv=True</code> or negate before use. All other features: higher = better. Debut features evaluated on debut subset only.
+  </div>
+  <table>
+    <tr><th>Rank</th><th>Feature</th><th>Holdout AUC</th><th>Coverage</th><th>Module</th><th>Notes</th></tr>
+    <tr><td>1</td><td><code>xfin_wadj_field_z</code> †</td><td class="auc-high">0.7132</td><td>100%</td><td>xFin</td><td>Experienced dogs (career_n ≥ 5)</td></tr>
+    <tr><td>2</td><td><code>ts_vs_opponents</code> <span class="badge new">NEW</span></td><td class="auc-high">0.7043</td><td>97%</td><td>Field Quality</td><td>All dogs incl. debuts</td></tr>
+    <tr><td>3</td><td><code>xfin_wadj_rank</code> †</td><td class="auc-high">0.7011</td><td>100%</td><td>xFin</td><td>Experienced dogs</td></tr>
+    <tr><td>4</td><td><code>ts_z_vs_opponents</code> <span class="badge new">NEW</span></td><td class="auc-high">0.7004</td><td>97%</td><td>Field Quality</td><td>z-score version</td></tr>
+    <tr><td>5</td><td><code>ts_mu_z_wadj</code></td><td class="auc-high">0.6987</td><td>97%</td><td>TrueSkill</td><td></td></tr>
+    <tr><td>—</td><td><code>dbt_composite</code> <span class="badge new">NEW</span></td><td class="auc-high">0.6939</td><td>4.6%</td><td>Debut</td><td>⭐ Debut dogs only</td></tr>
+    <tr><td>6</td><td><code>xfin_predicted_rank</code> †</td><td class="auc-high">0.6937</td><td>100%</td><td>xFin</td><td></td></tr>
+    <tr><td>7</td><td><code>ts_opp_rank</code> <span class="badge new">NEW</span></td><td class="auc-high">0.6884</td><td>97%</td><td>Field Quality</td><td>Percentile vs opponents</td></tr>
+    <tr><td>8</td><td><code>ts_mu_rank_wadj</code></td><td class="auc-high">0.6877</td><td>97%</td><td>TrueSkill</td><td></td></tr>
+    <tr><td>9</td><td><code>tr_win_rate_vs_field</code></td><td class="auc-mid">0.6492</td><td>100%</td><td>Trainer</td><td></td></tr>
+    <tr><td>10</td><td><code>m9_odds_weighted_deception</code></td><td class="auc-mid">0.6461</td><td>100%</td><td>M09</td><td></td></tr>
+    <tr><td>11</td><td><code>ot_win_rate_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6446</td><td>97%</td><td>Owner×Trainer</td><td></td></tr>
+    <tr><td>12</td><td><code>lit_win_rate_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6444</td><td>98%</td><td>Litter</td><td></td></tr>
+    <tr><td>13</td><td><code>tt_win_rate_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6431</td><td>97%</td><td>Trainer×Track</td><td></td></tr>
+    <tr><td>14</td><td><code>ts_exposure_rank_wadj</code></td><td class="auc-mid">0.6427</td><td>97%</td><td>TrueSkill</td><td></td></tr>
+    <tr><td>15</td><td><code>own_win_rate_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6412</td><td>98%</td><td>Owner</td><td></td></tr>
+    <tr><td>16</td><td><code>trk_win_rate_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6405</td><td>97%</td><td>Track Spec</td><td></td></tr>
+    <tr><td>17</td><td><code>sib_form_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6347</td><td>100%</td><td>Sibling</td><td></td></tr>
+    <tr><td>18</td><td><code>frm_form_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6306</td><td>97%</td><td>Form Seq</td><td></td></tr>
+    <tr><td>19</td><td><code>tr_win_rate_shrunk</code></td><td class="auc-mid">0.6260</td><td>100%</td><td>Trainer</td><td></td></tr>
+    <tr><td>20</td><td><code>m25_ts_vs_cluster</code></td><td class="auc-mid">0.6166</td><td>97%</td><td>Cluster</td><td></td></tr>
+    <tr><td>21</td><td><code>mk1_pos_ema10</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6170</td><td>95%</td><td>Sectional</td><td>Sign-corrected</td></tr>
+    <tr><td>22</td><td><code>frm_pos_mean_l5</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6158</td><td>97%</td><td>Form Seq</td><td></td></tr>
+    <tr><td>23</td><td><code>mk1_pos_ema5</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6094</td><td>95%</td><td>Sectional</td><td>Sign-corrected</td></tr>
+    <tr><td>24</td><td><code>bf_win_as_fav_rate</code></td><td class="auc-mid">0.6093</td><td>91%</td><td>Beaten Fav</td><td></td></tr>
+    <tr><td>25</td><td><code>mrg_lead_hold_rate</code></td><td class="auc-mid">0.6078</td><td>95%</td><td>Margin</td><td></td></tr>
+    <tr><td>26</td><td><code>wk_form_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6043</td><td>98%</td><td>Streak</td><td></td></tr>
+    <tr><td>27</td><td><code>dominant_dog_flag</code> <span class="badge new">NEW</span></td><td class="auc-mid">0.6024</td><td>100%</td><td>Field Quality</td><td></td></tr>
+    <tr><td>28</td><td><code>wk_loss_streak</code> <span class="badge new">NEW</span></td><td class="auc-ok">0.6002</td><td>98%</td><td>Streak</td><td>Sign-corrected</td></tr>
+    <tr><td>29</td><td><code>mk1_lead_rate</code> <span class="badge new">NEW</span></td><td class="auc-ok">0.5920</td><td>97%</td><td>Sectional</td><td></td></tr>
+    <tr><td>30</td><td><code>mk1_pos_vs_field</code> <span class="badge new">NEW</span></td><td class="auc-ok">0.5882</td><td>85%</td><td>Sectional</td><td></td></tr>
+  </table>
+  <p style="font-size:11px;color:var(--dim);margin-top:8px;">† xFin features stored as rank (lower=better) — negate before AUC or use inv=True</p>
+</div>
+
+<!-- ROUTING GUIDE -->
+<div id="routing" class="panel">
+  <div class="alert alert-info">
+    <div class="alert-title">📌 Career stage routing</div>
+    <code>career_n == 0</code> → Debut model (dbt_composite primary) &nbsp;|&nbsp;
+    <code>career_n 1-4</code> → Early blend (xFin at 50% weight) &nbsp;|&nbsp;
+    <code>career_n ≥ 5</code> → Full model
+  </div>
+
+  <div class="route base">
+    <div class="route-label">Base Model</div>
+    <div class="cols">
+      xfin_wadj_rank* &nbsp;&nbsp; xfin_predicted_rank* &nbsp;&nbsp; ts_mu_z_wadj &nbsp;&nbsp; ts_vs_opponents<br>
+      tr_win_rate_shrunk &nbsp;&nbsp; frm_pos_mean_l5 &nbsp;&nbsp; mk1_pos_ema10
+    </div>
+  </div>
+
+  <div class="route context">
+    <div class="route-label">Context Specialist</div>
+    <div class="cols">
+      tr_win_rate_vs_field &nbsp;&nbsp; tt_win_rate_vs_field &nbsp;&nbsp; ot_win_rate_vs_field<br>
+      own_win_rate_vs_field &nbsp;&nbsp; trk_win_rate_vs_field &nbsp;&nbsp; lit_win_rate_vs_field<br>
+      sib_form_vs_field &nbsp;&nbsp; m9_odds_weighted_deception &nbsp;&nbsp; m26_box_win_rate_shrunk<br>
+      m27_forgive_flag &nbsp;&nbsp; xfin_regime_match &nbsp;&nbsp; xfin_condition_specialist<br>
+      wk_form_vs_field &nbsp;&nbsp; frm_form_vs_field &nbsp;&nbsp; wk_loss_streak &nbsp;&nbsp; bf_win_as_fav_rate
+    </div>
+  </div>
+
+  <div class="route uncertainty">
+    <div class="route-label">Uncertainty / Confidence</div>
+    <div class="cols">
+      ts_sigma_wadj &nbsp;&nbsp; xfin_confidence &nbsp;&nbsp; cusum_magnitude<br>
+      tr_win_rate_reliability &nbsp;&nbsp; field_ts_std
+    </div>
+  </div>
+
+  <div class="route t3">
+    <div class="route-label">T3 Stack — key interaction terms to build explicitly</div>
+    <div class="cols">
+      xfin_wadj_field_z* &nbsp;&nbsp; ts_vs_opponents &nbsp;&nbsp; ts_z_vs_opponents &nbsp;&nbsp; ts_opp_rank<br>
+      dominant_dog_flag &nbsp;&nbsp; xfin_ceiling_vs_field &nbsp;&nbsp; xfin_trajectory<br>
+      ot_win_rate_vs_field &nbsp;&nbsp; lit_win_rate_vs_field &nbsp;&nbsp; sib_form_vs_field<br>
+      m9_odds_weighted_deception &nbsp;&nbsp; m9_deception_x_odds_drift<br>
+      m26_box_edge_field_rank &nbsp;&nbsp; mk1_pos_ema10
+    </div>
+    <div style="margin-top:10px;padding:8px;background:rgba(34,211,238,.08);border-radius:4px;font-size:12px;">
+      <strong style="color:var(--cyan);">⭐ Priority interaction to build:</strong>
+      <code>tr_win_rate_vs_field × xfin_wadj_field_z</code> — elite trainer + dog dominant in field = highest conviction
+    </div>
+  </div>
+
+  <div class="route debut">
+    <div class="route-label">Debut Routing (career_n == 0)</div>
+    <div class="cols">
+      PRIMARY: dbt_composite + tr_win_rate_vs_field + dbt_grade7_flag<br>
+      EXCLUDE: xfin_wadj_field_z / xfin_wadj_rank (no speed history — set NaN or zero weight)<br>
+      ts_vs_opponents works at ~40% coverage via population prior
+    </div>
+  </div>
+
+  <p style="font-size:11px;color:var(--dim);margin-top:12px;">* Exclude / set NaN where <code>xfin_sufficient_history == 0</code> (career_n &lt; 5)</p>
+</div>
+
+<!-- MODULES -->
+<div id="modules" class="panel">
+  <div class="mod-grid">
+    <div class="mod">
+      <div class="mod-name">🎯 Field Quality <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+7 cols | 97% cov | Best holdout: 0.7043</div>
+      <div class="mod-feat">ts_vs_opponents<br>ts_z_vs_opponents<br>ts_opp_rank<br>dominant_dog_flag<br>opponent_ts_mean<br>field_ts_std<br>field_ts_range</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">This dog's TrueSkill minus mean opponent TrueSkill. Magnitude matters — a dog 6 points above its field is categorically different from 0.3 points above. <strong>New #1 all-dogs signal.</strong></p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">🐾 Sibling Form <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+5 cols | 100% cov | Best holdout: 0.6347</div>
+      <div class="mod-feat">sib_form_vs_field<br>sib_form_wr<br>sib_form_ema5<br>litter_cumn<br>litter_key</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Field-relative win rate of this dog's litter mates right now. Near-zero gap (-0.0004) confirms genuine signal. Independent of litter population priors. Route to Context Specialist.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">📍 Sectional Position Priors <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+9 cols | 65-97% cov | Best holdout: 0.6170</div>
+      <div class="mod-feat">mk1_pos_ema10<br>mk1_pos_ema5<br>mk1_lead_rate<br>mk1_pos_vs_field<br>mk1_trajectory<br>prev_marker1_pos<br>prev_marker2_pos</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;color:var(--rose);">⚠️ split_marker_1_pos (CURRENT race) = CONFIRMED LEAKAGE (corr=0.85, AUC=0.94). All features above are shift(1) priors — safe to use.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">📋 Form Sequence <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+9 cols | 95-97% cov | Best holdout: 0.6306</div>
+      <div class="mod-feat">frm_form_vs_field<br>frm_pos_mean_l3<br>frm_pos_mean_l5<br>frm_pos_ema3<br>frm_place_rate_l5<br>frm_trajectory</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Recent finishing positions vs field average. All sign-corrected in parquet (higher = better). Strong and independent from wk_form_vs_field.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">🏟️ Trainer×Track <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+6 cols | 97% cov | Best holdout: 0.6431</div>
+      <div class="mod-feat">tt_win_rate_vs_field<br>tt_win_rate_shrunk<br>tt_specialist_delta<br>tt_specialist_flag<br>tt_top_combo_flag<br>tt_n_prior</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Trainer's win rate at this specific track vs opponents. Captures venue specialists — some trainers win 55%+ at specific circuits.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">👑 Owner×Trainer Combo <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+4 cols | 98% cov | Best holdout: 0.6446</div>
+      <div class="mod-feat">ot_win_rate_vs_field<br>ot_win_rate_shrunk<br>ot_elite_combo_flag<br>ot_n_prior</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Elite owner+trainer combos winning 70%+. Top combo at 71% win rate — genuine elite stable signal.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">🧬 Litter Priors <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+5 cols | 98% cov | Best holdout: 0.6444</div>
+      <div class="mod-feat">lit_win_rate_vs_field<br>lit_win_rate_shrunk<br>lit_elite_litter_flag<br>lit_speed_shrunk<br>lit_n_prior</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Litter mates' career win rate vs today's field. Tighter genetic signal than sire/dam alone — groups dogs by exact sire+dam+whelp year.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">🏠 Owner Priors <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+5 cols | 98% cov | Best holdout: 0.6412</div>
+      <div class="mod-feat">own_win_rate_vs_field<br>own_win_rate_shrunk<br>own_top_owner_flag<br>own_speed_shrunk<br>own_n_prior</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Owner quality signal — top owners at 55%+ win rates. Max owner in dataset: 47.6% win rate (validated, genuine).</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">🔥 Win Streak <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+8 cols | 98% cov | Best holdout: 0.6043</div>
+      <div class="mod-feat">wk_form_vs_field<br>wk_form_score<br>wk_win_rate_l5<br>wk_win_streak<br>wk_loss_streak<br>wk_won_last_1/2/3</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">wk_loss_streak: sign-corrected in parquet — higher value = more losses recently = worse form. 3-race winners win at 33% vs 14.7% baseline.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">🏁 Track Specialty <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+9 cols | 97% cov | Best holdout: 0.6405</div>
+      <div class="mod-feat">trk_win_rate_vs_field<br>trk_win_rate_shrunk<br>trk_specialty_delta<br>trk_debut_flag<br>trk_veteran_flag<br>track_z_prior</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Dog's win rate at this specific track vs opponents. Residual AUC 0.5795 after TrueSkill removal — genuinely independent signal.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">📊 Grade Transition <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+14 cols | 96% cov | Best holdout: 0.5610</div>
+      <div class="mod-feat">grd_vs_field_grade<br>grd_stepping_up<br>grd_grade_trajectory<br>wgt_stable_flag<br>wgt_change_abs</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">Grade vs field average. Dogs rising 1 grade win at 20.25% (+7.6pp) — promotion dogs are underpriced by market.</p>
+    </div>
+    <div class="mod">
+      <div class="mod-name">💥 Beaten Favourite <span class="badge new">NEW</span></div>
+      <div class="mod-meta">+5 cols | 92% cov | Best holdout: 0.6093</div>
+      <div class="mod-feat">bf_win_as_fav_rate<br>bf_prev_was_fav<br>bf_prev_fav_lost<br>bf_streak<br>bf_rate</div>
+      <hr style="margin:10px 0">
+      <p style="font-size:12px;">bf_odds_vs_recent REMOVED — was encoding closing market price circularly. bf_win_as_fav_rate (0.6093) is genuine.</p>
+    </div>
+  </div>
+</div>
+
+<!-- DEBUT MODULE -->
+<div id="debut" class="panel">
+  <div class="alert alert-ok">
+    <div class="alert-title">🐾 Debut Dog Module — Critical New Capability</div>
+    First starters (career_n == 0) are 4.6% of the dataset but win at <strong>17.35%</strong> vs 14.70% overall. Previously our weakest cohort. dbt_composite at 0.6939 holdout fixes this.
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-val">58,502</div><div class="stat-lbl">Debut dogs</div></div>
+    <div class="stat"><div class="stat-val">17.35%</div><div class="stat-lbl">Debut win rate</div></div>
+    <div class="stat"><div class="stat-val">29.69%</div><div class="stat-lbl">Grade 7 debut win rate</div></div>
+    <div class="stat"><div class="stat-val">0.6939</div><div class="stat-lbl">dbt_composite AUC</div></div>
+  </div>
+
+  <div class="card">
+    <h3>dbt_composite — Component Breakdown</h3>
+    <table>
+      <tr><th>Component</th><th>Weight</th><th>Holdout AUC</th><th>Coverage</th><th>What it captures</th></tr>
+      <tr><td><code>tr_win_rate_vs_field</code></td><td>0.35</td><td class="auc-mid">0.6657</td><td>100%</td><td>Trainer quality vs today's field — #1 debut signal</td></tr>
+      <tr><td><code>ts_vs_opponents</code></td><td>0.15</td><td class="auc-mid">0.6697</td><td>~40%</td><td>TrueSkill population prior (when pedigree exists)</td></tr>
+      <tr><td><code>tr_win_rate_shrunk</code></td><td>0.15</td><td class="auc-mid">0.6427</td><td>100%</td><td>Absolute trainer quality</td></tr>
+      <tr><td><code>tr_debut_wr_vs_field</code></td><td>0.10</td><td class="auc-ok">0.4783</td><td>100%</td><td>Trainer debut-specific rate (weak — absorbed)</td></tr>
+      <tr><td><code>dbt_grade7_flag</code></td><td>0.10</td><td class="auc-ok">0.5940</td><td>100%</td><td>Sandbagging: Grade 7 debut = 29.69% win rate</td></tr>
+      <tr><td><code>sib_debut_wr</code></td><td>0.08</td><td class="auc-ok">~0.50</td><td>~40%</td><td>How siblings performed on their debut</td></tr>
+      <tr><td><code>dbt_sex_wr_shrunk</code></td><td>0.04</td><td class="auc-ok">0.5141</td><td>100%</td><td>Sex prior — Dogs +1.4pp, Bitches -1.6pp</td></tr>
+      <tr><td><code>dbt_age_optimal</code></td><td>0.03</td><td class="auc-ok">0.5418</td><td>100%</td><td>Age 17-24 months = peak debut window (+2.6pp)</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Routing Rules</h3>
+    <pre>IF dbt_is_debut == 1 (career_n == 0):
+  → Primary: dbt_composite + tr_win_rate_vs_field
+  → dbt_grade7_flag fires for 11% of debuts at 29.69% win rate
+  → EXCLUDE: xfin_wadj_field_z / xfin_wadj_rank (no speed history)
+  → ts_vs_opponents works at ~40% coverage via population prior
+
+IF dbt_is_early == 1 (career_n 1-4):
+  → xFin adds +0.038 AUC — blend at 50% weight with debut features
+  → Transition: reduce debut weight linearly as career_n increases
+
+IF career_n >= 5:
+  → Standard model fully takes over — xFin + TrueSkill + all priors</pre>
+  </div>
+
+  <div class="alert alert-warn">
+    <div class="alert-title">⭐ Priority T3 interaction for debut dogs</div>
+    <code>dbt_grade7_flag × tr_win_rate_vs_field</code> — elite trainer sandbagging into Grade 7 = highest conviction debut subset. Fires on ~11% of debuts but at 29.69% win rate.
+  </div>
+</div>
+
+<!-- LEAKAGE FLAGS -->
+<div id="leakage" class="panel">
+  <div class="alert alert-danger">
+    <div class="alert-title">🚨 CONFIRMED LEAKAGE — NEVER USE</div>
+    These columns were found in the source data and confirmed to contain current-race or future information.
+  </div>
+
+  <div class="card">
+    <h3>Confirmed Leakage</h3>
+    <table>
+      <tr><th>Column</th><th>Evidence</th><th>Action</th></tr>
+      <tr>
+        <td><code>split_marker_1_pos</code></td>
+        <td>Correlation with FinishPosition = 0.85. AUC = 0.9436. Records mid-race position during current race.</td>
+        <td class="auc-high">EXCLUDED from V3. Use mk1_pos_ema5/10 instead.</td>
+      </tr>
+      <tr>
+        <td><code>CareerPrizeMoney</code><br><code>PrizeMoneyTotal</code></td>
+        <td>94% of debut dogs have non-zero prize money. Snapshot includes post-dataset earnings. Grade 4 within-grade AUC = 0.7784 (impossible).</td>
+        <td class="auc-high">NOT IN V3 parquet.</td>
+      </tr>
+      <tr>
+        <td><code>RunnerPrizeMoney</code></td>
+        <td>Prize money won in this specific race — direct outcome leakage.</td>
+        <td class="auc-high">NOT IN V3 parquet.</td>
+      </tr>
+      <tr>
+        <td><code>bf_odds_vs_recent</code></td>
+        <td>Encoding closing market price circularly. impl_prob alone AUC = 0.8003 (higher than any real signal).</td>
+        <td class="auc-high">REMOVED from V3.</td>
+      </tr>
+      <tr>
+        <td><code>weather_adjusted_time_vs_winner</code></td>
+        <td>AUC = 0.9981. Contains winner's time — computed after race completes.</td>
+        <td class="auc-high">NOT IN V3 parquet.</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="alert alert-warn">
+    <div class="alert-title">⚠️ Known Limitations</div>
+    <ul style="padding-left:20px;font-size:13px;line-height:2;">
+      <li><code>xfin_trajectory</code> / <code>xfin_ceiling_vs_field</code>: weak standalone (~0.49) — T3 interaction value only</li>
+      <li><code>m27_sack_flag</code>: low-weight experimental — real fade signal is <em>negative</em> m9_odds_weighted_deception</li>
+      <li><code>finish_par_delta_weather_adj</code> (ungated): use over gated version — gated has zero-inflation artefact</li>
+      <li><code>tr_debut_wr_vs_field</code>: low standalone AUC — absorbed by dbt_composite, don't use separately</li>
+      <li><code>wk_loss_streak</code>: sign-corrected in parquet — higher = more losses recently = worse form</li>
+      <li>Litter/owner/TrueSkill features: 97-100% cov on experienced dogs, ~40% on debut dogs — dbt_composite covers the gap</li>
+    </ul>
+  </div>
+</div>
+
+<!-- FILES -->
+<div id="files" class="panel">
+  <div class="card">
+    <h3>Primary Delivery</h3>
+    <table>
+      <tr><th>File</th><th>Size</th><th>Description</th></tr>
+      <tr><td><code>S:\Modelling\Docs\Mick\HEATH_DELIVERY_V15_WADJ_v3.parquet</code></td><td>1,437 MB</td><td>Main delivery — 338 cols, 1.27M rows</td></tr>
+      <tr><td><code>S:\Modelling\Docs\Mick\valid_run_ids.parquet</code></td><td>14 MB</td><td>Integrity filter — use for ALL future analysis</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Supporting Files</h3>
+    <table>
+      <tr><th>File</th><th>Description</th></tr>
+      <tr><td><code>C:\Users\Mick Ryan\Goldilocks\scripts\00v3_column_manifest.csv</code></td><td>338 cols with module tags, dtype, coverage %</td></tr>
+      <tr><td><code>C:\Users\Mick Ryan\Goldilocks\scripts\00v3_join_summary.csv</code></td><td>Per-module join summary</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Individual Module Parquets (S:\Modelling\Docs\Mick\)</h3>
+    <table>
+      <tr><th>File</th><th>Key Signal</th><th>AUC</th></tr>
+      <tr><td><code>m_field_quality.parquet</code></td><td>ts_vs_opponents</td><td>0.7043</td></tr>
+      <tr><td><code>m_xfin_wadj_features.parquet</code></td><td>xfin_wadj_field_z</td><td>0.7132</td></tr>
+      <tr><td><code>m10_wadj_trueskill_features.parquet</code></td><td>ts_mu_z_wadj</td><td>0.6987</td></tr>
+      <tr><td><code>m_trainer_priors.parquet</code></td><td>tr_win_rate_vs_field</td><td>0.6492</td></tr>
+      <tr><td><code>m_owner_trainer.parquet</code></td><td>ot_win_rate_vs_field</td><td>0.6446</td></tr>
+      <tr><td><code>m_litter_priors.parquet</code></td><td>lit_win_rate_vs_field</td><td>0.6444</td></tr>
+      <tr><td><code>m_trainer_track.parquet</code></td><td>tt_win_rate_vs_field</td><td>0.6431</td></tr>
+      <tr><td><code>m_owner_priors.parquet</code></td><td>own_win_rate_vs_field</td><td>0.6412</td></tr>
+      <tr><td><code>m_track_specialty.parquet</code></td><td>trk_win_rate_vs_field</td><td>0.6405</td></tr>
+      <tr><td><code>m_sibling_form.parquet</code></td><td>sib_form_vs_field</td><td>0.6347</td></tr>
+      <tr><td><code>m_form_sequence.parquet</code></td><td>frm_form_vs_field</td><td>0.6306</td></tr>
+      <tr><td><code>m_debut_module.parquet</code></td><td>dbt_composite</td><td>0.6939*</td></tr>
+      <tr><td><code>m_sectional_position.parquet</code></td><td>mk1_pos_ema10</td><td>0.6170</td></tr>
+      <tr><td><code>m_win_streak.parquet</code></td><td>wk_form_vs_field</td><td>0.6043</td></tr>
+      <tr><td><code>m09_overvaluation_composites.parquet</code></td><td>m9_odds_weighted_deception</td><td>0.6461</td></tr>
+    </table>
+    <p style="font-size:11px;color:var(--dim);margin-top:6px;">* Debut dogs only</p>
+  </div>
+</div>
+
+<script>
+function T(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

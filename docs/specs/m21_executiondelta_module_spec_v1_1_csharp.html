@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>M21 ExecutionDelta Module Spec v1.1 (C# Only)</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #232733;
+    --border: #2d3348; --text: #e2e4ed; --text2: #9ca0b0;
+    --accent: #6c8aff; --accent2: #4ecdc4; --warn: #ff6b6b;
+    --green: #4ecdc4; --orange: #ffb347; --purple: #b39ddb;
+    --pink: #f48fb1;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin: 28px 0 14px; }
+  h3 { font-size: 15px; margin: 22px 0 10px; }
+  .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; display:inline-block; margin-bottom:10px;}
+  .badge-context { background: rgba(179,157,219,0.15); color: var(--purple); }
+  .badge-behavior { background: rgba(255,179,71,0.15); color: var(--orange); }
+  .badge-ability { background: rgba(244,143,177,0.15); color: var(--pink); }
+  .badge-speed { background: rgba(78,205,196,0.15); color: var(--green); }
+  .badge-physics { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .badge-roadmap { background: rgba(108,138,255,0.15); color: var(--accent); }
+  .muted { color: var(--text2); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 14px; }
+  .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .value { font-size: 24px; font-weight: 700; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(45,51,72,0.5); vertical-align: top; }
+  tr:hover td { background: rgba(108,138,255,0.04); }
+  code, pre { font-family: Consolas, 'Cascadia Code', monospace; }
+  pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12px; color: var(--text); }
+  ul { margin-left: 18px; }
+  .index a, a.doclink { color: var(--accent2); text-decoration: none; }
+  .index a:hover, a.doclink:hover { text-decoration: underline; }
+</style>
+</head><body><div class='container'><h1>M21 ExecutionDelta Module Spec v1.1 (C# Only)</h1><p class='subtitle'>Expected vs realized run-pattern features in Heath-style format</p>
+    <div class='card'><span class='badge badge-context'>Module Spec</span><h2>Objective</h2><p>Measure the gap between what the pre-race features expected and what the dog actually delivered, then convert that history into future-predictive execution features.</p></div>
+    <div class='card'><h2>Feature Inventory</h2><table><thead><tr><th>Feature</th><th>Definition / Intent</th></tr></thead><tbody><tr><td><code>ExpectedEarlyRank</code></td><td>Deterministic expected early order from pre-race shape logic.</td></tr><tr><td><code>ActualEarlyRankProxy</code></td><td>Observed / proxy early order from realized split pattern.</td></tr><tr><td><code>ExecutionDeltaEarly</code></td><td>ActualEarlyRankProxy minus ExpectedEarlyRank.</td></tr><tr><td><code>ExecutionDeltaLate</code></td><td>Difference between expected and realized late-phase output.</td></tr><tr><td><code>PressureCostEstimate</code></td><td>Estimated cost of pressure relative to expectation.</td></tr><tr><td><code>InterferenceCostEstimate</code></td><td>Estimated cost of trouble relative to expectation.</td></tr><tr><td><code>PathEfficiencyScore</code></td><td>How efficiently the dog converted expected setup into result.</td></tr></tbody></table></div>
+    <div class='card'><h2>Data Sources</h2><ul><li>M16 RaceShapeEngine</li><li>M17 ChaosInterference</li><li>M1/M2/M3</li><li>historical realized results</li></ul></div>
+    <div class='card'><h2>Features.cs Pipeline Placement</h2><p>Compute this module after: <strong>M16 and M17</strong>.</p></div>
+    <div class='card'><h2>C# Implementation Pattern</h2><pre>public static void ComputeM21ExecutionDelta(RunnerHistoryRow r)
+{
+    r.ExecutionDeltaEarly = r.ActualEarlyRankProxy - r.ExpectedEarlyRank;
+    r.PathEfficiencyScore = 1.0 - Clamp01(Math.Abs(r.ExecutionDeltaEarly) / 8.0);
+}</pre>
+<pre>private static double Sigmoid(double x)
+    => 1.0 / (1.0 + Math.Exp(-x));
+
+private static double Clamp01(double x)
+    => Math.Max(0.0, Math.Min(1.0, x));
+
+private static double Normalise01(double x, IEnumerable&lt;double&gt; values)
+{
+    var min = values.Min();
+    var max = values.Max();
+    if (max - min &lt;= 1e-12) return 0.5;
+    return (x - min) / (max - min);
+}</pre></div>
+    <div class='card'><h2>Validation</h2><ul><li>Persistent negative ExecutionDeltaEarly should align with fragile profiles.</li><li>Positive PathEfficiencyScore should identify hidden improvers.</li></ul></div>
+    
+    </div></body></html>

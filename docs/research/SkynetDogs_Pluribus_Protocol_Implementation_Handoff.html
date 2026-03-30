@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkynetDogs — Pluribus Protocol Implementation Handoff</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0f1117;color:#e5e7eb;margin:0;padding:24px;line-height:1.45}
+h1,h2,h3,h4{color:#fff;margin-top:0}
+h1{font-size:30px}
+h2{font-size:22px;margin-top:28px}
+h3{font-size:18px;margin-top:22px}
+h4{font-size:15px;margin-top:18px;color:#d1d5db}
+.card{background:#181b23;border:1px solid #2d3348;border-radius:12px;padding:18px;margin-bottom:18px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border-bottom:1px solid #2d3348;padding:8px 10px;text-align:left;font-size:13px;vertical-align:top}
+th{color:#9ca0b0;font-size:11px;text-transform:uppercase;background:#111827}
+code,pre{background:#111827;border:1px solid #2d3348;border-radius:8px}
+code{padding:2px 6px}
+pre{padding:14px;overflow:auto;color:#e5e7eb}
+.small{font-size:12px;color:#aeb6c5}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kbox{background:#111827;border:1px solid #2d3348;border-radius:10px;padding:12px}
+.kbox .v{font-size:20px;font-weight:700;color:#fff}
+.kbox .l{font-size:11px;text-transform:uppercase;color:#9ca0b0}
+ul{margin:8px 0 0 18px}
+li{margin:4px 0}
+hr{border:none;border-top:1px solid #2d3348;margin:24px 0}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#111827;border:1px solid #2d3348;font-size:11px;color:#cbd5e1;margin-right:6px}
+.good{color:#86efac}
+.warn{color:#fcd34d}
+.danger{color:#fca5a5}
+</style>
+</head>
+<body>
+
+<h1>SkynetDogs — Pluribus Protocol Implementation Handoff</h1>
+<div class="small">Counterfactual Race Reconstruction &amp; Training Augmentation • Heath implementation pack • C# / pipeline handoff</div>
+
+<div class="card">
+  <h2>1. Executive Summary</h2>
+  <p>
+    The Pluribus Protocol changes the training pipeline from <b>observed-only learning</b> to
+    <b>counterfactual learning</b>. Instead of treating one completed race as one training example,
+    we use PlusEV sectionals, pace simulation, and track geometry to generate a controlled set of
+    physically plausible parallel outcomes.
+  </p>
+  <p>
+    Core objective: teach the model <b>why</b> a dog won or lost, not just <b>that</b> it won or lost.
+    This is the foundational layer for M26 Counterfactual Multi-Agent Race Solver and the rest of the
+    game-solving stack.
+  </p>
+  <div class="kpi">
+    <div class="kbox"><div class="v">1 → 12–20</div><div class="l">Training examples per real race</div></div>
+    <div class="kbox"><div class="v">Weeks 1–12</div><div class="l">Target v1 implementation horizon</div></div>
+    <div class="kbox"><div class="v">Type 1 + 2 first</div><div class="l">Box swap and pace variation</div></div>
+    <div class="kbox"><div class="v">70%+</div><div class="l">First-bend simulation target accuracy</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. Why This Exists</h2>
+  <p>
+    Observed-only training reinforces correlations that may not be causal:
+  </p>
+  <ul>
+    <li>Box draw gets over-weighted because the model only sees the realised draw.</li>
+    <li>Dogs that repeatedly get bad pace setups are systematically under-rated.</li>
+    <li>Dogs that repeatedly get easy leads or weak fields are systematically over-rated.</li>
+    <li>The model struggles to separate <b>true ability</b> from <b>scenario luck</b>.</li>
+  </ul>
+  <p>
+    The Pluribus Protocol fixes this by generating alternative race states that were physically plausible:
+  </p>
+  <ul>
+    <li><b>Type 1:</b> box-swap counterfactuals</li>
+    <li><b>Type 2:</b> pace-variation counterfactuals</li>
+    <li><b>Type 3:</b> scratch/removal counterfactuals</li>
+    <li><b>Type 4:</b> interference-removal counterfactuals</li>
+    <li><b>Type 5:</b> later conditional/weather/track-state counterfactuals</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>3. Design Principles</h2>
+  <table>
+    <tr><th>Principle</th><th>Meaning</th><th>Implementation Consequence</th></tr>
+    <tr><td>Physical plausibility only</td><td>Counterfactuals must be achievable under race rules / natural variance.</td><td>No random fantasy scenarios. Every scenario must be bounded by box rules, pace variance, and geometry.</td></tr>
+    <tr><td>Observed data remains anchor</td><td>Counterfactuals augment, not replace, observed truth.</td><td>Observed races remain highest-confidence examples in training.</td></tr>
+    <tr><td>Confidence-weighted augmentation</td><td>Not every synthetic scenario is equally trustworthy.</td><td>Store a confidence score for every counterfactual example and use it in training weights.</td></tr>
+    <tr><td>Dog-level state first</td><td>The engine depends on strong per-dog parameter estimates.</td><td>Build pace-response coefficients and box-speed adjustments before full augmentation rollout.</td></tr>
+    <tr><td>Simulation before features</td><td>The engine is infrastructure, not just a feature pack.</td><td>Features like <code>cf_pace_sensitivity</code> are outputs of the simulation layer.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>4. Build Order — What Heath Should Build First</h2>
+  <table>
+    <tr><th>Phase</th><th>Priority</th><th>Deliverable</th><th>Why It Comes First</th></tr>
+    <tr><td>0</td><td>Critical</td><td>Canonical race/runner schema + scenario IDs</td><td>Everything downstream depends on stable IDs and replayable race state.</td></tr>
+    <tr><td>1</td><td>Critical</td><td><code>pace_response_coefficient(dog)</code></td><td>Single highest-ROI dog parameter. Needed for pace counterfactuals.</td></tr>
+    <tr><td>1</td><td>Critical</td><td><code>box_speed_adjustment(dog, box)</code></td><td>Needed for valid box-swap reconstruction and first-bend logic.</td></tr>
+    <tr><td>1</td><td>High</td><td>First-bend / path-cost simulator validator</td><td>Simulation must be trusted before synthetic examples are used in training.</td></tr>
+    <tr><td>2</td><td>Critical</td><td>Type 1 + Type 2 counterfactual engine</td><td>Fastest path to real signal and immediate A/B testing.</td></tr>
+    <tr><td>3</td><td>High</td><td>Counterfactual feature builder</td><td>Produces persistent dog-level and race-level CF features.</td></tr>
+    <tr><td>3</td><td>Critical</td><td>Training augmentation pipeline</td><td>Observed + synthetic data blended with confidence weights.</td></tr>
+    <tr><td>4</td><td>Medium</td><td>Type 3 + Type 4 scenarios</td><td>Adds richer field interaction and interference logic later.</td></tr>
+    <tr><td>5</td><td>Research</td><td>Learned race dynamics model</td><td>Replace hand-coded sim once enough replay data and evaluation exists.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>5. Required Data Inputs</h2>
+  <table>
+    <tr><th>Input</th><th>Level</th><th>Required</th><th>Notes</th></tr>
+    <tr><td>PlusEV first split / sectional data</td><td>Runner-history</td><td>Yes</td><td>Foundation for pace response, launch speed, and first-bend estimation.</td></tr>
+    <tr><td>Topaz/public form history</td><td>Runner-history</td><td>Yes</td><td>Supports broader profile state and fallback when PlusEV coverage is absent.</td></tr>
+    <tr><td>Track geometry registry</td><td>Track</td><td>Yes</td><td>Run-up, first-turn distance, bend severity, lane penalties, straight vs circle.</td></tr>
+    <tr><td>Race card with box allocations</td><td>Race-day</td><td>Yes</td><td>Observed state and box-swap scenario baseline.</td></tr>
+    <tr><td>Field-level pace descriptors</td><td>Race-day</td><td>Yes</td><td>Needed to contextualise dog response to pace shifts.</td></tr>
+    <tr><td>Weather / track condition</td><td>Race-day</td><td>No for v1</td><td>Planned extension. Leave hooks in schema now.</td></tr>
+    <tr><td>Market prices</td><td>Race-day</td><td>No for core engine</td><td>Needed later for M27 and market residual evaluation.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>6. Canonical Data Model</h2>
+  <h3>6.1 Core Entities</h3>
+  <table>
+    <tr><th>Entity</th><th>Key</th><th>Description</th></tr>
+    <tr><td>Race</td><td><code>race_id</code></td><td>One observed race with canonical track/date/time/distance.</td></tr>
+    <tr><td>Runner</td><td><code>runner_id</code></td><td>Runner within race; stable runner identity for observed state.</td></tr>
+    <tr><td>Scenario</td><td><code>scenario_id</code></td><td>Observed or synthetic race variant derived from one observed race.</td></tr>
+    <tr><td>ScenarioRunner</td><td><code>(scenario_id, runner_id)</code></td><td>Runner-specific state inside a scenario.</td></tr>
+    <tr><td>DogStateSnapshot</td><td><code>(dog_id, asof_date)</code></td><td>Pre-race dog coefficients and rolling features used by sim.</td></tr>
+  </table>
+
+  <h3>6.2 Scenario Table Schema</h3>
+<pre>
+ScenarioHeader
+--------------
+scenario_id
+parent_race_id
+scenario_type              # OBS, BOX_SWAP, PACE_UP, PACE_DOWN, SCRATCH, INTERFERENCE_OFF
+scenario_version
+scenario_confidence        # 0.0 - 1.0
+scenario_seed
+created_utc
+
+ScenarioConfig
+--------------
+scenario_id
+box_swap_map_json          # e.g. {"runner_1":5,"runner_5":1}
+pace_multiplier            # e.g. 0.95, 1.00, 1.05
+scratch_runner_ids_json
+interference_override_json
+weather_override_json      # reserved for later
+notes
+
+ScenarioRunnerState
+-------------------
+scenario_id
+runner_id
+dog_id
+box
+launch_speed_est
+first_split_est
+bend_entry_rank_est
+path_cost_est
+interference_risk_est
+finish_score_est
+finish_pos_est
+win_prob_est
+place_prob_est
+</pre>
+
+  <h3>6.3 Counterfactual Feature Store</h3>
+<pre>
+CounterfactualDogFeatures
+-------------------------
+dog_id
+asof_date
+cf_box_constraint_score
+cf_pace_sensitivity
+cf_true_ability_estimate
+cf_field_dependency
+cf_field_disruptor_score
+cf_interference_cost
+cf_hidden_improver_flag
+cf_false_form_flag
+cf_feature_version
+
+CounterfactualRaceFeatures
+--------------------------
+race_id
+scoring_date
+cf_field_volatility
+cf_outcome_concentration
+cf_meltdown_probability
+cf_box_sensitivity_field
+cf_clear_run_dispersion
+cf_feature_version
+</pre>
+</div>
+
+<div class="card">
+  <h2>7. Counterfactual Types — What to Build</h2>
+  <table>
+    <tr><th>Type</th><th>Description</th><th>Reliability</th><th>Build Order</th><th>Main Outputs</th></tr>
+    <tr><td>Type 1</td><td>Swap box draws between selected runners, then re-simulate.</td><td class="good">Highest</td><td>First</td><td><code>cf_box_constraint_score</code>, true ability residual</td></tr>
+    <tr><td>Type 2</td><td>Shift early pace environment up/down within natural variance.</td><td class="good">High</td><td>First</td><td><code>cf_pace_sensitivity</code>, robustness metrics</td></tr>
+    <tr><td>Type 3</td><td>Scratch/remove one runner and re-run race dynamics.</td><td class="warn">Medium-High</td><td>Second</td><td><code>cf_field_disruptor_score</code>, field dependency</td></tr>
+    <tr><td>Type 4</td><td>Toggle interference burden / remove severe trouble scenarios.</td><td class="warn">Medium</td><td>Second</td><td><code>cf_interference_cost</code>, hidden improver</td></tr>
+    <tr><td>Type 5</td><td>Weather/track-state changes and advanced latent state variations.</td><td class="danger">Research</td><td>Later</td><td>Condition-adjusted hidden merit</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>8. Dog-Level Parameters Heath Must Build</h2>
+
+  <h3>8.1 pace_response_coefficient(dog)</h3>
+  <p>
+    Measures how the dog's finishing strength / race output changes when the early pace environment changes.
+    This is the engine behind <code>cf_pace_sensitivity</code>.
+  </p>
+<pre>
+Example modelling target:
+For each dog, using recent PlusEV starts:
+
+response_y = adjusted_late_performance
+predictor_x = race_early_pace_index
+
+Fit:
+response_y = alpha_dog + beta_dog * predictor_x + error
+
+pace_response_coefficient = beta_dog
+</pre>
+  <p><b>Interpretation:</b></p>
+  <ul>
+    <li>Positive beta: benefits as pace rises / race melts down.</li>
+    <li>Negative beta: needs softer pace / easier lead / cleaner pattern.</li>
+    <li>Near zero: robust to pace variation.</li>
+  </ul>
+
+  <h3>8.2 box_speed_adjustment(dog, box)</h3>
+  <p>
+    Estimate how each dog's first-split / launch changes by box position, controlling for track and distance as far as possible.
+  </p>
+<pre>
+launch_speed_est(dog, box, track, dist) =
+    base_launch_speed_dog
+  + box_effect_dog_box
+  + track_box_interaction
+  + distance_band_interaction
+</pre>
+  <p>
+    If sparse, shrink toward pooled priors:
+  </p>
+<pre>
+box_effect_shrunk =
+    w_dog * dog_specific_effect
+  + w_track * track_box_prior
+  + w_global * global_box_prior
+</pre>
+
+  <h3>8.3 first_bend_path_profile(dog)</h3>
+  <p>
+    Optional but strongly recommended. Estimate each dog's tendency to:
+  </p>
+  <ul>
+    <li>hold rail</li>
+    <li>shift outward</li>
+    <li>cause crowding</li>
+    <li>recover from squeeze</li>
+    <li>lose momentum when checked</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>9. Counterfactual Simulation Engine — How to Build It</h2>
+
+  <h3>9.1 Race State Representation</h3>
+<pre>
+RaceState
+---------
+track_id
+distance
+geometry_profile
+field_size
+
+RunnerState[]
+------------
+runner_id
+dog_id
+box
+launch_speed_est
+first_split_est
+early_control_est
+pace_response_coefficient
+box_speed_adjustment
+crowding_profile
+recovery_profile
+late_strength_profile
+</pre>
+
+  <h3>9.2 Simulation Pipeline</h3>
+  <table>
+    <tr><th>Step</th><th>Description</th></tr>
+    <tr><td>1</td><td>Load observed race state and pre-race dog snapshots.</td></tr>
+    <tr><td>2</td><td>Apply scenario mutation (box swap, pace multiplier, scratch, etc.).</td></tr>
+    <tr><td>3</td><td>Re-estimate launch and first split for each runner.</td></tr>
+    <tr><td>4</td><td>Project bend-entry rank and lane occupancy.</td></tr>
+    <tr><td>5</td><td>Compute path costs, squeeze risk, and interference burden.</td></tr>
+    <tr><td>6</td><td>Adjust late-phase performance using pace response and trouble cost.</td></tr>
+    <tr><td>7</td><td>Produce finish score, finishing order, and summary probabilities.</td></tr>
+    <tr><td>8</td><td>Persist scenario results + scenario confidence.</td></tr>
+  </table>
+
+  <h3>9.3 Progressive Widening</h3>
+  <p>
+    Do not simulate all branches uniformly. Use a priority schedule:
+  </p>
+<pre>
+Round 1: observed + high-probability box effects
+Round 2: pace up / pace down scenarios
+Round 3: selected scratch scenarios for major field disruptors
+Round 4: interference toggles and lower-probability branches
+</pre>
+  <p>
+    This concentrates compute on the branches with highest expected information value.
+  </p>
+</div>
+
+<div class="card">
+  <h2>10. Training Augmentation Infrastructure — How to Build It</h2>
+
+  <h3>10.1 Core Idea</h3>
+  <p>
+    The training set becomes a mixture of:
+  </p>
+  <ul>
+    <li><b>Observed examples:</b> highest confidence, real outcomes</li>
+    <li><b>Synthetic examples:</b> counterfactual outcomes with scenario confidence and source type</li>
+  </ul>
+
+  <h3>10.2 Augmented Training Row Schema</h3>
+<pre>
+AugmentedTrainingRow
+--------------------
+train_row_id
+parent_race_id
+scenario_id
+is_observed                    # 1/0
+scenario_type                  # OBS, BOX_SWAP, PACE_UP, ...
+example_weight
+scenario_confidence
+dog_id
+runner_id
+feature_vector_ref
+target_win
+target_place
+target_margin_band
+target_first_bend_rank_band
+target_within_2L
+</pre>
+
+  <h3>10.3 Confidence-Weighted Blending</h3>
+<pre>
+example_weight =
+    base_weight
+  * observed_multiplier
+  * scenario_confidence
+  * scenario_type_multiplier
+</pre>
+  <p>Suggested starting rules:</p>
+  <table>
+    <tr><th>Example type</th><th>Weight</th></tr>
+    <tr><td>Observed</td><td>1.00</td></tr>
+    <tr><td>Type 1 box swap</td><td>0.55 - 0.70</td></tr>
+    <tr><td>Type 2 pace variation</td><td>0.45 - 0.65</td></tr>
+    <tr><td>Type 3 scratch</td><td>0.35 - 0.55</td></tr>
+    <tr><td>Type 4 interference toggle</td><td>0.25 - 0.45</td></tr>
+  </table>
+
+  <h3>10.4 Multi-Objective Targets</h3>
+  <p>Do not train only on win. Use shaped targets:</p>
+  <ul>
+    <li><code>target_first_bend_rank_band</code></li>
+    <li><code>target_within_2L</code></li>
+    <li><code>target_place</code></li>
+    <li><code>target_win</code></li>
+  </ul>
+<pre>
+Loss_total =
+    0.30 * Loss(first_bend_rank_band)
+  + 0.30 * Loss(within_2L)
+  + 0.20 * Loss(place)
+  + 0.20 * Loss(win)
+</pre>
+  <p>
+    This makes the model learn race process, not just sparse end-state labels.
+  </p>
+
+  <h3>10.5 Data Leakage Rules</h3>
+  <ul>
+    <li>Scenario generation must use only information available pre-race.</li>
+    <li>No future starts may be used when estimating dog coefficients for historical scenarios.</li>
+    <li>Counterfactual rows from a parent race must remain in the same train/test fold as the observed race.</li>
+    <li>Never allow scenarios from a test-period race to leak into training.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>11. Core Counterfactual Features to Produce</h2>
+  <table>
+    <tr><th>Feature</th><th>Level</th><th>Description</th><th>How to Compute</th></tr>
+    <tr><td><code>cf_box_constraint_score</code></td><td>Dog</td><td>How much observed results were suppressed or inflated by draw.</td><td>Mean outcome delta across Type 1 scenarios.</td></tr>
+    <tr><td><code>cf_pace_sensitivity</code></td><td>Dog</td><td>How much finishing outcome moves when early pace shifts.</td><td>Std dev / MAD across Type 2 scenario outcomes.</td></tr>
+    <tr><td><code>cf_true_ability_estimate</code></td><td>Dog</td><td>Counterfactual-adjusted underlying ability.</td><td>Observed performance corrected by average scenario burden.</td></tr>
+    <tr><td><code>cf_field_dependency</code></td><td>Dog</td><td>Reliance on specific field compositions.</td><td>Variance across scratch/removal scenarios.</td></tr>
+    <tr><td><code>cf_field_disruptor_score</code></td><td>Dog</td><td>How much this dog changes the race for others.</td><td>Total downstream order shift when removed.</td></tr>
+    <tr><td><code>cf_interference_cost</code></td><td>Dog</td><td>Estimated hidden performance loss due to trouble.</td><td>Outcome difference with trouble burden toggled off.</td></tr>
+    <tr><td><code>cf_hidden_improver_flag</code></td><td>Dog</td><td>Visible form weak, counterfactual-adjusted merit strong.</td><td>Rule using true ability residual + current profile trend.</td></tr>
+    <tr><td><code>cf_false_form_flag</code></td><td>Dog</td><td>Observed form flattering true ability.</td><td>Rule using easy setup inflation + high dependency.</td></tr>
+    <tr><td><code>cf_field_volatility</code></td><td>Race</td><td>How unstable the race is across scenarios.</td><td>Dispersion of scenario winner / order outcomes.</td></tr>
+    <tr><td><code>cf_outcome_concentration</code></td><td>Race</td><td>How concentrated scenario wins are among runners.</td><td>Entropy / HHI style concentration over scenario winners.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>12. Validation Framework</h2>
+
+  <h3>12.1 Simulation Validation</h3>
+  <table>
+    <tr><th>Check</th><th>Target</th></tr>
+    <tr><td>First-bend rank prediction accuracy</td><td>70%+ directional accuracy</td></tr>
+    <tr><td>Track-level box win rates reproduced by Type 1 simulation</td><td>Broad match to known empirical priors</td></tr>
+    <tr><td>Pace-sensitivity distribution sanity</td><td>No collapse to zero / no absurd tail dominance</td></tr>
+    <tr><td>Scenario winner concentration</td><td>No runner wins 100% unless genuinely dominant</td></tr>
+  </table>
+
+  <h3>12.2 Model A/B Design</h3>
+<pre>
+Model A: observed-only baseline
+Model B: observed + counterfactual augmentation + CF features
+Model C: observed-only + CF features
+</pre>
+  <p>Evaluate on:</p>
+  <ul>
+    <li>AUC</li>
+    <li>log loss</li>
+    <li>Brier / calibration</li>
+    <li>ROI by tier</li>
+    <li>ROI on <code>cf_hidden_improver_flag</code></li>
+    <li>negative ROI avoidance on <code>cf_false_form_flag</code></li>
+  </ul>
+
+  <h3>12.3 Distribution QA</h3>
+  <ul>
+    <li>mean / std / p1 / p5 / p95 / p99 for all CF features</li>
+    <li>null and sparse coverage audit</li>
+    <li>drift by track / state / distance band</li>
+    <li>feature stability by retrain date</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>13. C# Engineering Pattern</h2>
+  <h3>13.1 Suggested Project Structure</h3>
+<pre>
+SkynetDogs/
+  Counterfactual/
+    CounterfactualScenarioType.cs
+    CounterfactualScenarioHeader.cs
+    CounterfactualScenarioConfig.cs
+    CounterfactualScenarioRunnerState.cs
+    CounterfactualScenarioGenerator.cs
+    CounterfactualSimulationEngine.cs
+    CounterfactualFeatureBuilder.cs
+    CounterfactualTrainingAugmentor.cs
+    CounterfactualValidators.cs
+    DogPaceResponseEstimator.cs
+    DogBoxSpeedAdjustmentEstimator.cs
+</pre>
+
+  <h3>13.2 Core Enums</h3>
+<pre>
+public enum CounterfactualScenarioType
+{
+    Observed = 0,
+    BoxSwap = 1,
+    PaceUp = 2,
+    PaceDown = 3,
+    Scratch = 4,
+    InterferenceOff = 5
+}
+</pre>
+
+  <h3>13.3 Key Interfaces</h3>
+<pre>
+public interface ICounterfactualScenarioGenerator
+{
+    IEnumerable&lt;CounterfactualScenarioHeader&gt; Generate(Race race, IReadOnlyList&lt;Runner&gt; runners);
+}
+
+public interface ICounterfactualSimulationEngine
+{
+    CounterfactualScenarioResult Simulate(
+        Race race,
+        IReadOnlyList&lt;Runner&gt; runners,
+        CounterfactualScenarioHeader scenario,
+        CounterfactualScenarioConfig config);
+}
+
+public interface ICounterfactualFeatureBuilder
+{
+    CounterfactualFeatureSet BuildDogFeatures(
+        string dogId,
+        IEnumerable&lt;CounterfactualScenarioResult&gt; scenarioResults);
+}
+
+public interface ICounterfactualTrainingAugmentor
+{
+    IEnumerable&lt;AugmentedTrainingRow&gt; BuildTrainingRows(
+        Race observedRace,
+        IReadOnlyList&lt;Runner&gt; observedRunners,
+        IEnumerable&lt;CounterfactualScenarioResult&gt; scenarioResults);
+}
+</pre>
+
+  <h3>13.4 Counterfactual Generation Skeleton</h3>
+<pre>
+public sealed class CounterfactualScenarioGenerator : ICounterfactualScenarioGenerator
+{
+    public IEnumerable&lt;CounterfactualScenarioHeader&gt; Generate(Race race, IReadOnlyList&lt;Runner&gt; runners)
+    {
+        // 1. Emit observed scenario
+        yield return ScenarioFactory.CreateObserved(race);
+
+        // 2. Emit selected box swaps
+        foreach (var swap in BoxSwapSelector.SelectPairs(runners))
+            yield return ScenarioFactory.CreateBoxSwap(race, swap);
+
+        // 3. Emit pace up / pace down
+        yield return ScenarioFactory.CreatePaceUp(race, 1.05);
+        yield return ScenarioFactory.CreatePaceDown(race, 0.95);
+
+        // 4. Later: scratch and interference scenarios
+    }
+}
+</pre>
+
+  <h3>13.5 Feature Builder Skeleton</h3>
+<pre>
+public sealed class CounterfactualFeatureBuilder : ICounterfactualFeatureBuilder
+{
+    public CounterfactualFeatureSet BuildDogFeatures(
+        string dogId,
+        IEnumerable&lt;CounterfactualScenarioResult&gt; scenarioResults)
+    {
+        var rows = scenarioResults.Where(x =&gt; x.RunnerResults.Any(r =&gt; r.DogId == dogId)).ToList();
+
+        var obs = rows.Single(x =&gt; x.ScenarioType == CounterfactualScenarioType.Observed);
+        var box = rows.Where(x =&gt; x.ScenarioType == CounterfactualScenarioType.BoxSwap).ToList();
+        var pace = rows.Where(x =&gt; x.ScenarioType == CounterfactualScenarioType.PaceUp
+                                || x.ScenarioType == CounterfactualScenarioType.PaceDown).ToList();
+
+        double cfBoxConstraintScore =
+            box.Count == 0 ? 0.0 : box.Average(x =&gt; x.GetRunner(dogId).FinishScoreEst - obs.GetRunner(dogId).FinishScoreEst);
+
+        double cfPaceSensitivity =
+            pace.Count == 0 ? 0.0 : StdDev(pace.Select(x =&gt; x.GetRunner(dogId).FinishPosEst));
+
+        return new CounterfactualFeatureSet
+        {
+            DogId = dogId,
+            CfBoxConstraintScore = cfBoxConstraintScore,
+            CfPaceSensitivity = cfPaceSensitivity
+            // Add remaining features after Type 3/4 rollout
+        };
+    }
+}
+</pre>
+</div>
+
+<div class="card">
+  <h2>14. Production Roadmap</h2>
+  <table>
+    <tr><th>Weeks</th><th>Deliverables</th><th>Exit Criteria</th></tr>
+    <tr><td>1–2</td><td>Dog coefficients + schema + validator scaffolding</td><td>Pace response and box-speed estimators run on historical data.</td></tr>
+    <tr><td>3–5</td><td>Type 1 + Type 2 scenario generation + simulation</td><td>First-bend accuracy acceptable; scenario outputs look sane.</td></tr>
+    <tr><td>5–7</td><td>Feature builder + training augmentation A/B test</td><td>Model B and C results available against baseline.</td></tr>
+    <tr><td>7–10</td><td>Type 3 + Type 4 rollout + compound CF features</td><td>Field disruptor and false-form logic validated on holdout.</td></tr>
+    <tr><td>10–12</td><td>Production integration</td><td>Pre-computation job stable; scoring-time race features live.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>15. What Success Looks Like</h2>
+  <ul>
+    <li>The model becomes less draw-luck dependent.</li>
+    <li>Scenario-fragile favourites are identified earlier.</li>
+    <li>Hidden improvers with poor visible form but strong counterfactual merit become systematically detectable.</li>
+    <li>Simulation-derived features remain stable across tracks and distance bands.</li>
+    <li>Observed-only baseline is beaten either by augmentation, by CF features, or ideally by both.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>16. Final Recommendation to Heath</h2>
+  <p>
+    Build the protocol as <b>infrastructure</b>, not as one feature script.
+    The first production milestone is not “full race solver”.
+    It is:
+  </p>
+  <ol>
+    <li><code>pace_response_coefficient</code></li>
+    <li><code>box_speed_adjustment(dog, box)</code></li>
+    <li>validated first-bend simulation</li>
+    <li>Type 1 + Type 2 scenario engine</li>
+    <li>counterfactual feature store</li>
+    <li>training augmentation A/B framework</li>
+  </ol>
+  <p>
+    Once that layer exists, every improvement in track geometry, weather, pace modelling, and field interaction makes the
+    entire counterfactual stack stronger automatically. That is the compounding moat.
+  </p>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkynetDogs Master Feature Inventory</title>
+<style>
+  :root { --bg:#0f1117; --surface:#181b23; --surface2:#1e2230; --border:#2a2e3b; --text:#e0e4ee; --text-dim:#8891a5; --accent-blue:#4a9eff; --accent-green:#34d399; --accent-amber:#fbbf24; --accent-violet:#a78bfa; --accent-rose:#fb7185; --accent-lime:#a3e635; }
+  *{box-sizing:border-box;margin:0;padding:0} body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;line-height:1.5;padding:32px}
+  h1{font-size:28px;font-weight:700;margin-bottom:4px} h2{font-size:19px;font-weight:700;margin-bottom:12px}
+  .subtitle{color:var(--text-dim);font-size:14px;margin-bottom:24px}.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin-bottom:18px}
+  .stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:18px}.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:150px}.v{font-size:24px;font-weight:700}.l{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:12px} th{text-align:left;padding:8px 10px;color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border)} td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+  .pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.6px}.p{background:rgba(52,211,153,.12);color:var(--accent-green)}.h{background:rgba(251,191,36,.12);color:var(--accent-amber)}.x{background:rgba(251,113,133,.12);color:var(--accent-rose)}
+  .section{margin-top:10px}.small{font-size:12px;color:var(--text-dim)} .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:900px){.grid{grid-template-columns:1fr}body{padding:18px}}
+</style>
+</head>
+<body>
+<h1>SkynetDogs Master Feature Inventory</h1>
+<p class="subtitle">v1.1 baseline + proposed next modules · source classified for public vs hybrid vs PlusEV</p>
+<div class="stats">
+  <div class="stat"><div class="v" style="color:var(--accent-lime)">112</div><div class="l">Current v1.1 Features</div></div>
+  <div class="stat"><div class="v" style="color:var(--accent-blue)">8</div><div class="l">Proposed New Modules</div></div>
+  <div class="stat"><div class="v" style="color:var(--accent-amber)">~70</div><div class="l">Proposed Next Features</div></div>
+  <div class="stat"><div class="v" style="color:var(--accent-green)">PUBLIC-FIRST</div><div class="l">Build Principle</div></div>
+</div>
+
+<div class="card">
+  <h2>v1.1 Baseline Inventory</h2>
+  <table>
+    <thead><tr><th>Module</th><th>Count</th><th>Primary Domain</th><th>Destination</th><th>Source Class</th></tr></thead>
+    <tbody>
+      <tr><td>Heath Ratings</td><td>7</td><td>Rating</td><td>Base</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M1 EarlySpeed</td><td>11</td><td>Speed</td><td>Base + Early specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M2 LateSpeed</td><td>7</td><td>Speed</td><td>Base + Late specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M3 OverallSpeed</td><td>7</td><td>Speed</td><td>Base</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M4 BehaviourProfiles</td><td>5</td><td>Behaviour</td><td>Behaviour specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M5 ScaledSeverity</td><td>4</td><td>Behaviour</td><td>Behaviour specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M6 SwitchIntent</td><td>6</td><td>Context</td><td>Context specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M7 TrajectoryRegime</td><td>9</td><td>Context</td><td>Context specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M8 RaceMicrodynamics</td><td>10</td><td>Context</td><td>Context specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M9 Overvaluation</td><td>12</td><td>Context</td><td>Context specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M10 LatentAbility</td><td>12</td><td>Ability</td><td>Base + Uncertainty specialist</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M13 TrackPhysics</td><td>7</td><td>Physics</td><td>Shared backbone</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M14 BoxDynamics</td><td>10</td><td>Physics</td><td>Shared backbone</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M15 PhysicsInteractions</td><td>12</td><td>Physics × Speed</td><td>Shared backbone</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>Routing</td><td>5</td><td>T3 Context</td><td>T3 only</td><td><span class="pill p">Public</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Next Module Register</h2>
+  <table>
+    <thead><tr><th>Module</th><th>Feature Count</th><th>Destination</th><th>Priority</th><th>Source Class</th></tr></thead>
+    <tbody>
+      <tr><td>M16 RaceShapeEngine</td><td>8</td><td>Context</td><td>Very High</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M17 ChaosInterference</td><td>8</td><td>Context / Uncertainty</td><td>Very High</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M18 FatigueRecovery</td><td>8</td><td>Context / Behaviour</td><td>High</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M19 OpponentStrength</td><td>8</td><td>Uncertainty / Base</td><td>Very High</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M20 RoleArchetypes</td><td>8</td><td>Behaviour / Context</td><td>High</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M21 ExecutionDelta</td><td>7</td><td>Context</td><td>High</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M22 TrackTransferability</td><td>6</td><td>Context / Base</td><td>Medium-High</td><td><span class="pill p">Public</span></td></tr>
+      <tr><td>M23 PaceStateLatent</td><td>6</td><td>Late / Context</td><td>Medium-High</td><td><span class="pill p">Public</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>First Starter Module Inventory</h2>
+    <table>
+      <thead><tr><th>Feature Family</th><th>Class</th></tr></thead>
+      <tbody>
+        <tr><td>Trainer debut strike / prep pattern</td><td><span class="pill p">Public</span></td></tr>
+        <tr><td>Sire / dam debut priors</td><td><span class="pill p">Public</span></td></tr>
+        <tr><td>Public trial result summaries</td><td><span class="pill h">Hybrid</span></td></tr>
+        <tr><td>Private kennel prep telemetry</td><td><span class="pill x">PlusEV</span></td></tr>
+        <tr><td>Non-public launch metrics</td><td><span class="pill x">PlusEV</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Operational Rule</h2>
+    <p class="small">Every feature row in the working catalogue should carry:</p>
+    <p class="small"><strong>module_id | feature_name | source_class | destination_model | build_status | owner | notes</strong></p>
+    <p class="small" style="margin-top:10px">This keeps the public baseline clean and makes the later PlusEV uplift test auditable.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Immediate Build Queue</h2>
+  <table>
+    <thead><tr><th>Order</th><th>Module</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>M16 RaceShapeEngine</td><td>Most direct structural race-interaction uplift.</td></tr>
+      <tr><td>2</td><td>M17 ChaosInterference</td><td>Converts crowding into dog-specific resilience.</td></tr>
+      <tr><td>3</td><td>M19 OpponentStrength</td><td>Adds field composition to TrueSkill baseline.</td></tr>
+      <tr><td>4</td><td>M18 FatigueRecovery</td><td>Improves temporal conditioning beyond rest count proxies.</td></tr>
+      <tr><td>5</td><td>M20 RoleArchetypes</td><td>Adds interpretable run-style behaviour.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>

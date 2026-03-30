@@ -1,0 +1,713 @@
+# SkynetDogs — The Pluribus Protocol
+## Counterfactual Race Reconstruction & Training Augmentation
+
+### Executive Summary
+
+Every greyhound racing model in the world — including ours — currently trains on observed outcomes only. Dog A was in box 1, the pace was fast, it finished 2nd. One training example.
+
+The Pluribus Protocol changes this. For every completed race with PlusEV sectional data, we reconstruct what WOULD have happened under different conditions — different box draws, different pace scenarios, different field compositions. Each real race generates 12-20 physically plausible synthetic training examples.
+
+This is not random data augmentation. Each counterfactual is constructed using the physics of the race (PlusEV sectional profiles, Module 2 pace simulation, Module 3 track geometry) to produce outcomes that are as close to "what would actually have happened" as our data allows.
+
+The result: our model learns from the full distribution of possible race outcomes, not just the single outcome that happened to occur. It learns WHY dogs win and lose, not just THAT they win and lose. This is the exact technique that allowed Pluribus to master 6-player poker — it didn't learn from one hand per game, it learned from every hand it COULD have held at every decision point.
+
+No racing syndicate is doing this. It is a structural training advantage that compounds with every feature we add.
+
+---
+
+## Part 1: The Core Concept — Why This Works
+
+### 1.1 The Problem with Observed-Only Training
+
+Your current training data has a fundamental limitation: it shows you ONE realisation of a stochastic process. Consider a race where:
+
+- Dog A was in box 1, led all the way, won by 3 lengths
+- Dog B was in box 8, got checked at the first turn, finished 5th
+
+Your model learns: "Dog A is better than Dog B in this race." But that's not necessarily true. Dog B might be the faster dog that got unlucky with the draw and first-turn dynamics. If they'd swapped boxes, B might have won.
+
+Your model CAN'T learn this from observed data alone because it never sees the counterfactual. It sees box 1 → won and box 8 → lost, so it reinforces the correlation between inside draw and winning, when the CAUSAL story might be completely different.
+
+Over thousands of races, these single-realisation observations create systematic biases:
+- The model overweights box draw effects (because it sees outcomes, not counterfactual outcomes)
+- The model underweights dogs that have had bad luck with pace scenarios
+- The model overvalues dogs that have had good luck with weak fields
+- The model can't distinguish "genuinely fast dog" from "dog that keeps getting easy leads"
+
+### 1.2 The Pluribus Solution: Learn from Every Possible State
+
+In poker, after each hand is played, Pluribus doesn't just update its strategy for the hand it held. It updates for EVERY hand it could have held at that decision point. If it held Ace-King and folded, it also asks: "What should I have done with 7-2? With Queen-Jack? With pocket Aces?" and updates its strategy for all of those simultaneously.
+
+This is called **counterfactual regret minimisation** — and the key insight is that counterfactual training data is not imaginary. It's physically constrained by the game rules. In poker, the set of possible hands is fixed by the deck. In racing, the set of possible race outcomes is constrained by the physics of dogs, tracks, and field dynamics.
+
+### 1.3 Why Racing Counterfactuals Are Physically Valid
+
+Greyhound racing has a property that makes counterfactual reconstruction unusually reliable: **box draws are random.** This means that swapping two dogs' box draws is a physically valid counterfactual — it's something that COULD have happened with equal probability. The race organisers could have assigned the boxes differently, and the dogs' intrinsic ability would be unchanged.
+
+This is a natural experiment that we can exploit. When we swap boxes in our simulation and estimate the new outcome, we're not inventing fiction — we're computing a parallel reality that was equally likely to occur. The only thing that differs is the random box allocation.
+
+Similarly, pace scenarios have a stochastic component (variation in dogs' reaction times, break behaviour). Simulating a slightly faster or slower early pace is computing a parallel reality that was within the natural variance of the observed race.
+
+---
+
+## Part 2: The Five Types of Counterfactual Reconstruction
+
+Each type addresses a different source of bias in observed-only training. They are ordered by reliability (most physically constrained first) and by expected training value.
+
+### Type 1: Box-Swap Counterfactuals (Highest Reliability)
+
+**What we reconstruct:**
+For each completed race, systematically swap the box draws of runner pairs and re-estimate the race outcome.
+
+**Why this is valid:**
+Box allocation in Australian greyhound racing is random. Swapping boxes is computing an equally-likely parallel reality.
+
+**Construction method:**
+
+```
+For each completed race R with N runners and full PlusEV sectionals:
+    
+    # We don't need to simulate all N! permutations (too many)
+    # Instead, generate targeted swaps:
+    
+    # SWAP SET A: Adjacent-box swaps (highest physical impact)
+    For each pair of dogs in adjacent boxes (1-2, 2-3, ..., 7-8):
+        - Assign dog_i to box_j and dog_j to box_i
+        - Re-estimate each dog's first-split time using their PlusEV 
+          first-split distribution ADJUSTED for the new box position
+          (Box adjustment: use historical data to estimate 
+           how much each dog's first-split changes per box position.
+           Dogs with high SDI_early_speed_range change a lot;
+           dogs with low SDI change minimally.)
+        - Run Module 2 pace simulation with the new first-split estimates
+        - Estimate new first-bend positions
+        - Propagate through mid-race and closing sections using each dog's
+          known sectional profile from PlusEV
+        - Record estimated finishing order and margins
+        
+    # SWAP SET B: Inside-outside swaps (highest box-draw impact)
+    For each dog originally in boxes 1-2:
+        - Swap with each dog originally in boxes 7-8
+        - Same estimation procedure as above
+    
+    # Total per race: ~10-12 box-swap counterfactuals
+    # Each produces a full estimated finishing order
+```
+
+**What the model learns from this:**
+- The TRUE effect of box draw on each individual dog (not the average effect)
+- Which dogs are "box-constrained" (their observed form is suppressed by draw luck)
+- Which dogs are "box-inflated" (their observed form is inflated by draw luck)
+- The interaction between specific dogs' running styles and box positions
+
+**Critical quality control:**
+- Only generate box-swap counterfactuals for races where ALL runners have PlusEV sectional data (needed to estimate how each dog's speed profile changes by box)
+- Validate by checking: do the box-swap outcomes, aggregated across many races, reproduce known box-draw statistics? (e.g., box 1 advantage at Wentworth Park should emerge from the counterfactuals without being hard-coded)
+
+### Type 2: Pace Variation Counterfactuals (High Reliability)
+
+**What we reconstruct:**
+For each race, simulate what would have happened if the overall early pace had been faster or slower by 1-2 standard deviations.
+
+**Why this is valid:**
+Early pace varies naturally between races due to stochastic factors (reaction times, starting behaviour, lure speed). A faster or slower pace scenario is within the normal distribution of what could have occurred.
+
+**Construction method:**
+
+```
+For each completed race R:
+    
+    # Compute the actual pace scenario:
+    actual_first_splits = [PlusEV first_split for each runner]
+    actual_pace_level = mean(actual_first_splits)  # or leader's first split
+    pace_std = std of first-split times across this dog population
+    
+    # Generate pace counterfactuals:
+    For pace_shift in [-1.5σ, -1.0σ, -0.5σ, +0.5σ, +1.0σ, +1.5σ]:
+        
+        # Shift ALL dogs' first splits by the same amount
+        # (This simulates "the whole field was faster/slower early")
+        counterfactual_first_splits = actual_first_splits + pace_shift
+        
+        # BUT: not all dogs respond equally to pace shifts
+        # Dogs with high early speed benefit MORE from slow pace 
+        # (they get further ahead with less effort)
+        # Dogs with strong closing speed benefit MORE from fast pace 
+        # (leaders tire, closers catch up)
+        
+        # Apply individual pace-response coefficients:
+        # (Derived from each dog's historical PlusEV data — 
+        #  how does their closing split change when their first split 
+        #  is faster/slower than their average?)
+        
+        For each dog:
+            first_split_deviation = counterfactual_first_split - dog's_average_first_split
+            closing_speed_adjustment = dog's_pace_response_coefficient × first_split_deviation
+            counterfactual_closing_split = actual_closing_split + closing_speed_adjustment
+            counterfactual_total_time = counterfactual_first_split + counterfactual_closing_split
+        
+        # Rank dogs by counterfactual total time → estimated finishing order
+        # Record order and estimated margins
+    
+    # Total per race: 6 pace counterfactuals
+```
+
+**What the model learns from this:**
+- Which dogs are PACE DEPENDENT (their results swing dramatically with pace scenario)
+- Which dogs are PACE ROBUST (consistent regardless of pace)
+- The market's systematic mispricing of pace-dependent dogs (it prices their observed results without adjusting for pace luck)
+- True closers' ability (often masked by fast-pace races where they can't catch leaders)
+
+**The key individual parameter: pace_response_coefficient**
+
+This is computed per dog from their PlusEV history:
+```
+For each dog with 8+ PlusEV starts:
+    Regress: closing_split_velocity ~ first_split_velocity + controls
+    
+    pace_response_coefficient = regression coefficient on first_split_velocity
+    
+    # Negative coefficient: dog runs WORSE closing splits after fast starts
+    #   (it's a natural leader that burns energy early)
+    # Near-zero coefficient: dog's closing speed is independent of early pace
+    #   (it has a fixed running pattern regardless — very valuable)
+    # Positive coefficient: dog runs BETTER closing splits after fast starts
+    #   (it's a genuine closer that catches tiring leaders — rare and valuable)
+```
+
+### Type 3: Scratching Counterfactuals (High Reliability)
+
+**What we reconstruct:**
+For each race, simulate what would have happened if one runner had been scratched (absent from the field).
+
+**Why this is valid:**
+Late scratchings happen regularly. A race minus one dog is a physically real scenario. This counterfactual asks: "How much of each dog's result was caused by the specific field composition vs its own ability?"
+
+**Construction method:**
+
+```
+For each completed race R:
+    
+    # For each runner to "scratch" (remove):
+    For scratched_dog in all_runners:
+        
+        # Remove scratched_dog from the field
+        remaining_field = all_runners - {scratched_dog}
+        
+        # Re-run pace simulation with 7 runners instead of 8
+        # Dogs that were adjacent to the scratched dog now have 
+        # more space (less checking risk)
+        # Dogs that were behind the scratched dog may have 
+        # one fewer obstacle
+        
+        # Re-estimate first-bend positions for remaining 7 dogs
+        # (Adjacent boxes get a small first-split bonus from 
+        #  having more lateral space)
+        
+        # Propagate through mid-race and closing sections
+        # Record estimated finishing order of remaining 7 dogs
+    
+    # Total per race: 8 scratching counterfactuals (one per runner)
+```
+
+**What the model learns from this:**
+- **Field Disruptor Score**: How much does removing Dog X improve/worsen everyone else's result? Dogs that cause widespread disruption are "field disruptors" — their presence alone changes the race dynamics
+- **Field Dependency Score**: How much does each dog's result change when specific rivals are removed? Dogs with high dependency are results-fragile — their form depends on WHO they race against, not just their own ability
+- **Counterfactual True Ability**: If we average each dog's estimated finishing position across all the "other dog scratched" scenarios, we get an estimate of its ability that's LESS contaminated by field-specific interactions
+
+### Type 4: First-Turn Interference Counterfactuals (Medium Reliability)
+
+**What we reconstruct:**
+For races where one or more dogs were clearly checked or impeded at the first turn (identifiable from PlusEV sectional data), simulate what would have happened if the interference hadn't occurred.
+
+**Why this is valid:**
+Checking events are partly random (a dog stumbles, clips heels, misjudges space). The "no interference" scenario is a physically plausible parallel reality.
+
+**Construction method:**
+
+```
+For each completed race R:
+    
+    # Identify checked dogs using SRC (Stress Response) methodology:
+    For each dog:
+        if first_split_velocity < (dog's rolling_mean - 1.0 × dog's rolling_std):
+            # This dog was likely checked or impeded
+            checked_dog = True
+            
+            # Estimate its "clean" first-split time:
+            clean_first_split = dog's rolling_mean_first_split
+            
+            # Re-estimate the rest of the race with the clean first split
+            # The checked dog now takes a better first-bend position
+            # This displaces other dogs backward
+            
+            # Propagate through the race
+            # Record the "no interference" finishing order
+    
+    # Total per race: 0-3 interference counterfactuals 
+    # (only when checking events are detected)
+```
+
+**What the model learns from this:**
+- The TRUE cost of first-turn interference (in positions and lengths)
+- Which dogs' recent poor form is CAUSED by bad luck vs genuine decline
+- Which dogs appear to be "improving" but are really just getting cleaner runs
+- The interaction between checking probability and box draw + field composition
+
+### Type 5: Weather/Track Condition Counterfactuals (Medium Reliability)
+
+**What we reconstruct:**
+For races run on wet or extreme-temperature days, simulate what would have happened under standard conditions (and vice versa).
+
+**Why this is valid:**
+Weather varies randomly. Reconstructing a race under different weather conditions uses the M30 Weather Module's individual dog × weather response coefficients.
+
+**Construction method:**
+
+```
+For each completed race R where weather was non-standard:
+    
+    # Use M30 to estimate each dog's weather adjustment:
+    For each dog:
+        weather_adjusted_time = actual_time - dog's_weather_effect
+        # dog's_weather_effect is from M30 individual response profiles
+    
+    # Re-rank dogs by weather-adjusted times
+    # This produces "what would have happened on a standard day"
+    
+    # Also generate the reverse:
+    # For races run on standard days, simulate wet conditions
+    # using each dog's wet-track adjustment factor
+    
+    # Total per race: 1-2 weather counterfactuals
+```
+
+---
+
+## Part 3: Training Pipeline Integration
+
+### 3.1 How Counterfactuals Enter the Training Data
+
+Each counterfactual race produces a training example with the same feature structure as a real race, but with modified values for:
+- Box draw (if swapped)
+- Pace-scenario features (if pace was shifted)
+- Field composition features (if a dog was scratched)
+- Weather features (if conditions were altered)
+- Target variable: the ESTIMATED finishing order (not observed)
+
+```
+# Data structure for each counterfactual training example:
+
+{
+    "race_id": "R12345_CF_boxswap_3_7",  # traceable to source race
+    "counterfactual_type": "box_swap",
+    "source_race_id": "R12345",
+    "is_counterfactual": True,           # flag for the model
+    "confidence": 0.85,                   # how reliable is this counterfactual?
+    
+    # All standard features, recomputed for the counterfactual scenario
+    "features": { ... },
+    
+    # Estimated outcome (from simulation, not observation)
+    "estimated_finishing_order": [3, 1, 5, 2, 7, 4, 6, 8],
+    "estimated_margins": [0, 1.2, 0.5, 3.1, ...],
+    "estimated_win_dog_id": "DOG_B",
+}
+```
+
+### 3.2 Confidence Weighting — Critical for Quality
+
+Not all counterfactuals are equally reliable. The training pipeline must weight them by confidence:
+
+```
+# Confidence hierarchy:
+#
+# Real observed data:           weight = 1.0
+# Box-swap counterfactuals:     weight = 0.7-0.9
+#   (high because box draws are truly random)
+# Pace variation (±0.5σ):       weight = 0.7-0.8
+#   (modest pace changes are well within natural variation)
+# Pace variation (±1.5σ):       weight = 0.4-0.5
+#   (extreme pace changes are less reliable)
+# Scratching counterfactuals:   weight = 0.5-0.7
+#   (physically valid but simulation of field dynamics is approximate)
+# Interference removal:         weight = 0.4-0.6
+#   (depends on how confidently we detected the checking event)
+# Weather counterfactuals:      weight = 0.3-0.5
+#   (depends on M30 individual weather response accuracy)
+```
+
+In LightGBM, these confidence weights are passed as the `weight` parameter in training. Higher-confidence counterfactuals influence the model more; lower-confidence ones contribute less but still expand the model's exposure to the full range of scenarios.
+
+### 3.3 The Training Ratio
+
+```
+# Recommended starting ratio:
+# 60% real observed data, 40% counterfactual data
+#
+# Rationale: 
+# - Too little counterfactual data → model doesn't learn from it
+# - Too much counterfactual data → model trusts simulations over reality
+# - 60/40 lets the real data anchor the model while counterfactuals 
+#   expand its understanding of race dynamics
+#
+# Tuning: 
+# Run A/B test on holdout data
+# Model A: 100% real data (baseline)
+# Model B: 60/40 real/counterfactual
+# Model C: 50/50
+# Model D: 40/60
+# Compare AUC, log loss, and simulated ROI across tiers
+```
+
+### 3.4 Preventing Leakage and Circular Reasoning
+
+**Critical risk:** If your counterfactual construction uses the same features as your prediction model, you could create circular reasoning — the model learns to predict outcomes that were generated by its own logic.
+
+**Prevention:**
+
+```
+# Rule 1: Counterfactual outcomes must be generated by a 
+# SEPARATE simulation engine, not by the prediction model itself
+# The pace simulation (Module 2) and PlusEV sectional profiles 
+# are the physics engine; LightGBM is the prediction model
+# They must remain separate
+
+# Rule 2: Counterfactual generation uses ONLY:
+# - PlusEV sectional data (raw timing, not derived features)
+# - Track geometry data (physical properties)
+# - Module 2 pace simulation (physics-based, not ML-based)
+# NEVER use LightGBM predictions or engineered features to 
+# generate counterfactual outcomes
+
+# Rule 3: Features computed FROM counterfactual analysis 
+# (e.g., cf_box_constraint_score, cf_pace_sensitivity) 
+# should be computed BEFORE training and treated as static features
+# They should NOT be recomputed during training iterations
+
+# Rule 4: Temporal integrity
+# Counterfactuals for race on date D may only use data available 
+# BEFORE date D (no future information leakage)
+```
+
+---
+
+## Part 4: Counterfactual-Derived Features — The Second Layer of Value
+
+Beyond training data augmentation, the counterfactual analysis produces features that go directly into the model as inputs. These capture information that is INVISIBLE in observed data.
+
+### 4.1 Individual Dog Counterfactual Features
+
+Computed once per dog, updated after every start:
+
+```
+# CF_BOX_CONSTRAINT_SCORE
+# Average difference between the dog's actual finishing position 
+# and its average counterfactual finishing position across box swaps
+# Positive = dog has been HURT by box draws (true ability > observed form)
+# Negative = dog has been HELPED by box draws (true ability < observed form)
+
+cf_box_constraint = mean(
+    actual_position - counterfactual_position 
+    across all box-swap scenarios across recent starts
+)
+
+
+# CF_PACE_SENSITIVITY
+# Standard deviation of the dog's estimated finishing position 
+# across pace variation counterfactuals
+# High = dog's results swing wildly with pace (unreliable form)
+# Low = dog's results are stable regardless of pace (bankable form)
+
+cf_pace_sensitivity = std(
+    counterfactual_positions across all pace scenarios across recent starts
+)
+
+
+# CF_FIELD_DEPENDENCY
+# Average absolute change in the dog's finishing position 
+# when ANY rival is scratched from its recent fields
+# High = dog's results depend heavily on who else was in the race
+# Low = dog's results are consistent regardless of opposition
+
+cf_field_dependency = mean(abs(
+    actual_position - counterfactual_position_when_any_rival_scratched
+)) across recent starts
+
+
+# CF_TRUE_ABILITY_ESTIMATE
+# The dog's average finishing position across ALL counterfactual 
+# scenarios (all box swaps, pace variations, scratchings)
+# This is the DENOISED ability estimate — stripped of box luck, 
+# pace luck, and field composition luck
+
+cf_true_ability = mean(
+    counterfactual_finishing_positions across ALL scenarios across recent starts
+)
+
+
+# CF_INTERFERENCE_COST
+# Average positions lost to first-turn interference across recent starts
+# (From Type 4 interference counterfactuals)
+# High = dog frequently loses positions to traffic (either unlucky or bad racer)
+# Cross with SRC module: high interference cost + high SRC = unlucky dog
+#                        high interference cost + low SRC = dog that can't handle traffic
+
+cf_interference_cost = mean(
+    clean_counterfactual_position - actual_position 
+    where checking was detected
+) across recent starts
+
+
+# CF_FIELD_DISRUPTOR_SCORE  
+# How much do OTHER dogs' results change when THIS dog is scratched?
+# (From Type 3 scratching counterfactuals, reversed perspective)
+# High = this dog's presence significantly disrupts the field
+# Low = this dog races in its own bubble, doesn't affect others
+
+cf_field_disruptor = mean(abs(
+    other_dogs_actual_positions - other_dogs_positions_when_this_dog_scratched
+)) across recent starts
+```
+
+### 4.2 Race-Level Counterfactual Features
+
+Computed at race time for today's field:
+
+```
+# CF_FIELD_VOLATILITY
+# Run all counterfactual types for today's predicted field
+# How much does the predicted finishing order change across scenarios?
+# High = many plausible outcomes (chaotic race, less trustworthy prices)
+# Low = stable predicted outcome (orderly race, market prices more reliable)
+
+cf_field_volatility = entropy(
+    finishing_order_distribution across all counterfactual scenarios
+)
+
+
+# CF_OUTCOME_CONCENTRATION
+# In how many counterfactual scenarios does the same dog win?
+# High concentration = one dominant dog (likely a justified favourite)
+# Low concentration = many different winners (market may be guessing)
+
+cf_outcome_concentration = max(
+    win_frequency across runners across all counterfactual scenarios
+)
+
+
+# CF_UPSET_PROBABILITY  
+# In what fraction of counterfactual scenarios does a non-favourite win?
+# This directly estimates the probability of an upset — 
+# useful for identifying races where longshot value exists
+
+cf_upset_probability = fraction of counterfactual scenarios where 
+    a dog with market implied probability < 15% wins
+
+
+# CF_BOX_SENSITIVITY_FIELD
+# How much does the race outcome change across box-swap counterfactuals?
+# High = box draw is decisive in this race (tight track, fast inside dogs)
+# Low = box draw barely matters (sweeping track, position-independent dogs)
+
+cf_box_sensitivity_field = variance(
+    winning_dog_id across box-swap counterfactuals
+)
+```
+
+### 4.3 Compound Counterfactual Features (Highest Value)
+
+These combine counterfactual analysis with existing Profile Module features:
+
+```
+# CF_HIDDEN_IMPROVER
+# Dog whose cf_true_ability is significantly BETTER than its 
+# recent observed form, AND whose Profile Module shows:
+# - MCI phase = converging (mechanically improving)
+# - CPD phase = rising or peak
+# - Recent observed form has been suppressed by bad draws + tough pace
+#
+# This is the HIGHEST-VALUE compound feature in the entire system
+# It identifies dogs that are better than they look, for specific 
+# and identifiable reasons, that the market hasn't adjusted for
+
+cf_hidden_improver = (
+    (cf_true_ability - recent_observed_average_position) > threshold
+    AND mci_phase in ("converging", "stable")
+    AND cpd_phase in ("rising", "peak")
+    AND cf_box_constraint > 0  # draws have been against it
+    AND cf_pace_sensitivity is high  # AND it's been getting wrong pace scenarios
+)
+
+
+# CF_FALSE_FORM
+# The reverse: dog whose cf_true_ability is significantly WORSE 
+# than its recent observed form, because it's been getting:
+# - Favourable draws
+# - Easy pace scenarios
+# - Weak field compositions
+
+cf_false_form = (
+    (recent_observed_average_position - cf_true_ability) > threshold
+    AND cf_box_constraint < 0  # draws have been helping it
+    AND recent fields had low cf_field_disruptor dogs  # easy opposition
+)
+
+
+# CF_CHAOS_BENEFICIARY
+# Dog that performs BETTER in high-volatility counterfactual scenarios
+# than in low-volatility ones
+# Cross with SRC (stress resilience): high SRC + chaos beneficiary 
+# = dog that thrives when the race falls apart
+# This is the Taleb/antifragility signal derived from counterfactual data
+
+cf_chaos_beneficiary = (
+    mean(finishing_position in chaotic counterfactuals) 
+    < mean(finishing_position in orderly counterfactuals)
+)
+cf_chaos_benefit_magnitude = difference between the two means
+```
+
+---
+
+## Part 5: Implementation Roadmap
+
+### Phase 1: Foundation (Weeks 1-3)
+
+**Build the individual pace-response coefficient for every dog:**
+- Input: All PlusEV sectional data, historical
+- Method: Per-dog regression of closing velocity on first-split velocity
+- Output: pace_response_coefficient per dog
+- This is the single most important parameter for counterfactual construction
+
+**Build the box-draw adjustment model:**
+- Input: Historical PlusEV data, all tracks
+- Method: Per-dog estimate of how first-split velocity changes by box position
+- Output: box_speed_adjustment(dog, box) function
+- Validate: does the model reproduce known box-draw advantages per track?
+
+**Validate Module 2 pace simulation accuracy:**
+- For historical races with full PlusEV data, run the simulation and compare predicted first-bend positions to actual first-bend positions (derived from sectionals)
+- Target: 70%+ accuracy on first-bend position prediction
+- If accuracy is below 70%, refine simulation parameters before proceeding
+
+### Phase 2: Counterfactual Engine (Weeks 3-5)
+
+**Build the counterfactual race reconstruction engine:**
+- Implement Type 1 (box swap) and Type 2 (pace variation) first
+- Run on full historical dataset where PlusEV data is available
+- Validate: do counterfactual outcomes have sensible statistical properties?
+  - Counterfactual win rates by box should match known track-level box-draw stats
+  - Counterfactual pace-sensitivity distributions should have realistic variance
+  - No single dog should be predicted to win 100% of its counterfactual scenarios
+
+**Compute per-dog counterfactual features:**
+- cf_box_constraint_score
+- cf_pace_sensitivity
+- cf_true_ability_estimate
+- cf_field_dependency
+
+### Phase 3: Training Integration (Weeks 5-7)
+
+**A/B test counterfactual-augmented training:**
+
+```
+Experiment design:
+    
+    Training data: All races from [start_date] to [split_date]
+    Test data: All races from [split_date] to [end_date]
+    
+    Model A (baseline): 
+        Train on observed data only
+        Standard LightGBM with current feature set
+    
+    Model B (counterfactual-augmented):
+        Train on observed data + Type 1 + Type 2 counterfactuals
+        60/40 ratio, confidence-weighted
+        Standard LightGBM with current feature set + CF features
+    
+    Model C (counterfactual-augmented, CF features only):
+        Train on observed data only
+        Standard LightGBM with current feature set + CF features
+        (Tests whether the features alone add value without augmentation)
+    
+    Evaluation metrics:
+        - AUC (overall predictive accuracy)
+        - Log loss (calibration quality)
+        - Simulated ROI by tier (Pink, Yellow, Blue)
+        - Specifically: ROI on cf_hidden_improver flagged dogs
+        - Specifically: ROI AGAINST cf_false_form flagged dogs
+```
+
+### Phase 4: Expansion (Weeks 7-10)
+
+**Add Type 3 (scratching) and Type 4 (interference) counterfactuals:**
+- These are more complex to simulate but add genuinely different information
+- cf_field_disruptor_score becomes available (requires Type 3)
+- cf_interference_cost becomes available (requires Type 4)
+
+**Build compound features:**
+- cf_hidden_improver
+- cf_false_form
+- cf_chaos_beneficiary
+- Validate each on holdout data before adding to production
+
+### Phase 5: Full Production (Weeks 10-12)
+
+**Integrate into live production pipeline:**
+- Counterfactual features are pre-computed and stored per dog (updated after every start)
+- Race-level counterfactual features are computed at scoring time (require today's field)
+- Counterfactual-augmented model replaces baseline model for all tiers
+- Monitor: is cf_hidden_improver producing winning bets at rates above the model's baseline?
+
+---
+
+## Part 6: What This Changes Strategically
+
+### 6.1 The Yellow Tier Problem
+
+Your Yellow tier has shown strong place identification but poor win conversion. The counterfactual analysis specifically addresses this. Dogs in Yellow tier are probably dogs your model rates highly but the market also rates somewhat highly (hence moderate odds, not longshots).
+
+The counterfactual features answer the question Yellow needs most: "Is this dog GENUINELY good, or does it just LOOK good because of favourable circumstances?"
+
+- A Yellow-tier dog with low cf_pace_sensitivity and high cf_true_ability → bet with confidence, it's genuinely strong
+- A Yellow-tier dog with high cf_pace_sensitivity and cf_false_form flag → skip it, its form is inflated
+
+### 6.2 The Edge Decay Problem
+
+Voulgaris warned that edges decay. Counterfactual features have a built-in resistance to edge decay because they're grounded in PHYSICS (sectional times, track geometry) rather than PATTERNS (statistical correlations that bookmakers can learn to price). The market can adapt to your betting patterns, but it can't adapt to the fact that you're computing counterfactual race outcomes from private sectional data that the market doesn't have.
+
+### 6.3 The Scaling Problem
+
+When you expand to harness and thoroughbred racing, the counterfactual engine transfers directly. The specific parameters change (jockey effects replace box-draw effects, track condition interactions replace some pace features) but the ARCHITECTURE — simulate counterfactual scenarios, compute per-runner counterfactual features, augment training data — is code-identical. This is the modular infrastructure play we discussed early in our conversation.
+
+### 6.4 The Competitive Moat
+
+This technique is difficult for competitors to replicate because it requires:
+1. Per-dog sectional timing data (your PlusEV feed — most syndicates don't have this)
+2. A calibrated pace simulation engine (Module 2 — months of development)
+3. Track geometry database (Module 3 — manual research investment)
+4. The conceptual framework to connect these into counterfactual reconstruction (this document)
+5. Software engineering to generate, store, and train on millions of counterfactual examples efficiently
+
+Each component alone is achievable. The combination is a significant barrier. And the counterfactual features get MORE valuable as your simulation engine improves — every improvement to Module 2 or Module 3 automatically improves every counterfactual you generate, which automatically improves every feature derived from counterfactuals, which automatically improves the model. It's a compounding advantage.
+
+---
+
+## Part 7: Long-Term Vision — The Counterfactual Race Solver
+
+The Pluribus Protocol isn't the end state. It's the foundation for something much more powerful.
+
+**Phase 1 (now):** Counterfactual training data augmentation. Use physics-based simulation to generate synthetic training examples. Model learns from the full distribution of possible outcomes.
+
+**Phase 2 (6 months):** Counterfactual-informed features. Per-dog and per-race features derived from counterfactual analysis become first-class model inputs. Hidden improvers and false form are systematically identified.
+
+**Phase 3 (12 months):** Learned dynamics model. Replace hand-coded simulation rules with a neural network that LEARNS race dynamics from historical PlusEV data. The counterfactual engine becomes dramatically more accurate because the simulation is learned, not hand-coded.
+
+**Phase 4 (18 months):** Full counterfactual race solver. For each race, the system generates thousands of counterfactual scenarios, evaluates each through the learned dynamics model, and produces a probability distribution over outcomes that incorporates box effects, pace dynamics, field interactions, weather, track geometry, trainer intent, and individual dog biomechanical profiles — all in a unified framework.
+
+**Phase 5 (24 months):** Self-improving counterfactual engine. The system detects when its counterfactual predictions diverge from reality, identifies the source of error, and suggests new features or simulation improvements. This is the MuZero endgame — a system that learns its own physics, improves its own simulation, and generates its own training signal.
+
+At Phase 5, you don't have a betting model. You have a greyhound race engine that understands the sport at a level no human or existing system can match. That engine is portable to any racing code, any market, and potentially any prediction domain with multi-agent dynamics and stochastic outcomes.
+
+That is how you solve greyhound racing.
